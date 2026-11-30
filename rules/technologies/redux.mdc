@@ -1,0 +1,20 @@
+---
+description: This should be used for tasks that involve redux state, actions, and logic
+globs: 
+alwaysApply: false
+---
+## Purpose
+This should be used for tasks that involve redux state, actions, and logic
+
+**State Slices Pattern**:
+- `auth`: User authentication and session management
+- `catalog`: Catalog selection and configuration
+- `checkout`: Checkout interface state and selected items
+- `items`: Item data and pricing information
+- `settings`: User preferences and application settings
+
+
+### Persistence Strategy
+- **SSR Critical Data**: Stored in cookies for server-side access
+- **Client-side Data**: Stored in IndexedDB for performance
+- **Mobile**: AsyncStorage with Redux Persist integration

@@ -1,0 +1,56 @@
+---
+description: "Most functions get no comment. If a function has a comment, it must be JSDoc with an @description tag."
+globs:
+  - "**/*.ts"
+  - "**/*.tsx"
+---
+
+# Function Comment Format: JSDoc Required
+
+Apply this rule whenever adding, editing, or reviewing comments on functions or methods.
+
+## Priority rule (read first)
+
+- Most functions should not have JSDoc or comments.
+- Do not add documentation by default.
+- However, if a function/method has a comment, that comment MUST be in JSDoc format.
+
+## Core requirement
+
+- If a function or method gets any comment, it MUST be written as JSDoc.
+- Do not use plain `//` comments or plain `/* ... */` comments to describe function behavior.
+- JSDoc for function behavior MUST include an `@description` tag.
+
+## Scope (selective, not blanket)
+
+- Do not add JSDoc to every function by default.
+- Skip JSDoc for small, obvious, local functions with clear names and types.
+- Use JSDoc when behavior is non-obvious or the function is reused/exported.
+- Restated: "no comment" is preferred for most functions; "if commented, use JSDoc" is mandatory.
+
+## Preferred JSDoc tags
+
+- Required when documenting behavior: `@description`
+- Use as needed: `@param`, `@returns`, `@throws`, `@remarks`, `@example`, `@deprecated`, `@see`, `@template`, `@async`
+
+## Example
+
+```typescript
+// BAD
+// Builds cache keys for item snapshots.
+export function buildItemSnapshotCacheKey(catalogId: number, itemSku: string): string {
+  // ...
+}
+
+// GOOD
+/**
+ * @description Builds cache keys for item snapshots using a stable, catalog-aware format.
+ * Keys must stay deterministic because they are shared across worker processes.
+ * @param catalogId Catalog id used to namespace the key.
+ * @param itemSku Canonical item sku for the snapshot.
+ * @returns Stable cache key for item snapshot lookup.
+ */
+export function buildItemSnapshotCacheKey(catalogId: number, itemSku: string): string {
+  // ...
+}
+```

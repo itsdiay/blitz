@@ -1,0 +1,51 @@
+# GCE HTTPS Ingress. One host rule per public Service this repo runs. Path `/`, pathType Prefix.
+# Delete rules for Services this repo does not run.
+# Static IP name and pre-shared-cert must match the GCP resource names exactly.
+# Quote kubernetes.io / ingress.gcp annotation keys so kubectl cannot rewrite them
+# to kubernetes.kubernetes.io/* (that drops the static IP).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: <ingress-name>
+  namespace: <namespace>
+  annotations:
+    "kubernetes.io/ingress.class": "gce"
+    "kubernetes.io/ingress.global-static-ip-name": "<ingress-address>"
+    # HTTP stays open for GCE health checks and accidental HTTP.
+    # Visitor redirect to HTTPS is Cloudflare Always Use HTTPS.
+    # Cloudflare Full (strict) connects to origin on 443 with the pre-shared cert.
+    "kubernetes.io/ingress.allow-http": "true"
+    "ingress.gcp.kubernetes.io/pre-shared-cert": "<cert-name>"
+spec:
+  rules:
+    - host: <web-host>
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: <web-service>
+                port:
+                  number: 80
+    - host: <api-host>
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: <api-service>
+                port:
+                  number: 80
+    # Delete this rule when this repo has no long-lived public Service.
+    - host: <long-lived-host>
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: <long-lived-service>
+                port:
+                  number: 80

@@ -1,0 +1,77 @@
+# Copy to .github/workflows/data-map.yml (or add the two jobs to an existing
+# workflow). Fill the paths: list from the detected schema + migration folder.
+# Do not add these jobs as required branch-protection checks.
+# Do not run migrations here.
+
+name: Data map
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths:
+      # Fill these. Examples; replace with this repo's paths.
+      - 'drizzle.config.ts'
+      - 'src/db/schema.ts'
+      - 'drizzle/**'
+      # Prisma:
+      # - 'prisma/schema.prisma'
+      # - 'prisma/migrations/**'
+      # SQL:
+      # - 'migrations/**'
+      - '.cursor/skills/data-map/**'
+      - 'scripts/generate-data-map.mjs'
+      - 'scripts/check-data-map.mjs'
+      - 'scripts/lib/data-map.mjs'
+  push:
+    branches: [main, master]
+    paths:
+      - 'drizzle.config.ts'
+      - 'src/db/schema.ts'
+      - 'drizzle/**'
+      - '.cursor/skills/data-map/**'
+      - 'scripts/generate-data-map.mjs'
+      - 'scripts/check-data-map.mjs'
+      - 'scripts/lib/data-map.mjs'
+
+concurrency:
+  group: data-map-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  data-map:
+    name: Data map
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check generated inventory and Tables coverage
+        run: node scripts/check-data-map.mjs
+
+  data-map-pr-body:
+    name: Data map PR body
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Require ## Database changes only when schema or migrations changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          # Fill the grep with this repo's schema + migration paths (not the data-map docs).
+          if git diff --name-only "$BASE_SHA"...HEAD | grep -Eq '(drizzle\.config\.|schema\.ts$|schema\.prisma$|/migrations/|/drizzle/)'; then
+            node scripts/check-data-map.mjs --pr-body
+          else
+            echo 'data-map: no schema/migration files in the diff; PR body section not required'
+          fi

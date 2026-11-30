@@ -1,0 +1,63 @@
+# GCE Ingress BackendConfigs. Copy one document per public Service this repo has.
+# healthCheck.requestPath and port must match that Deployment's HTTP readiness probe.
+# GCE's default requestPath is `/`. A process that only serves `/health` or `/api/health`
+# goes UNHEALTHY if you leave the default.
+# Delete a document for a Service this repo does not run.
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: <web-service>-backendconfig
+  namespace: <namespace>
+spec:
+  timeoutSec: 60
+  connectionDraining:
+    drainingTimeoutSec: 60
+  healthCheck:
+    checkIntervalSec: 15
+    timeoutSec: 5
+    healthyThreshold: 1
+    unhealthyThreshold: 2
+    type: HTTP
+    requestPath: /api/health
+    port: 3000
+---
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: <api-service>-backendconfig
+  namespace: <namespace>
+spec:
+  timeoutSec: 60
+  connectionDraining:
+    drainingTimeoutSec: 60
+  healthCheck:
+    checkIntervalSec: 15
+    timeoutSec: 5
+    healthyThreshold: 1
+    unhealthyThreshold: 2
+    type: HTTP
+    requestPath: /health
+    port: 4000
+---
+# Long-lived connections (Socket.IO / WebSocket). Omit this document when this
+# repo has no such public Service. Service spec also sets sessionAffinity: ClientIP.
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: <long-lived-service>-backendconfig
+  namespace: <namespace>
+spec:
+  timeoutSec: 86400
+  connectionDraining:
+    drainingTimeoutSec: 60
+  sessionAffinity:
+    affinityType: "CLIENT_IP"
+    affinityCookieTtlSec: 0
+  healthCheck:
+    checkIntervalSec: 15
+    timeoutSec: 5
+    healthyThreshold: 1
+    unhealthyThreshold: 2
+    type: HTTP
+    requestPath: /health
+    port: 4000

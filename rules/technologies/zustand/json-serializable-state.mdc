@@ -1,0 +1,69 @@
+---
+description: Critical — persisted Zustand state must be JSON-serializable
+globs: app/stores/zustand/**
+alwaysApply: false
+---
+
+# Persisted Zustand State Must Be JSON-Serializable
+
+🚨 **Critical:** `zustand/persist` uses `JSON.stringify` on every `setState`. Putting a non-JSON-serializable value into any **persisted** slice will throw `TypeError: Do not know how to serialize a BigInt` (or silently corrupt state) and crash the app on the *next unrelated update*.
+
+## Always JSON-safe values
+
+`null`, `boolean`, `number` (not `NaN`/`Infinity`), `string`, plain objects, arrays of the above.
+
+## ❌ Never put these in persisted state
+
+| Value | Why |
+|---|---|
+| `bigint` | `JSON.stringify` throws |
+| `Map`, `Set` | Stringify silently → `{}` |
+| `Date` | Stringifies to ISO, but parses back as `string` (loses type) |
+| Functions, class instances, `Symbol` | Dropped or thrown |
+| `undefined` (in arrays) | Becomes `null` on parse |
+| Circular refs | Throws |
+
+These are fine **in memory only** (e.g. transient slice state outside `partialize`), but **must not reach `JSON.stringify`**.
+
+## ✅ Pattern: serialize in `partialize`, normalize in `merge`
+
+When a store needs to hold one of the above, store the in-memory value as the rich type and convert at the persistence boundary:
+
+```typescript
+type PersistedStock = 'low' | 'med' | 'high' | string
+
+function serializeForPersist(p: PresetConfig) {
+  return {
+    taxRate: p.taxRate,
+    stockCount:
+      typeof p.stockCount === 'bigint' ? p.stockCount.toString() : p.stockCount,
+  }
+}
+
+function normalize(raw: unknown): bigint | 'low' | 'med' | 'high' {
+  if (typeof raw === 'bigint') return raw
+  if (raw === 'low' || raw === 'med' || raw === 'high') return raw
+  if (typeof raw === 'string' && /^\d+$/.test(raw)) return BigInt(raw)
+  return 'med'
+}
+
+persist(/* … */, {
+  partialize: (state) => ({
+    presets: serializeForPersist(state.checkout.presets), // bigint → string
+  }),
+  merge: (persisted, current) => ({
+    ...current,
+    presets: normalize(persisted?.presets), // string → bigint
+  }),
+})
+```
+
+## Checklist before persisting a new field
+
+- [ ] Every field is `null | boolean | number | string | object | array` of the same.
+- [ ] Any `bigint` is converted to `string` in `partialize` and parsed in `merge`.
+- [ ] Any `Map`/`Set` is converted to a plain object/array in `partialize`.
+- [ ] Any `Date` is stored as ISO `string` and re-hydrated to `Date` if needed.
+- [ ] No functions/class instances reachable from `partialize` output.
+
+If unsure, write a quick test: `JSON.parse(JSON.stringify(partialize(state)))` should produce the same shape with no thrown errors.

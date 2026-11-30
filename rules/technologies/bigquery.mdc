@@ -1,0 +1,86 @@
+---
+description: BigQuery CDC + serve tables — BIGQUERY_* env vars, public_* mirrors, serve_* reads, ADC auth
+globs: src/lib/bigquery/**/*,src/models/listings/**/*.ts,scripts/tasks/validateCdc*.ts,scripts/tasks/rebuildServeTables.ts,scripts/tasks/benchServeTables.ts,scripts/tasks/retireActiveListings.ts,scripts/sql/serve/**/*,@types/node.d.ts
+alwaysApply: false
+---
+
+# BigQuery (hot listing reads)
+
+Neon → Datastream → BigQuery mirrors CDC tables. **Hot-path `listings`
+reads do not scan the CDC mirror.** They hit preordered `serve_*`
+tables (partitioned + clustered, denormalized, rebuilt every **5 minutes** —
+BigQuery’s scheduled-query minimum).
+
+| Layer | Tables | Role |
+|-------|--------|------|
+| CDC source | `public_active_listings`, `public_paid_events`, … | Datastream merge; rebuild input + rare-filter fallback |
+| Serve | `serve_by_type_age`, `serve_final_stretch`, `serve_migrated` | Hot listing reads (5m rebuild) |
+| Acceleration | BI Engine (prod reservation) | Prefers `serve_*` for sub-second scans |
+
+**Serve caps / routing:** `by_type_age` keeps top 1000 per `(type, network_id)`
+over the last 7 days of `creationTimestamp`; stretch/migrated keep top 500 per
+`network_id`. Missing `itemAge.lte` on age-DESC listings uses the serve
+table’s 7d window (default New Items). Explicit `itemAge.lte` wider than the
+table window, or `offset + limit` past the row cap, falls back to CDC.
+
+Infra: `<infra-repo>` module `datastream_bigquery` + rule `datastream-neon-bigquery`.
+
+## Env vars (Infisical + Cloud Run)
+
+| Var | Staging | Prod |
+|-----|---------|------|
+| `BIGQUERY_PROJECT_ID` | `<gcp-project>` | `<gcp-project>` |
+| `BIGQUERY_CDC_DATASET` | `staging_app_cdc` | `app_cdc` |
+| `BIGQUERY_ACTIVE_LISTINGS_TABLE` | `public_active_listings` | `public_active_listings` |
+| `BIGQUERY_LISTINGS_TABLE` | `public_listings` | `public_listings` |
+| `BIGQUERY_ITEMS_TABLE` | `public_items` | `public_items` |
+| `BIGQUERY_PAID_EVENTS_TABLE` | `public_paid_events` | `public_paid_events` |
+| `BIGQUERY_SERVE_BY_TYPE_AGE_TABLE` | `serve_by_type_age` | `serve_by_type_age` |
+| `BIGQUERY_SERVE_FINAL_STRETCH_TABLE` | `serve_final_stretch` | `serve_final_stretch` |
+| `BIGQUERY_SERVE_MIGRATED_TABLE` | `serve_migrated` | `serve_migrated` |
+
+Datastream names CDC tables `{schema}_{table}` — **not** bare `active_listings`.
+
+```typescript
+// ❌ BAD — wrong table id after Datastream mirror
+BIGQUERY_ACTIVE_LISTINGS_TABLE=active_listings
+
+// ✅ GOOD
+BIGQUERY_ACTIVE_LISTINGS_TABLE=public_active_listings
+```
+
+Required for config: `BIGQUERY_PROJECT_ID` (or `GCP_PROJECT_ID`) +
+`BIGQUERY_CDC_DATASET`. Table vars default in `getListingBigQueryConfig()`.
+
+## Auth
+
+Client uses ADC (`GOOGLE_APPLICATION_CREDENTIALS` or
+`gcloud auth application-default login`). Env vars alone are not enough for
+local/Railway. Cloud Run uses the compute SA (dataset `dataViewer` +
+`bigquery.jobUser`).
+
+## Product gating
+
+- Use DB feature flag `listings_bigquery_read` — not `ENABLE_*` env toggles
+- Validate before enabling: `yarn listings:validate-datastream`, then
+  `yarn listings:validate-bq-parity`
+- After serve tables exist: `yarn listings:rebuild-serve-tables`, then
+  `yarn listings:bench-serve` (watch `serve_shape` / p95)
+- ListingPerf fields: `read_source`, `serve_shape`, `bq_table`, `bigquery_ms`
+
+## Phase C gate (external serving)
+
+If `yarn listings:bench-serve` (or prod ListingPerf) shows hot-path `serve_shape`
+p95 **still > ~500ms with BI Engine on**, push default-column top-K snapshots
+to Postgres/Redis. Do **not** add that layer until the gate trips — serve
+tables + BI Engine are the primary fix.
+
+## Do not
+
+- Query the CDC mirror for default home-listing columns (use serve tables)
+- Hardcode dataset/table names without the `public_` prefix on CDC tables
+- Treat Infisical `DATASTREAM_CDC_PASSWORD` as updating an existing Neon role
+  (create-once; use `ALTER ROLE` to rotate)
+- Point validation at prod Redis/DB while reading staging BQ (or the reverse)
+- Edit `scripts/sql/serve/*.sql` without mirroring
+  `<infra-repo>/modules/datastream_bigquery/sql/`

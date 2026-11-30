@@ -1,0 +1,69 @@
+---
+description: "Custom errors extend DomainError and match with the static matchesError helper so bundling does not break them."
+globs:
+  - "**/*.ts"
+  - "**/*.tsx"
+---
+
+# Custom Errors
+
+All custom errors extend `DomainError` from `@/lib/errors`. Never extend the
+raw `Error` class directly — doing so loses structured `details`, the
+bundle-safe `matchesError` check, and consistent logging.
+
+## The pattern
+
+```typescript
+import { DomainError } from '@/lib/errors'
+
+export class OrderFulfillmentError extends DomainError {
+  // Required: enables bundle-safe matching across module/realm boundaries.
+  static override readonly errorName = 'OrderFulfillmentError'
+  readonly reason?: string
+
+  constructor(message: string, reason?: string) {
+    super('OrderFulfillmentError', message, { reason })
+    this.reason = reason
+    // Required: restores the prototype chain after super() so the class works
+    // when transpiled/bundled.
+    Object.setPrototypeOf(this, OrderFulfillmentError.prototype)
+  }
+}
+```
+
+Every custom error MUST:
+- Extend `DomainError` (or an existing subclass — see below).
+- Declare `static override readonly errorName = '<ClassName>'`.
+- Pass the name + message (+ optional `details`, `userFriendlyError`) to `super(...)`.
+- Call `Object.setPrototypeOf(this, <ClassName>.prototype)` last.
+
+## Subclassing existing bases
+
+Reuse a richer base when one fits. Order failures that map to an
+`OrderFailureCode` should extend `OrderError` (carries `failureCode` +
+`failureDetails`) rather than `DomainError` directly — see `ItemNotFound`,
+`StockExceeded`, `PaymentRejected` in `errors.constants.ts`.
+
+## Matching errors
+
+Prefer the static `matchesError` over `instanceof` — it survives bundling and
+cross-realm boundaries where `instanceof` silently returns `false`:
+
+```typescript
+// ✅ GOOD — bundle-safe
+if (OrderFulfillmentError.matchesError(error)) {
+  recordFailure(error.reason)
+}
+
+// ❌ AVOID — breaks across bundles/realms
+if (error instanceof OrderFulfillmentError) { /* ... */ }
+```
+
+## Where errors live
+
+- Cross-cutting errors (`NotFound`, `HttpError`, `UnsupportedCatalogError`, …)
+  live in `src/lib/errors/errors.constants.ts`.
+- Domain-specific errors live in a colocated `*.errors.ts` next to the feature
+  (e.g. `src/lib/catalog/catalog.errors.ts`) and still extend `DomainError`.
+
+Frontend apps use the same rules. Cross-cutting errors live in `app/lib/errors/errors.constants.ts`. Domain errors live in a colocated `*.errors.ts` (for example `app/lib/catalog/catalog.errors.ts`) and still extend `DomainError`.

@@ -1,0 +1,330 @@
+---
+description: This rule should be used whenever doing work involding a database query, or any types of objects from the prisma library.
+globs:
+alwaysApply: false
+---
+
+
+# Prisma & Postgresql Rules
+
+For **creating migrations**, see `technologies/prisma-migrations.mdc` — use `yarn db:migrate` to generate migration files; do not hand-write SQL for schema-only changes.
+
+## 1. Architecture, Directory Structure, & Naming
+
+### 1.1 Singleton Prisma Client
+
+We should use a single primsa instance throughout our application. This instance should be defined in `src/db/index.ts` as follows:
+
+```ts
+import { Prisma, PrismaClient, PrismaPromise } from "~prisma/client";
+export const simplePrisma = new PrismaClient();
+
+export const prisma = simplePrisma.$extends({
+  model: {
+    // ... Prisma extensions can be applied here
+  }
+});
+
+export const getDb = () => {
+  return prisma;
+};
+
+export type ExtendedPrisma = typeof prisma;
+```
+
+#### 1.1.1 Default Extensions
+
+**⚠️ CRITICAL: prisma.model.findOrCreate**
+
+**NEVER USE `upsert()` DIRECTLY - ALWAYS USE `findOrCreate()` INSTEAD**
+
+Prisma has a well-documented concurrency issue with upserts that causes unique constraint violations (P2002 errors) in production. The `findOrCreate` method is our custom extension that wraps upsert with automatic retry logic.
+
+See: https://www.prisma.io/docs/reference/api-reference/prisma-client-reference#unique-key-constraint-errors-on-upserts
+
+As a default extension we should extend our prisma instance with the findOrCreate method:
+
+```ts
+export const prisma = simplePrisma.$extends({
+  model: {   
+    $allModels: {
+      // new method
+      findOrCreate<Model, Args extends Prisma.Args<Model, "upsert">>(
+        this: Model,
+        upsertArgs: Args
+      ): PrismaPromise<Prisma.Result<Model, Args, "upsert">> {
+        // Prisma has this concurrency issue with upserts
+        // Retrying upserts is the recommended solution
+        // See: https://www.prisma.io/docs/reference/api-reference/prisma-client-reference#unique-key-constraint-errors-on-upserts
+
+        try {
+          return (this as any).upsert(upsertArgs);
+        } catch (e: any) {
+          if (e instanceof Prisma.PrismaClientKnownRequestError) {
+            // The .code property can be accessed in a type-safe manner
+            if (["P2002"].includes(e.code)) {
+              console.warn("Prisma upsert unique constraint failed:", {
+                code: e.code,
+                message: e.message,
+                isPrismaClientKnownRequestError:
+                  e instanceof PrismaClientKnownRequestError,
+              });
+              // Logger.warn('Retrying upsert...')
+
+              return (this as any).upsert(upsertArgs);
+            }
+          }
+          console.error(e, "Upsert failed, unhandled error", { upsertArgs });
+          throw e;
+        }
+      },
+    },
+  },
+});
+
+```
+
+
+## ⚠️ CRITICAL: Use findOrCreate, NOT upsert
+
+**🚫 NEVER WRITE `prisma.*.upsert()` - ALWAYS USE `prisma.*.findOrCreate()` INSTEAD 🚫**
+
+Prisma has a well-known concurrency issue with upserts that causes unique constraint violations (P2002 errors) in production when multiple requests try to create the same record simultaneously. This is especially common in:
+- Background jobs processing the same data
+- API endpoints with high concurrency
+- Webhook handlers receiving duplicate events
+- Worker processes syncing external data
+
+### ❌ WRONG - Direct upsert (FORBIDDEN)
+```typescript
+// ❌ This WILL fail in production with P2002 errors
+await prisma.user.upsert({
+  where: { email: user.email },
+  update: { name: user.name },
+  create: { email: user.email, name: user.name }
+});
+
+// ❌ Also wrong - checking then creating (race condition)
+const existing = await prisma.user.findUnique({ where: { email: user.email } });
+if (!existing) {
+  await prisma.user.create({ data: { email: user.email, name: user.name } });
+}
+```
+
+### ✅ CORRECT - Use findOrCreate
+```typescript
+// ✅ This handles concurrency properly with automatic retry
+await prisma.user.findOrCreate({
+  where: { email: user.email },
+  update: { name: user.name },
+  create: { email: user.email, name: user.name }
+});
+```
+
+### Real-World Example
+```typescript
+// ✅ CORRECT - Storing customers from external API
+await prisma.knownCustomer.findOrCreate({
+  where: { email: customer.email },
+  update: {
+    displayName: customer.displayName,
+    lastSeenOnFeaturedList: new Date(),
+    sources: { set: newSources },
+  },
+  create: {
+    email: customer.email,
+    displayName: customer.displayName,
+    sources: [KnownAccountSource.FEATURED_LIST],
+  },
+});
+```
+
+The `findOrCreate` method is a custom Prisma extension (defined in `src/db/index.ts`) that wraps upsert with automatic retry logic to handle P2002 concurrency errors.
+
+**Reference:** https://www.prisma.io/docs/reference/api-reference/prisma-client-reference#unique-key-constraint-errors-on-upserts
+
+### When to use each method:
+- **findOrCreate**: For ALL upsert operations (create if doesn't exist, update if exists) - USE THIS 99% OF THE TIME
+- **findOrCreate with `update: {}`**: When you only want to create if not exists (no updates needed)
+- **create**: Only when you're 100% certain the record doesn't exist (rare)
+- **update**: Only when you're 100% certain the record exists (rare)
+- **upsert**: ❌ NEVER - Always use findOrCreate instead
+- **findUnique + create**: ❌ NEVER - Race condition; use findOrCreate instead
+
+### ✅ CORRECT - findOrCreate with empty update (create-only)
+
+When you want to create a record only if it doesn't exist and **never update** existing records, use `findOrCreate` with an empty update:
+
+```typescript
+// ✅ CORRECT - Create-only, no updates to existing records
+const pointsTransaction = await prisma.pointsTransaction.findOrCreate({
+  where: { orderId },
+  create: {
+    userId,
+    orderId,
+    type: PointsTransactionType.PURCHASE,
+    status: PointsTransactionStatus.UNCLAIMED,
+    points,
+  },
+  update: {}, // Empty = don't update existing records
+});
+```
+
+**Why `findOrCreate` over manual find-then-create?** The manual pattern has a race condition - two concurrent requests could both find nothing and both try to create, causing a unique constraint error. `findOrCreate` handles this with automatic retry logic.
+
+### Common Mistakes to Avoid:
+1. ❌ Using `upsert` because it's the "standard" Prisma method
+2. ❌ Checking existence first with `findUnique`, then conditionally creating (race condition)
+3. ❌ Wrapping `upsert` in try-catch and retrying manually (we already have findOrCreate for this)
+4. ❌ Using `createMany` with `skipDuplicates` when you need to update existing records
+
+### 1.2 Models
+
+When we want to implement addiotional methods that are highly associated with a table. We should create a model class which acts are a wrapper around a database table. These model classes should be used sparingly, only implemented if there a significant amount of additional business logic needed that is tighly coupled to the database table. Example use cases for creating model classes include:
+1. Adding caching logic around retrival and updating of a database object
+2. Adding default relations/joins when retriving an object
+3. Enhancing/Decorating returning objects
+4. Adding side effects on the creation or updating of an object
+
+Models should be stored in `src/models` using the barrel exports:
+
+```
+src
+└── models
+    ├── orders
+    │   ├── orders.model.ts
+    │   ├── orders.types.ts
+    │   ├── orders.constants.ts
+    │   └── index.ts
+    └── users
+        ├── users.model.ts
+        ├── users.types.ts
+        ├── users.constants.ts
+        └── index.ts    
+```
+
+Here's an example of what a model class could look like with a method for fetching items in a performance optimized way:
+
+```ts
+export class Items {
+  constructor() {
+    this.fetchItem = this.fetchItem.bind(this);
+  }
+
+  static async fetchItem({
+    sku,
+    catalogId = 1,
+    refetch,
+    logger,
+  }: {
+    sku: string;
+    catalogId?: CatalogId | number;
+    refetch?: boolean;
+    logger?: LoggerType;
+  }) {
+    const itemModel = new Items();
+    return itemModel.fetchItem({ sku, catalogId, refetch, logger });
+  }
+
+  async fetchItem({
+    sku,
+    catalogId,
+    logger: _logger,
+    refetch,
+  }: {
+    sku: string;
+    catalogId: CatalogId | number;
+    refetch?: boolean;
+    logger?: LoggerType;
+  }) {
+    const catalog = CatalogUtils.getCatalog(catalogId);
+    const standardizedSku = catalog.standardizeSku(sku);
+
+    const logger = ServerLogger.spawnOrCreate(_logger, {
+      context: {
+        item_sku: standardizedSku,
+        catalog_id: catalogId,
+        method: "fetchItem",
+      },
+    });
+
+    let item: Item | undefined | null;
+    if (refetch) {
+      logger.info("Refetch requested. Refetching item data");
+      item = await ItemBuilder.buildItem({
+        sku: standardizedSku,
+        catalog,
+        logger,
+      });
+
+      GlobalCache.items.set(
+        ItemUtils.getItemId(standardizedSku, catalogId),
+        item,
+        { expirySeconds: 60 * 60 * 24 * 7, logger }
+      );
+
+      return item;
+    }
+
+    // Step 1: Check cache first
+    // logger.info('Fetching item from cache')
+    item = await GlobalCache.items.get(
+      ItemUtils.getItemId(standardizedSku, catalogId),
+      { logger }
+    );
+
+    const isCached = !!item;
+
+    // Step 2: If not in cache, always check database first (prioritize DB over API)
+    if (!item) {
+      // logger.info('Item not found in cache, checking database')
+      item = await prisma.item.findUnique({
+        where: {
+          catalog_sku: {
+            sku: standardizedSku,
+            catalog: catalog.id,
+          },
+        },
+      });
+     
+    }
+    
+    if (!item) {
+        // Step 3: Only call external API if item doesn't exist in cache OR database    
+        item = await ItemBuilder.buildItem({
+            sku: standardizedSku,
+            catalog,
+            logger,
+      });      
+    }
+
+
+    GlobalCache.items.set(
+        ItemUtils.getItemId(standardizedSku, catalogId),
+        item,
+        { expirySeconds: 60 * 60 * 24 * 7, logger }
+    );
+
+    return item;
+  }
+}
+
+```
+
+#### 1.2.1 House nested table methods in parent models
+Typcally, we should create a model for each database table, however, an expection to this rule should be when a table is a highlydepently child of a single table. For example if we have have a `Order` table and an `OrderFee` table where order fees are always belong to an other and are not associated with any order table, rather than create a `OrderFee` model, we should just put methods associated with OrderFees in the `Order` model. 
+
+
+In contrast if we have an `Order.item` relation that is related to an `Item` model, Item model methods should not be placed in the Order model since these two tables are not highly dependent on each other. The item model will likely be used in other contexts with different models.
+
+## 2. Performance
+
+We should seek to implement the most performant queries by:
+1. Reducing the number of queries
+2. Applying the correct indexes to tables
+3. Caching objects when appropriate
+
+
+## 2.1: Reducing queries
+
+When updating records that may already existing we should use our custom `findOrCreate` added to the top level prisma object, instead of doing a `findUnique`/ `findFirst` call + a `create` call if if no record exists.

@@ -1,0 +1,27 @@
+---
+description: "Where app repos keep Cursor rules and how to name them. local-dev is .cursor/rules/local-dev.mdc."
+---
+
+# Repo-level rules (app repos)
+
+App repos that load Blitz keep Cursor rules at `.cursor/rules/<name>.mdc`. One file per concern. Kebab-case names. Do not add a second file for the same concern under another name.
+
+This plugin's own rules stay in Blitz at `rules/*.mdc`. Do not copy them into the app.
+
+## Required names
+
+| Concern | Path in the app repo | `alwaysApply` |
+| --- | --- | --- |
+| How to run the app locally | `.cursor/rules/local-dev.mdc` | `true` |
+| Cloud-agent contract (verify, shot, local DB) | `.cursor/rules/cloud-agent.mdc` | `true` when `/agent-efficiency` has been run |
+
+`/setup-local-dev` creates or updates `local-dev.mdc`. `/feature-map` and `/pull-request` read it to start the app. If it is missing, they follow `/setup-local-dev` first. `/data-map` does not start the app and does not need this rule.
+
+If the repo already documents local start somewhere else (README only, `.cursor/rules/dev.mdc`, an unnamed `.mdc`), move that content into `.cursor/rules/local-dev.mdc` on the next `/setup-local-dev` run. Do not leave two sources of truth.
+
+## What `local-dev.mdc` states
+
+Prerequisites, the Infisical/env pattern (secret **names** only), commands, ports, and app-specific notes discovered while running (`.env.local` keys, seeds, sidecar services). Never write secret values, tokens, or a real Infisical `workspaceId` into it.
+
+Feature maps are not rules. They live at `.cursor/skills/feature-map/references/features/`.
+Data maps are not rules. They live at `.cursor/skills/data-map/references/domains/`.

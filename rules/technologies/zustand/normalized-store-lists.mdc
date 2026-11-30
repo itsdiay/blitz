@@ -1,0 +1,221 @@
+---
+alwaysApply: true
+---
+
+# Normalized Store Pattern for Lists
+
+## Problem
+
+Building entire lists of objects at the top level of a component causes unnecessary re-renders. When any item's data changes, the entire list is rebuilt, causing all child components to re-render even if their specific data didn't change.
+
+```typescript
+// ❌ BAD - Builds full objects at parent level
+const MyComponent = () => {
+  // This rebuilds ALL item objects when ANY item changes
+  const items = useStockItems() // Returns ItemEntityWithStock[]
+  
+  return (
+    <div>
+      {items.map(item => (
+        <ItemRow key={item.sku} item={item} />
+      ))}
+    </div>
+  )
+}
+```
+
+## Solution: ID-Based Pattern
+
+Store data in normalized maps (entities by ID) and pass only IDs to child components. Each child fetches its own data using entity hooks.
+
+```typescript
+// ✅ GOOD - Pass IDs, fetch data at leaf level
+const MyComponent = () => {
+  // Returns only IDs - stable reference unless order/membership changes
+  const itemIds = useStockIds()
+  
+  return (
+    <div>
+      {itemIds.map(itemId => (
+        <ItemRow key={itemId} itemId={itemId} />
+      ))}
+    </div>
+  )
+}
+
+// Child component fetches its own data
+const ItemRow = ({ itemId }: { itemId: ItemId }) => {
+  // Only re-renders when THIS item's data changes
+  const item = useItemEntityWithStock(itemId)
+  
+  return <div>{item.sku}: {item.stock?.count}</div>
+}
+```
+
+## Implementation
+
+### 1. Store Structure (Normalized)
+
+Data should be stored in maps indexed by ID, not in arrays:
+
+```typescript
+// In store
+interface ItemSlice {
+  items: Record<ItemId, ItemEntity>  // Map of entities by ID
+}
+
+interface StockSlice {
+  accounts: Record<AccountId, {
+    stockIds: ItemId[]  // Array of IDs for ordering
+    // ... other account state
+  }>
+  accountItemStock: Record<AccountItemStockId, AccountItemStock>
+}
+```
+
+### 2. Selectors That Return IDs
+
+Create selectors that return sorted/filtered ID arrays:
+
+```typescript
+// ✅ GOOD - Returns IDs only
+export const useStockIds = (options?: {
+  includeFeatured?: boolean
+  includeSale?: boolean
+  sortBy?: 'position' | 'revenue'
+}) => {
+  // ... filtering and sorting logic
+  return stockIds  // ItemId[]
+}
+
+export const useSortedSavedItemIds = () => {
+  // ... returns ItemId[]
+}
+```
+
+### 3. Entity Hooks
+
+Create hooks that fetch a single entity by ID:
+
+```typescript
+// Fetch item entity only
+export const useItemEntity = (itemId: ItemId) =>
+  useRootStore((state) => state.items.items[itemId])
+
+// Fetch item with stock data combined
+export const useItemEntityWithStock = (itemId: ItemId) =>
+  useRootStore((state) => ({
+    ...state.items.items[itemId],
+    stock: state.stock.getAccountItemStock(
+      state.auth.user?.primaryAccountId ?? '',
+      itemId
+    ),
+  }))
+```
+
+### 4. Component Structure
+
+```typescript
+// Parent: only knows about IDs and ordering
+const ItemList = () => {
+  const itemIds = useStockIds()
+  
+  return (
+    <div>
+      {itemIds.map(itemId => (
+        <ItemRow key={itemId} itemId={itemId} />
+      ))}
+    </div>
+  )
+}
+
+// Child: fetches its own data
+const ItemRow = ({ itemId }: { itemId: ItemId }) => {
+  const item = useItemEntityWithStock(itemId)
+  
+  // Component only re-renders when this specific item changes
+  return (
+    <Row>
+      <img src={item.imageThumbUrl} />
+      <span>{item.sku}</span>
+      <span>{item.stock?.count}</span>
+    </Row>
+  )
+}
+```
+
+## When to Apply This Pattern
+
+✅ **Use this pattern when:**
+- Rendering lists of entities (items, orders, saved items)
+- The list can have many items (10+)
+- Individual items update independently
+- Performance matters (frequently updating data)
+
+❌ **Skip this pattern when:**
+- Small, static lists (< 5 items)
+- All items always update together
+- Simple one-off displays
+
+## Examples in Codebase
+
+### CatalogNav (Item Bar)
+```typescript
+// Parent gets IDs
+const stockIds = useStockIds()
+const savedItemIds = useSortedSavedItemIds()
+
+// Maps to child component
+{displayItemIds.map(itemId => (
+  <TickerItem key={itemId} itemId={itemId} />
+))}
+
+// Child fetches data
+const TickerItem = ({ itemId }) => {
+  const item = useItemEntityWithStock(itemId)
+  // ... render
+}
+```
+
+### CartModal (Item Selector)
+```typescript
+// Parent gets IDs
+const stockIds = useStockIds({ includeFeatured: true, includeSale: true })
+
+// Maps to child component
+{stockIds.map(itemId => (
+  <ItemOptionRow key={itemId} itemId={itemId} />
+))}
+
+// Child fetches data
+const ItemOptionRow = ({ itemId }) => {
+  const item = useItemEntityWithStock(itemId)
+  // ... render option
+}
+```
+
+## Available ID Selectors
+
+| Selector | Returns | Use Case |
+|----------|---------|----------|
+| `useStockIds()` | `ItemId[]` | User's item stock |
+| `useSortedSavedItemIds()` | `ItemId[]` | Saved catalog items |
+| `useStock()` | `ItemId[]` | Filtered stock IDs |
+
+## Available Entity Hooks
+
+| Hook | Returns | Use Case |
+|------|---------|----------|
+| `useItemEntity(itemId)` | `ItemEntity` | Item data only |
+| `useItemEntityWithStock(itemId)` | `ItemEntityWithStock` | Item + stock data |
+
+## Migration Checklist
+
+When refactoring a component to use this pattern:
+
+1. [ ] Replace array-building hooks with ID-returning selectors
+2. [ ] Change selected state from full object to ID (`selectedItem` → `selectedItemId`)
+3. [ ] Create child component for list items
+4. [ ] Move entity hook call (`useItemEntityWithStock`) to child component
+5. [ ] Pass only `itemId` prop to child component
+6. [ ] Verify parent only re-renders on ID list changes

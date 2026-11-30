@@ -1,0 +1,250 @@
+---
+description: Performance trade-offs and considerations when using Zustand for state management
+globs: app/stores/zustand/**
+alwaysApply: false
+---
+
+# Zustand Performance Considerations
+
+Understanding the performance trade-offs of Zustand helps you make informed decisions about where to put logic and how to structure your stores.
+
+## Advantages
+
+### 1. Logic Outside React Context
+
+Moving state logic into Zustand moves computations **outside the React render cycle**:
+
+```typescript
+// ❌ BAD - Logic in component causes re-computation on every render
+const MyComponent = () => {
+  const [orders, setOrders] = useState<Order[]>([])
+  
+  const processedOrders = useMemo(() => {
+    return orders
+      .filter(o => o.status === 'active')
+      .sort((a, b) => b.timestamp - a.timestamp)
+      .map(o => enrichOrderWithItemData(o))
+  }, [orders])
+  
+  // Every state change re-runs this component
+}
+
+// ✅ GOOD - Logic in Zustand runs once, components subscribe to results
+// In store action:
+processOrders: (orders: Order[]) => {
+  const processed = orders
+    .filter(o => o.status === 'active')
+    .sort((a, b) => b.timestamp - a.timestamp)
+    .map(o => enrichOrderWithItemData(o))
+  set({ processedOrders: processed })
+}
+```
+
+### 2. Granular Control Over Computation Location
+
+Choose **where** computations happen for optimal performance:
+
+| Location | When to Use | Performance Characteristic |
+|----------|-------------|---------------------------|
+| **Actions** | Expensive transformations, data normalization | Runs once when data changes |
+| **Selectors** | Derived state, filtering, simple lookups | Runs on each subscriber render (use memoization) |
+| **Components** | UI-specific calculations | Runs on every render |
+
+```typescript
+// ACTIONS - Run expensive work once when data arrives
+updateItemPrices: (prices: PriceUpdate[]) => {
+  // Heavy computation runs once
+  const enriched = prices.map(p => ({
+    ...p,
+    change24h: calculateChange(p),
+    formatted: formatPrice(p.value),
+  }))
+  set({ prices: enriched })
+}
+
+// SELECTORS - Derived state, cached by Zustand's equality check
+export const useActivePositions = () =>
+  useRootStore((state) => 
+    state.positions.filter(p => p.status === 'active')
+  )
+```
+
+### 3. Deeply Interconnected Complex State
+
+Zustand excels at managing **normalized, interconnected data** where multiple features share references:
+
+```typescript
+// Items, stock, orders, and saved items all reference the same item entities
+// Changes to an item propagate to all subscribers automatically
+
+interface RootStore {
+  items: Record<ItemId, ItemEntity>         // Canonical item data
+  stock: Record<ItemId, Stock>              // References items by ID
+  orders: Record<OrderId, Order>            // Order.itemId references items
+  savedItems: ItemId[]                      // Just IDs, not duplicated data
+}
+```
+
+This avoids:
+- Prop drilling through many component layers
+- Duplicated data across React contexts
+- Complex synchronization between unrelated state
+
+### 4. Instant Loading via Persistence
+
+Persisted Zustand state loads on app start, providing instant UI:
+
+```typescript
+// First render shows cached data immediately
+const ItemList = () => {
+  const items = useItems()  // Returns cached data from IndexedDB instantly
+  const isHydrated = useStoreIsHydrated()
+  
+  // User sees previous data while fresh data loads in background
+  return (
+    <div>
+      {items.map(t => <ItemRow key={t.id} item={t} />)}
+      {!isHydrated && <LoadingOverlay />}
+    </div>
+  )
+}
+```
+
+Benefits:
+- **No loading spinners** for returning users
+- **Offline-first** experience with stale-while-revalidate pattern
+- **Faster perceived performance** - UI renders immediately
+
+
+## Disadvantages
+
+### 1. Selectors Run on Every State Change
+
+All selectors subscribed to a store **execute** whenever **any part** of the store changes. While memoization prevents unnecessary re-renders, the selector function itself still runs:
+
+```typescript
+// This selector RUNS every time ANY state in the store changes
+// Even if positions haven't changed, this filter/sort executes
+export const useSortedPositions = () =>
+  useRootStore((state) => 
+    state.positions
+      .filter(p => p.status === 'active')
+      .sort((a, b) => b.revenue - a.revenue)  // Expensive sort runs on every state change
+  )
+```
+
+**Impact**: If you have expensive computations in selectors, they can block the JS thread on unrelated state updates.
+
+**Mitigation**:
+```typescript
+// Move expensive computation to actions (runs once when data changes)
+updatePositions: (positions: Position[]) => {
+  const sorted = positions
+    .filter(p => p.status === 'active')
+    .sort((a, b) => b.revenue - a.revenue)
+  set({ sortedActivePositions: sorted })
+}
+
+// Selector just returns pre-computed data
+export const useSortedPositions = () =>
+  useRootStore((state) => state.sortedActivePositions)
+```
+
+### 2. Incorrect Memoization Causes Re-renders
+
+Returning non-primitive values without custom equality functions causes components to re-render on every state change:
+
+```typescript
+// ❌ BAD - Creates new object reference every time selector runs
+// Component re-renders even when a and b haven't changed
+const useData = () => useRootStore((state) => ({
+  a: state.a,
+  b: state.b,
+}))
+
+// ❌ BAD - Creates new array reference every time
+const useItemList = () => useRootStore((state) => 
+  Object.values(state.items)  // New array every call
+)
+
+// ✅ GOOD - Use shallow equality for object/array returns
+import { shallow } from 'zustand/shallow'
+
+const useData = () => useRootStore(
+  (state) => ({ a: state.a, b: state.b }),
+  shallow
+)
+
+// ✅ GOOD - Or use separate selectors for primitives
+const useA = () => useRootStore((state) => state.a)
+const useB = () => useRootStore((state) => state.b)
+```
+
+### 3. Persistence Serialization Overhead
+
+Persisted state is **JSON.stringified on every set** and **JSON.parsed on hydration**. Large stores can cause performance issues — and any non-JSON-serializable value (e.g. `bigint`, `Map`, `Set`) will throw on the next unrelated `setState` (see `json-serializable-state.mdc`):
+
+```typescript
+// ⚠️ CAUTION - Large state causes slow serialization
+interface RootStore {
+  items: Record<ItemId, ItemEntity>      // Could be 10,000+ items
+  transactions: Transaction[]            // Could be 50,000+ transactions
+  // Every set() call serializes this entire object
+}
+```
+
+**Symptoms**:
+- Slow state updates (noticeable lag on set())
+- Slow app startup (hydration blocks rendering)
+- Memory pressure from large JSON strings
+
+**Mitigations**:
+
+```typescript
+// 1. Use partialize to only persist essential data
+persist(
+  (set) => ({ /* state */ }),
+  {
+    name: 'root-storage',
+    partialize: (state) => ({
+      // Only persist what's needed for instant load
+      auth: state.auth,
+      savedItems: state.savedItems,
+      // Don't persist large, easily re-fetchable data
+      // items: state.items,  // Omit - fetch fresh on load
+    }),
+  }
+)
+
+// 2. Split into separate stores with different persistence strategies
+const useItemStore = create()(/* no persist - always fetch fresh */)
+const useUserStore = create()(persist(/* small, persist */))
+
+// 3. Use IndexedDB for large stores (async, doesn't block)
+import { indexDBStorage } from './root.utils'
+storage: createJSONStorage(() => indexDBStorage)
+```
+
+
+## Decision Guide
+
+| Scenario | Recommendation |
+|----------|---------------|
+| Expensive data transformation | Put in **action**, not selector |
+| Selector returns object/array | Use `shallow` equality or split selectors |
+| Large lists (1000+ items) | Consider standalone store without persistence |
+| Frequently updating data | Separate store to isolate re-renders |
+| Rarely changing user preferences | Persist to localStorage (small, fast) |
+| Item/order history | Persist to IndexedDB or don't persist |
+
+
+## Performance Checklist
+
+Before adding to Zustand, ask:
+
+- [ ] Will this cause selectors to run expensive computations?
+- [ ] Am I returning non-primitives without shallow equality?
+- [ ] Will persisting this significantly increase store size?
+- [ ] **Could this persisted state grow unbounded?** If yes, use IndexedDB and add a cap/TTL/cleanup (see zustand-conventions: Bounded Growth).
+- [ ] Would this data be better in a standalone store?
+- [ ] Can expensive work be done in actions instead of selectors?

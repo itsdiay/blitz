@@ -1,0 +1,272 @@
+---
+description: "Vitest file structure, mocks, factories, and assertions."
+globs:
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/*.spec.ts"
+  - "**/*.spec.tsx"
+---
+
+# Writing Tests
+
+## Framework
+
+Vitest with `globals: true` — `describe`, `it`, `expect`, `vi`, `beforeEach`, etc. are available globally. Do not import them from `vitest`.
+
+## File Structure
+
+1. `vi.mock()` calls (hoisted, at top)
+2. Imports of the module under test
+3. Helper/factory functions
+4. `describe` block
+
+## Helpers & Mocks
+
+### Use existing utilities
+
+Leverage `src/utils/` in tests where useful (e.g. `sleep`, `retry`, `withTimeout`). Don't reimplement what already exists.
+
+### Provide full mock data — no partial objects or `as` casts
+
+Mock data must satisfy the real TypeScript types without `as unknown as T`, `as any`, or `as never` casts. Create typed factory functions that return complete objects with an optional `overrides` parameter for test-specific variations.
+
+```typescript
+// ❌ BAD — partial object with cast
+const event = { protocol: 'rest', reason: 'not supported' } as UnsupportedEvent
+
+// ❌ BAD — empty object with type assertion
+itemInfo: {} as SubscriptionRecord['itemInfo']
+
+// ❌ BAD — suppresses type errors, hides what the mock should provide
+vi.mocked(Items.fetchItem).mockResolvedValue(mockItem as never)
+vi.mocked(Users.fetchUser).mockResolvedValue({ id: '1' } as any)
+
+// ✅ GOOD — factory returns full object, overrides narrow for the test
+function createMockUnsupportedEvent(
+  overrides: Partial<UnsupportedEvent> = {}
+): UnsupportedEvent {
+  return {
+    itemSku: 'SKU-100',
+    catalogId: 1,
+    protocol: 'rest',
+    reason: 'not supported',
+    ...overrides,
+  }
+}
+
+function defaultItemInfo(
+  overrides: Partial<SubscriptionRecord['itemInfo']> = {}
+): SubscriptionRecord['itemInfo'] {
+  return {
+    sku: 'SKU-100',
+    catalogId: 1,
+    catalog: 'MAIN' as SubscriptionRecord['itemInfo']['catalog'],
+    variantSku: 'SKU-100-BLUE',
+    itemId: 'SKU-100:1' as SubscriptionRecord['itemId'],
+    name: 'Widget',
+    itemStock: 1_000,
+    priceType: 'listPrice' as const,
+    ...overrides,
+  }
+}
+```
+
+**Why**: Partial mock objects hide missing required fields and break when real types evolve. Full factories surface type drift at compile time instead of at runtime.
+
+If a dependency's type is not exported, export it from the source rather than casting around it.
+
+### Avoid `as never` and `as any` — surface type issues instead
+
+Do not use `as never`, `as any`, or `as unknown as T` to silence type errors in tests. Let TypeScript surface mismatches so you can fix the root cause.
+
+**Preferred approaches** (in order):
+
+1. **Typed factory with `satisfies`** — Ensure the mock matches the expected type. If it doesn't, add missing fields.
+   ```typescript
+   const mockItem = { sku: 'SKU-100', name: 'Widget', ... } satisfies Awaited<ReturnType<typeof Items.fetchItem>>
+   vi.mocked(Items.fetchItem).mockResolvedValue(mockItem)
+   ```
+
+2. **Export types from source** — If the consumer's expected shape isn't exported, export a `TgUserTestDouble` or similar from the module so tests can type mocks correctly.
+
+3. **Add missing fields until it type-checks** — Do not use `as Awaited<ReturnType<typeof fn>>` or similar casts on `mockResolvedValue`. Casts hide missing fields. Add the required properties or use a typed factory (e.g. `createMockX`) that returns a complete object.
+
+4. **Fix the mock implementation** — Often the "type error" indicates the mock shape is wrong. Adjust the mock to match what the code under test expects. Extract reusable factories to `test/mocks/` when the same shape is needed across tests.
+
+### Shared vs inline
+
+- **Reusable across multiple test files** → put in `test/helpers/*.ts` (helpers) or `test/mocks/*.ts` (mocks)
+- **Specific to one test file** → keep at the top of that file
+
+### Look for extraction opportunities
+
+When writing mocks, factories, or `vi.mock` implementations in a test file, ask: could this be reused elsewhere? Extract to `test/mocks/` when:
+
+- The same mock appears in 2+ test files (or likely will for related features)
+- The mock represents a common dependency (logger, API client, repository)
+- The mock is non-trivial (complex object shape, multiple vi.fn()s, shared setup)
+- You're copying a mock from another test file
+
+Create `test/mocks/<domain>.ts` (e.g. `test/mocks/catalog.ts`, `test/mocks/logger.ts`) and import from there. Prefer extraction over inline when reuse is plausible.
+
+```typescript
+// ✅ Widely reused timing helpers → test/helpers/delay.ts
+export const delay = (ms: number) => sleep(ms, { useCachedSetTimeout: true })
+export const delayResolve = <T>(ms: number, value: T) => delay(ms).then(() => value)
+export const delayReject = (ms: number, message: string) => delay(ms).then(() => { throw new Error(message) })
+
+// ✅ Single-file factory → top of test file
+const makeStamp = (sequence: number, batch: number, age?: number): EventStamp => ({
+  sequence,
+  batch,
+  timestamp: new Date(Date.now() - (age ?? 0)),
+})
+
+// ✅ Default params with overrides → top of test file (specific to one feature)
+function defaultSubscribeParams(overrides: Record<string, unknown> = {}) {
+  return { subscriberUID: 'test-uid', itemSku: 'SKU-100', callback: vi.fn(), ...overrides }
+}
+```
+
+### Prefer `vi.spyOn` over `vi.mock`
+
+`vi.spyOn` is more reliable with path aliases and doesn't require matching module resolution:
+
+```typescript
+// ✅ Preferred - works reliably with @/ aliases; use typed factory or satisfies
+import { CatalogFetcher } from '../CatalogFetcher'
+const mockCatalog = { sequence: 100, ... } satisfies Awaited<ReturnType<typeof CatalogFetcher.getCurrentCatalog>>
+vi.spyOn(CatalogFetcher, 'getCurrentCatalog').mockResolvedValue(mockCatalog)
+```
+
+### Don't mock constants or pure utilities — use the real module
+
+Only mock something when the test needs to **change its behavior** (e.g. flip a feature flag, stub a network call, control a clock). Do **not** mock:
+
+- **Plain constants** — `DEFAULT_TIMEOUT_MS`, `MAX_RETRIES`, skus, error-code configs, etc. Import the real values.
+- **Catalog configs** — `MAIN` from `@/config/catalogs`, item registries, API configs. Use the real exports and real catalog skus in fixtures.
+- **Pure utilities** — `ItemUtils`, `NumberUtils`, `BigIntUtils`, `SkuUtils`, and similar. They have no side effects and are cheap to run; mocking them drifts from production behavior and hides bugs.
+
+When you genuinely need to override a single value from a module that also exports things you want to use for real (e.g. a feature-flag constant), use `importOriginal()` and spread the real module so only the one export is overridden:
+
+```typescript
+// ✅ GOOD — only override the feature flag, keep everything else real
+vi.mock('@/config/features', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return {
+    ...actual,
+    get ENABLE_NEW_ORDER_FLOW() {
+      return mockNewOrderFlowEnabled.value
+    },
+  }
+})
+```
+
+```typescript
+// ❌ BAD — fully stubs a constants module, forcing the test to duplicate
+// values that drift from production (partial, stale, flipped signs, etc.)
+vi.mock('@/lib/catalog/catalog.constants', () => ({
+  ENABLE_STOCK_WARNING: false,
+  FAILURE_CODE_CONFIG: { REJECTED: { ... } },
+  STOCK_CONFIRMATION_THRESHOLD: 30,
+}))
+
+// ❌ BAD — mocks a pure utility, which drifts from real behavior
+vi.mock('@/utils/ItemUtils', () => ({
+  ItemUtils: {
+    getItemId: (sku: string) => `${sku.toLowerCase()}:main`,
+  },
+}))
+```
+
+**Exception — test doubles for I/O or non-determinism**: It's fine (and expected) to mock things that involve the network, cryptography, clocks, or external services (Redis wrappers, HTTP clients, etc.).
+
+**Exception does NOT apply to raw SQL**: If the module under test calls `prisma.$queryRaw` or `prisma.$executeRaw`, do **not** mock Prisma - use the real test database. See [testing-raw-sql.mdc](testing-raw-sql.mdc). Mocking is still fine when testing a *higher* layer that depends on a SQL module (mock the module, not `$queryRaw` inside its own test file).
+
+**Exception — feature flags and environment switches**: Mocking a single constant that gates a code path is the intended use of `vi.mock`. Prefer the `importOriginal` + spread pattern above so the rest of the module stays real.
+
+### Loggers — use MockServerLogger, never mock the logger module
+
+`MockServerLogger` is auto-applied via `test/setup.ts` for `ServerLogger`. Do not mock `@/lib/logger` or `@/lib/logger/loggers`. With the test logger in place by default, stubbing individual loggers (e.g. `vi.spyOn(catalogLogger, 'info')`) is only needed when you want to assert on log calls — and that should be rare, if ever.
+
+### GlobalCache and MemoryCache — do not mock
+
+Redis is mocked with `MockRedis` in `test/mocks/setup-mocks.ts`. `GlobalCache` (RedisCache) and `MemoryCache` (NodeCache) use that mocked Redis or in-memory storage and work in tests without further mocking. Do not mock `GlobalCache` or `MemoryCache` — use the real implementations. Use `GlobalCache.<cache>.clearAll()` in `beforeEach` when tests need a clean cache state.
+
+### Mock interfaces for complex dependencies
+
+```typescript
+// Widely reused → test/mocks/mock-socket.ts
+// Single-file use → top of test file
+interface MockSocket {
+  connected: boolean
+  on: ReturnType<typeof vi.fn>
+  off: ReturnType<typeof vi.fn>
+  emit: ReturnType<typeof vi.fn>
+}
+
+function createMockSocket(connected = true): MockSocket {
+  return { connected, on: vi.fn(), off: vi.fn(), emit: vi.fn() }
+}
+```
+
+## Test Organization
+
+### Nest `describe` blocks by method, then by scenario
+
+```typescript
+describe('MyClass', () => {
+  describe('methodName', () => {
+    describe('when condition A', () => {
+      it('should do X', () => { ... })
+    })
+    describe('when condition B', () => {
+      it('should do Y', () => { ... })
+    })
+  })
+})
+```
+
+### Fresh state per test
+
+For classes: export the class and create new instances per test. For singletons: call a cleanup/reset method.
+
+```typescript
+beforeEach(() => {
+  counter = new SequenceCounterClass()
+  vi.restoreAllMocks()
+})
+```
+
+## Test Readability
+
+### Assert on the object when using spies — never save spies to variables
+
+**DO NOT** save spies to variables for assertions. Always assert on the object/method directly.
+
+```typescript
+// ❌ BAD — saving spy to variable, assertion references spy
+const getCurrentCatalogSpy = vi.spyOn(CatalogFetcher, 'getCurrentCatalog').mockResolvedValue(mockCatalog)
+expect(getCurrentCatalogSpy).toHaveBeenCalledWith(expectedArgs)
+
+// ❌ BAD — same mistake when spy is only for assertion (not mocking)
+const findByIdSpy = vi.spyOn(SomeRepository, 'findById')
+expect(findByIdSpy).toHaveBeenCalledWith(...)
+
+// ✅ GOOD — assert on the object directly
+vi.spyOn(CatalogFetcher, 'getCurrentCatalog').mockResolvedValue(mockCatalog)
+expect(CatalogFetcher.getCurrentCatalog).toHaveBeenCalledWith(expectedArgs)
+
+// ✅ GOOD — same for spies used only for assertion
+vi.spyOn(SomeRepository, 'findById')
+expect(SomeRepository.findById).toHaveBeenCalledWith(...)
+```
+
+## What to Test
+
+- **Happy path**: Normal successful operation
+- **Guard conditions**: Rejection of invalid input, boundary checks
+- **Edge cases**: Empty arrays, duplicate calls, stale data
+- **Sequences**: Multiple operations in order to verify state transitions
+- **Callbacks/hooks**: Verify they fire with correct arguments including indices
+- **Error wrapping**: Non-Error throwables get wrapped properly

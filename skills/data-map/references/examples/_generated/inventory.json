@@ -1,0 +1,120 @@
+{
+  "migrationsDir": "drizzle",
+  "schemaFiles": [
+    "src/db/schema.ts"
+  ],
+  "source": "drizzle",
+  "tables": {
+    "customers": {
+      "columns": [
+        {
+          "name": "id",
+          "nullable": false,
+          "pk": true,
+          "type": "uuid"
+        },
+        {
+          "name": "full_name",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "name": "metadata",
+          "nullable": true,
+          "type": "jsonb"
+        }
+      ],
+      "foreignKeys": [],
+      "indexes": [],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    "items": {
+      "columns": [
+        {
+          "name": "id",
+          "nullable": false,
+          "pk": true,
+          "type": "uuid"
+        },
+        {
+          "name": "sku",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "name": "attrs",
+          "nullable": true,
+          "type": "jsonb"
+        }
+      ],
+      "foreignKeys": [],
+      "indexes": [],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    "orders": {
+      "columns": [
+        {
+          "name": "id",
+          "nullable": false,
+          "pk": true,
+          "type": "uuid"
+        },
+        {
+          "name": "customer_id",
+          "nullable": false,
+          "type": "uuid"
+        },
+        {
+          "name": "item_id",
+          "nullable": true,
+          "type": "uuid"
+        },
+        {
+          "name": "details",
+          "nullable": true,
+          "type": "jsonb"
+        }
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "customer_id"
+          ],
+          "refColumns": [
+            "id"
+          ],
+          "refTable": "customers"
+        },
+        {
+          "columns": [
+            "item_id"
+          ],
+          "refColumns": [
+            "id"
+          ],
+          "refTable": "items"
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "customer_id"
+          ],
+          "name": "orders_customer_id_idx"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    }
+  }
+}

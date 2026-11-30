@@ -1,0 +1,48 @@
+---
+description: "Shared packages under packages/ must never read process.env. Apps inject config."
+globs:
+  - "packages/**"
+---
+
+# Packages: No `process.env`
+
+**Shared libraries in `packages/` must never read `process.env` (or `Deno.env`, etc.).**
+
+Apps (`apps/*`) own environment loading and validation. Packages receive everything they need via constructor args, function parameters, or explicit config objects.
+
+## Why
+
+- Packages are reused across apps with different env shapes
+- Hidden env reads make boot failures opaque and break tests
+- Config belongs at the app boundary, not inside libraries
+
+## Rules
+
+1. **Never** call `process.env.*` inside `packages/**`
+2. **Never** add helpers like `getXFromEnv()` that read the environment inside a package
+3. **Do** accept config on construction / as function args
+4. **Do** keep pure parsers that take `string | undefined` - the **app** passes `process.env.FOO`
+5. App wiring lives in `apps/<app>/src/env.ts`
+
+## Examples
+
+```typescript
+// BAD - package reads env
+export function getApiUrl() {
+  return process.env.API_URL
+}
+
+// GOOD - package takes injected config
+export function createClient(config: { apiUrl: string }) {
+  return { apiUrl: config.apiUrl }
+}
+
+// GOOD - in apps/<app>
+createClient({ apiUrl: process.env.API_URL ?? "" })
+```
+
+## When touching packages
+
+Before merging: `rg 'process\.env' packages/` should return no matches in runtime source (comments that mention `process.env` are fine; code is not).
+
+When adding a package, follow [yarn workspaces](../skills/scaffold-monorepo/references/yarn-workspaces.md).

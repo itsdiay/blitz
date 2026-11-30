@@ -1,0 +1,736 @@
+---
+description: Apply when working with existing workers, implementing feature that may be a good candidate for a worker (ie. to run backgrounded instead of in the main thread)
+alwaysApply: false
+---
+# Workers
+
+**Purpose**
+This rule outlines when and how to use background workers for asynchronous task processing in the application.
+
+## 1. When to Use Workers
+
+### 1.1 Use Cases for Workers
+
+Workers should be used for:
+
+- **Long-running operations** that would block the main API thread
+- **External API calls** that may have high latency or rate limits
+- **Batch processing** of multiple items
+- **Scheduled or recurring tasks**
+- **Event-driven processing** (e.g., new item creation, order fulfillment)
+- **Resource-intensive operations** (e.g., third-party API calls, data analysis)
+- **Operations that can tolerate delays** and don't need immediate responses
+- **Tasks that benefit from retry logic** and error handling
+
+
+**IMPORTANT⚠️:** Unless the prompter explicitly indicates to use a worker, please confirm with the prompter before moving a task to a background worker.
+
+### 1.2 When NOT to Use Workers
+
+Avoid workers for:
+
+- **Real-time operations** that need immediate responses
+- **Simple, fast operations** that complete in milliseconds
+- **Operations that must be synchronous** for business logic reasons
+- **Tasks that don't benefit from queuing** or retry mechanisms
+
+### 1.3 Worker Categories
+
+Our workers are organized into different flows based on priority and function:
+
+- **CRITICAL_FLOWS**: Essential operations (e.g., account credits)
+- **EXECUTION_FLOWS**: Order fulfillment
+- **PRICE_UPDATE_FLOWS**: Price and inventory updates
+- **SECONDARY_BUSINESS_FLOWS**: Business logic (e.g., item metadata updates)
+- **AUXILIARY_FLOWS**: Non-critical operations (e.g., Slack notifications)
+
+## 2. Initial Worker Setup/Dependencies
+
+### 2.1 Required Dependencies
+
+Workers use the following core dependencies:
+
+```json
+{
+  "bull": "^4.x.x",           // Queue management
+  "ioredis": "^5.x.x",        // Redis client
+  "throng": "^5.x.x"          // Worker process management
+}
+```
+
+### 2.2 Environment Variables
+
+Required environment variables:
+
+```bash
+WORKER_REDIS_URL=redis://localhost:6379  # Redis connection for workers
+QUEUE_FORK=CRITICAL_FLOWS                # Which worker flows to run
+APP_ENV=prod                             # Environment (workers typically only run in prod)
+```
+
+### 2.3 Infrastructure Setup
+
+- **Redis**: Workers require a Redis instance for queue management
+- **Separate Process**: Workers run in a separate process from the main API
+- **Process Management**: Uses `throng` for managing multiple worker processes
+- **Logging**: Integrated with ServerLogger for consistent logging
+
+## 3. How to Create a Worker
+
+### 3.1 Step 1: Add Queue Constant
+
+Add your worker to `workers/constants.ts`:
+
+```typescript
+export const WORKERS_QUEUES = {
+  // ... existing queues
+  PROCESS_NEW_ITEM: `processNewItem`,
+};
+
+export const QUEUE_PRIORITY: Record<keyof typeof WORKERS_QUEUES, number> = {
+  // ... existing priorities
+  PROCESS_NEW_ITEM: 4, // 1 = highest priority, 5 = lowest
+};
+```
+
+### 3.2 Step 2: Create Worker Job File
+
+Create `workers/jobs/processNewItem.ts`:
+
+```typescript
+import { QUEUE_PRIORITY, WORKERS_QUEUES } from "../constants";
+import { createQueue } from "../createQueue";
+import { Item } from "~prisma/client";
+import { ServerLogger } from "@/lib/logger";
+import dayjs from "dayjs";
+import { jsonSerialize, JsonSerialized } from "@/utils/json";
+
+// Define the data interface for your worker
+interface Data {
+  item: Item;
+  // Add other required data fields
+}
+
+// Create the queue
+export const processNewItemQueue = createQueue<JsonSerialized<Data>>(
+  WORKERS_QUEUES.PROCESS_NEW_ITEM
+);
+
+// Trigger function to add jobs to the queue
+export const triggerProcessNewItemWorker = async (item: Item) => {
+  // Optional: Skip in non-production environments
+  if (process.env.APP_ENV !== "prod") {
+    return Promise.resolve();
+  }
+
+  const jobId = `processNewItem-${item.id}`;
+
+  const logger = ServerLogger.create({
+    jobId: jobId,
+    item_sku: item.sku,
+    catalog_id: item.catalogId,
+    job_name: WORKERS_QUEUES.PROCESS_NEW_ITEM,
+  });
+
+  logger.info(`Triggering worker for new item: ${item.sku}`);
+
+  // Optional: Remove existing jobs to prevent duplicates
+  processNewItemQueue
+    .removeJobs(jobId)
+    .then(() => {
+      logger.info(`Removed pre-existing jobs for item ${item.sku}`);
+    })
+    .catch((e) => {
+      logger.logError(e, `Error removing job for item: ${item.sku}`);
+    });
+
+  return processNewItemQueue.add(
+    WORKERS_QUEUES.PROCESS_NEW_ITEM,
+    { item: jsonSerialize(item) },
+    {
+      jobId: jobId,
+      priority: QUEUE_PRIORITY.PROCESS_NEW_ITEM,
+      timeout: 1000 * 60, // 1 minute timeout
+      removeOnComplete: {
+        age: dayjs.duration(7, "day").asMilliseconds(), // Keep completed jobs for 7 days
+      },
+      removeOnFail: {
+        age: dayjs.duration(7, "day").asMilliseconds(), // Keep failed jobs for 7 days
+      },
+      attempts: 3, // Retry up to 3 times
+      backoff: {
+        type: "exponential", // or "fixed"
+        delay: 1000 * 5, // 5 second base delay
+      },
+    }
+  );
+};
+
+// Configure worker concurrency
+const maxJobsPerWorker = 2; // Adjust based on resource requirements
+processNewItemQueue.setMaxListeners(maxJobsPerWorker);
+
+// Initialize the worker processor
+export function initialize() {
+  processNewItemQueue.process(
+    WORKERS_QUEUES.PROCESS_NEW_ITEM,
+    maxJobsPerWorker,
+    async ({ id, data: { item } }) => {
+      const logger = ServerLogger.create({
+        jobId: id,
+        item_sku: item.sku,
+        catalog_id: item.catalogId,
+        job_name: WORKERS_QUEUES.PROCESS_NEW_ITEM,
+      });
+
+      try {
+        logger.info(`🔄 Processing new item: ${item.sku}`);
+
+        // Your worker logic here
+        // Example: Check stock and create fulfillments
+        
+        logger.info(`✅ Finished processing item: ${item.sku}`);
+      } catch (e: any) {
+        logger.logError(
+          e,
+          `❌ Error processing item: ${item.sku}`
+        );
+        throw e; // Re-throw to trigger retry logic
+      }
+    }
+  );
+}
+```
+
+### 3.3 Step 3: Register Worker in Queue Runner
+
+Add your worker to `workers/run-queues.ts`:
+
+```typescript
+import { initialize as initializeProcessNewItemWorker } from "./jobs/processNewItem";
+
+// Add to appropriate flow function
+function startExecutionFlows(workerId: number) {
+  initializeProcessNewItemWorker();
+}
+```
+
+### 3.4 Step 4: Trigger Worker from Application Code
+
+Use the trigger function in your application logic:
+
+```typescript
+import { triggerProcessNewItemWorker } from "@/workers/jobs/processNewItem";
+
+// In your service or resolver
+const newItem = await createItem(itemData);
+await triggerProcessNewItemWorker(newItem);
+```
+
+### 3.5 Splitting a Worker into a Folder (to break import cycles)
+
+A single-file worker exports both the lightweight **enqueue** side (queue + trigger
+function) and the heavy **processor** side (`initialize` + business logic). The
+processor often imports services/models, and those services/models frequently need
+to enqueue the same job — which creates an import cycle:
+
+```
+models/items → updateItemMetadata.worker → models/items   ❌ cycle
+```
+
+Fix the cycle by **moving files**, not by using dynamic `import()`. Split the worker
+into a folder of three files so enqueue-only consumers never pull in the processor's
+heavy dependency graph:
+
+```
+workers/jobs/<workerName>/
+├── queue.ts   # job-data interface + createQueue(...) + shared constants (e.g. MAX_ATTEMPTS). No service/model imports.
+├── run.ts     # the enqueue helper (trigger<Name>Async). Imports only ./queue + serialization helpers.
+└── setup.ts   # the processor: maxJobsPerWorker, setMaxListeners, initialize(), and queue event handlers. Imports the heavy deps.
+```
+
+Wiring:
+
+- `run-queues.ts` imports `initialize` from `./jobs/<workerName>/setup`.
+- Application/model code imports the enqueue helper from `@/workers/jobs/<workerName>/run`.
+- Bull board / API code imports the queue from `@/workers/jobs/<workerName>/queue`.
+
+Because `run.ts` and `queue.ts` carry no service/model imports, a model can safely
+import the enqueue helper without dragging in the processor — breaking the cycle at
+its cause. See `buildOrderSummary/`, `computeOrderTotal/`, `verifyPayment/`,
+`enrichItem/`, and `updateItemMetadata/` for examples.
+
+> Prefer this restructure (and, for peripheral helpers, importing from the source
+> file instead of a barrel that re-exports a cyclic module) over dynamic imports.
+> Dynamic imports hide the cycle instead of removing it.
+
+## 4. Best Practices
+
+### 4.1 Error Handling
+
+- **Always use try/catch** in worker processors
+- **Re-throw errors** to trigger retry logic
+- **Log errors** with context for debugging
+- **Use appropriate retry strategies** (exponential backoff for external APIs)
+
+### 4.2 Data Serialization
+
+- **Use `jsonSerialize`** for complex objects to handle BigInt and Date serialization
+- **Keep job data minimal** - pass IDs and fetch full data in the worker if needed
+- **Validate data** at the start of worker processing
+
+### 4.3 Idempotency
+
+- **Make workers idempotent** - safe to run multiple times
+- **Use unique job IDs** to prevent duplicate processing
+- **Check if work is already done** before starting processing
+
+### 4.4 Monitoring and Observability
+
+- **Use consistent logging** with ServerLogger
+- **Include relevant context** in log messages (item sku, user ID, etc.)
+- **Log start and completion** of worker operations
+- **Use meaningful job IDs** for tracking
+
+### 4.5 Resource Management
+
+- **Set appropriate timeouts** based on expected processing time
+- **Configure concurrency** based on resource requirements
+- **Use appropriate queue priorities** for different types of work
+- **Clean up completed/failed jobs** to prevent Redis bloat
+
+### 4.6 Testing
+
+- **Test worker logic separately** from queue mechanics
+- **Use environment checks** to prevent workers from running in test/dev
+- **Mock external dependencies** in worker tests
+- **Test retry and failure scenarios**
+
+## 5. Worker Flow Categories
+
+### 5.1 Flow Assignments
+
+Choose the appropriate flow for your worker:
+
+- **CRITICAL_FLOWS**: Order operations, account management
+- **EXECUTION_FLOWS**: Order processing, fulfillment, restock matching
+- **PRICE_UPDATE_FLOWS**: Catalog data, price updates, inventory calculations
+- **SECONDARY_BUSINESS_FLOWS**: Metadata updates, analytics, reporting
+- **AUXILIARY_FLOWS**: Notifications, non-critical integrations
+
+### 5.2 Priority Guidelines
+
+- **Priority 1**: Critical order operations
+- **Priority 2**: Order fulfillment
+- **Priority 3**: Business logic and data updates
+- **Priority 4**: Analytics and reporting
+- **Priority 5**: Notifications and auxiliary tasks
+
+## 6. Common Patterns
+
+### 6.1 Item Processing Pattern
+
+For item-related workers:
+
+```typescript
+interface ItemWorkerData {
+  item: Item;
+  additionalContext?: any;
+}
+
+const jobId = `workerName-${item.id}`;
+// Remove duplicates, process with retries
+```
+
+### 6.2 User Action Pattern
+
+For user-triggered workers:
+
+```typescript
+interface UserActionWorkerData {
+  userId: string;
+  actionData: any;
+}
+
+const jobId = `workerName-${userId}-${timestamp}`;
+// Include user context in logging
+```
+
+### 6.3 Batch Processing Pattern
+
+For processing multiple items:
+
+```typescript
+interface BatchWorkerData {
+  itemIds: string[];
+  batchId: string;
+}
+
+// Process items in chunks, handle partial failures
+```
+
+This rule provides a comprehensive guide for creating and managing workers in the application.# Workers
+
+**Purpose**
+This rule outlines when and how to use background workers for asynchronous task processing in the application.
+
+## 1. When to Use Workers
+
+### 1.1 Use Cases for Workers
+
+Workers should be used for:
+
+- **Long-running operations** that would block the main API thread
+- **External API calls** that may have high latency or rate limits
+- **Batch processing** of multiple items
+- **Scheduled or recurring tasks**
+- **Event-driven processing** (e.g., new item creation, order fulfillment)
+- **Resource-intensive operations** (e.g., third-party API calls, data analysis)
+- **Operations that can tolerate delays** and don't need immediate responses
+- **Tasks that benefit from retry logic** and error handling
+
+### 1.2 When NOT to Use Workers
+
+Avoid workers for:
+
+- **Real-time operations** that need immediate responses
+- **Simple, fast operations** that complete in milliseconds
+- **Operations that must be synchronous** for business logic reasons
+- **Tasks that don't benefit from queuing** or retry mechanisms
+
+### 1.3 Worker Categories
+
+Our workers are organized into different flows based on priority and function:
+
+- **CRITICAL_FLOWS**: Essential operations (e.g., account credits)
+- **EXECUTION_FLOWS**: Order fulfillment
+- **PRICE_UPDATE_FLOWS**: Price and inventory updates
+- **SECONDARY_BUSINESS_FLOWS**: Business logic (e.g., item metadata updates)
+- **AUXILIARY_FLOWS**: Non-critical operations (e.g., Slack notifications)
+
+## 2. Initial Worker Setup/Dependencies
+
+### 2.1 Required Dependencies
+
+Workers use the following core dependencies:
+
+```json
+{
+  "bull": "^4.x.x",           // Queue management
+  "ioredis": "^5.x.x",        // Redis client
+  "throng": "^5.x.x"          // Worker process management
+}
+```
+
+### 2.2 Environment Variables
+
+Required environment variables:
+
+```bash
+WORKER_REDIS_URL=redis://localhost:6379  # Redis connection for workers
+QUEUE_FORK=CRITICAL_FLOWS                # Which worker flows to run
+APP_ENV=prod                             # Environment (workers typically only run in prod)
+```
+
+### 2.3 Infrastructure Setup
+
+- **Redis**: Workers require a Redis instance for queue management
+- **Separate Process**: Workers run in a separate process from the main API
+- **Process Management**: Uses `throng` for managing multiple worker processes
+- **Logging**: Integrated with ServerLogger for consistent logging
+
+## 3. How to Create a Worker
+
+### 3.1 Step 1: Add Queue Constant
+
+Add your worker to `workers/constants.ts`:
+
+```typescript
+export const WORKERS_QUEUES = {
+  // ... existing queues
+  PROCESS_NEW_ITEM: `processNewItem`,
+};
+
+export const QUEUE_PRIORITY: Record<keyof typeof WORKERS_QUEUES, number> = {
+  // ... existing priorities
+  PROCESS_NEW_ITEM: 4, // 1 = highest priority, 5 = lowest
+};
+```
+
+### 3.2 Step 2: Create Worker Job File
+
+Create `workers/jobs/processNewItem.ts`:
+
+```typescript
+import { QUEUE_PRIORITY, WORKERS_QUEUES } from "../constants";
+import { createQueue } from "../createQueue";
+import { Item } from "~prisma/client";
+import { ServerLogger } from "@/lib/logger";
+import dayjs from "dayjs";
+import { jsonSerialize, JsonSerialized } from "@/utils/json";
+
+// Define the data interface for your worker
+interface Data {
+  item: Item;
+  // Add other required data fields
+}
+
+// Create the queue
+export const processNewItemQueue = createQueue<JsonSerialized<Data>>(
+  WORKERS_QUEUES.PROCESS_NEW_ITEM
+);
+
+// Trigger function to add jobs to the queue
+export const triggerProcessNewItemWorker = async (item: Item) => {
+  // Optional: Skip in non-production environments
+  if (process.env.APP_ENV !== "prod") {
+    return Promise.resolve();
+  }
+
+  const jobId = `processNewItem-${item.id}`;
+
+  const logger = ServerLogger.create({
+    jobId: jobId,
+    item_sku: item.sku,
+    catalog_id: item.catalogId,
+    job_name: WORKERS_QUEUES.PROCESS_NEW_ITEM,
+  });
+
+  logger.info(`Triggering worker for new item: ${item.sku}`);
+
+  // Optional: Remove existing jobs to prevent duplicates
+  processNewItemQueue
+    .removeJobs(jobId)
+    .then(() => {
+      logger.info(`Removed pre-existing jobs for item ${item.sku}`);
+    })
+    .catch((e) => {
+      logger.logError(e, `Error removing job for item: ${item.sku}`);
+    });
+
+  return processNewItemQueue.add(
+    WORKERS_QUEUES.PROCESS_NEW_ITEM,
+    { item: jsonSerialize(item) },
+    {
+      jobId: jobId,
+      priority: QUEUE_PRIORITY.PROCESS_NEW_ITEM,
+      timeout: 1000 * 60, // 1 minute timeout
+      removeOnComplete: {
+        age: dayjs.duration(7, "day").asMilliseconds(), // Keep completed jobs for 7 days
+      },
+      removeOnFail: {
+        age: dayjs.duration(7, "day").asMilliseconds(), // Keep failed jobs for 7 days
+      },
+      attempts: 3, // Retry up to 3 times
+      backoff: {
+        type: "exponential", // or "fixed"
+        delay: 1000 * 5, // 5 second base delay
+      },
+    }
+  );
+};
+
+// Configure worker concurrency
+const maxJobsPerWorker = 2; // Adjust based on resource requirements
+processNewItemQueue.setMaxListeners(maxJobsPerWorker);
+
+// Initialize the worker processor
+export function initialize() {
+  processNewItemQueue.process(
+    WORKERS_QUEUES.PROCESS_NEW_ITEM,
+    maxJobsPerWorker,
+    async ({ id, data: { item } }) => {
+      const logger = ServerLogger.create({
+        jobId: id,
+        item_sku: item.sku,
+        catalog_id: item.catalogId,
+        job_name: WORKERS_QUEUES.PROCESS_NEW_ITEM,
+      });
+
+      try {
+        logger.info(`🔄 Processing new item: ${item.sku}`);
+
+        // Your worker logic here
+        // Example: Check stock and create fulfillments
+        
+        logger.info(`✅ Finished processing item: ${item.sku}`);
+      } catch (e: any) {
+        logger.logError(
+          e,
+          `❌ Error processing item: ${item.sku}`
+        );
+        throw e; // Re-throw to trigger retry logic
+      }
+    }
+  );
+}
+```
+
+### 3.3 Step 3: Register Worker in Queue Runner
+
+Add your worker to `workers/run-queues.ts`:
+
+```typescript
+import { initialize as initializeProcessNewItemWorker } from "./jobs/processNewItem";
+
+// Add to appropriate flow function
+function startExecutionFlows(workerId: number) {
+  initializeProcessNewItemWorker();
+}
+```
+
+### 3.4 Step 4: Trigger Worker from Application Code
+
+Use the trigger function in your application logic:
+
+```typescript
+import { triggerProcessNewItemWorker } from "@/workers/jobs/processNewItem";
+
+// In your service or resolver
+const newItem = await createItem(itemData);
+await triggerProcessNewItemWorker(newItem);
+```
+
+### 3.5 Splitting a Worker into a Folder (to break import cycles)
+
+A single-file worker exports both the lightweight **enqueue** side (queue + trigger
+function) and the heavy **processor** side (`initialize` + business logic). The
+processor often imports services/models, and those services/models frequently need
+to enqueue the same job — which creates an import cycle:
+
+```
+models/items → updateItemMetadata.worker → models/items   ❌ cycle
+```
+
+Fix the cycle by **moving files**, not by using dynamic `import()`. Split the worker
+into a folder of three files so enqueue-only consumers never pull in the processor's
+heavy dependency graph:
+
+```
+workers/jobs/<workerName>/
+├── queue.ts   # job-data interface + createQueue(...) + shared constants (e.g. MAX_ATTEMPTS). No service/model imports.
+├── run.ts     # the enqueue helper (trigger<Name>Async). Imports only ./queue + serialization helpers.
+└── setup.ts   # the processor: maxJobsPerWorker, setMaxListeners, initialize(), and queue event handlers. Imports the heavy deps.
+```
+
+Wiring:
+
+- `run-queues.ts` imports `initialize` from `./jobs/<workerName>/setup`.
+- Application/model code imports the enqueue helper from `@/workers/jobs/<workerName>/run`.
+- Bull board / API code imports the queue from `@/workers/jobs/<workerName>/queue`.
+
+Because `run.ts` and `queue.ts` carry no service/model imports, a model can safely
+import the enqueue helper without dragging in the processor — breaking the cycle at
+its cause. See `buildOrderSummary/`, `computeOrderTotal/`, `verifyPayment/`,
+`enrichItem/`, and `updateItemMetadata/` for examples.
+
+> Prefer this restructure (and, for peripheral helpers, importing from the source
+> file instead of a barrel that re-exports a cyclic module) over dynamic imports.
+> Dynamic imports hide the cycle instead of removing it.
+
+## 4. Best Practices
+
+### 4.1 Error Handling
+
+- **Always use try/catch** in worker processors
+- **Re-throw errors** to trigger retry logic
+- **Log errors** with context for debugging
+- **Use appropriate retry strategies** (exponential backoff for external APIs)
+
+### 4.2 Data Serialization
+
+- **Use `jsonSerialize`** for complex objects to handle BigInt and Date serialization
+- **Keep job data minimal** - pass IDs and fetch full data in the worker if needed
+- **Validate data** at the start of worker processing
+
+### 4.3 Idempotency
+
+- **Make workers idempotent** - safe to run multiple times
+- **Use unique job IDs** to prevent duplicate processing
+- **Check if work is already done** before starting processing
+
+### 4.4 Monitoring and Observability
+
+- **Use consistent logging** with ServerLogger
+- **Include relevant context** in log messages (item sku, user ID, etc.)
+- **Log start and completion** of worker operations
+- **Use meaningful job IDs** for tracking
+
+### 4.5 Resource Management
+
+- **Set appropriate timeouts** based on expected processing time
+- **Configure concurrency** based on resource requirements
+- **Use appropriate queue priorities** for different types of work
+- **Clean up completed/failed jobs** to prevent Redis bloat
+
+### 4.6 Testing
+
+- **Test worker logic separately** from queue mechanics
+- **Use environment checks** to prevent workers from running in test/dev
+- **Mock external dependencies** in worker tests
+- **Test retry and failure scenarios**
+
+## 5. Worker Flow Categories
+
+### 5.1 Flow Assignments
+
+Choose the appropriate flow for your worker:
+
+- **CRITICAL_FLOWS**: Order operations, account management
+- **EXECUTION_FLOWS**: Order processing, fulfillment, restock matching
+- **PRICE_UPDATE_FLOWS**: Catalog data, price updates, inventory calculations
+- **SECONDARY_BUSINESS_FLOWS**: Metadata updates, analytics, reporting
+- **AUXILIARY_FLOWS**: Notifications, non-critical integrations
+
+### 5.2 Priority Guidelines
+
+- **Priority 1**: Critical order operations
+- **Priority 2**: Order fulfillment
+- **Priority 3**: Business logic and data updates
+- **Priority 4**: Analytics and reporting
+- **Priority 5**: Notifications and auxiliary tasks
+
+## 6. Common Patterns
+
+### 6.1 Item Processing Pattern
+
+For item-related workers:
+
+```typescript
+interface ItemWorkerData {
+  item: Item;
+  additionalContext?: any;
+}
+
+const jobId = `workerName-${item.id}`;
+// Remove duplicates, process with retries
+```
+
+### 6.2 User Action Pattern
+
+For user-triggered workers:
+
+```typescript
+interface UserActionWorkerData {
+  userId: string;
+  actionData: any;
+}
+
+const jobId = `workerName-${userId}-${timestamp}`;
+// Include user context in logging
+```
+
+### 6.3 Batch Processing Pattern
+
+For processing multiple items:
+
+```typescript
+interface BatchWorkerData {
+  itemIds: string[];
+  batchId: string;
+}
+
+// Process items in chunks, handle partial failures
+```
+
+This rule provides a comprehensive guide for creating and managing workers in the application.

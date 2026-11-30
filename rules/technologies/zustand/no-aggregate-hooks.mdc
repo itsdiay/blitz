@@ -1,0 +1,226 @@
+---
+globs: app/stores/zustand/**
+alwaysApply: true
+---
+
+# No Aggregate Hooks Pattern
+
+## Problem
+
+Creating hooks that bundle multiple selectors and action wrappers causes performance issues:
+
+1. **Unnecessary re-renders**: Components subscribe to all state in the hook, even if they only need one piece
+2. **Stale closures**: Action wrappers with useCallback create closure issues
+3. **Hidden dependencies**: Logic that belongs in store actions gets scattered into hooks
+4. **Poor tree-shaking**: Importing the hook imports everything, even unused parts
+
+```typescript
+// ❌ BAD - Aggregate hook that bundles selectors and actions
+export const useSavedItems = () => {
+  const itemIds = useRootStore((state) => state.savedItems.itemIds)
+  const loading = useRootStore((state) => state.savedItems.isLoading)
+  const error = useRootStore((state) => state.savedItems.error)
+
+  const addToSavedItems = useCallback(async (itemSku: string) => {
+    if (!itemSku || itemSku.trim() === '') return false
+    return Actions.addToSavedItems(itemSku)
+  }, [])
+
+  const removeFromSavedItems = useCallback(async (itemSku: string) => {
+    return Actions.removeFromSavedItems(itemSku)
+  }, [])
+
+  const isInSavedItems = useCallback((itemSku: string) => {
+    return Actions.isInSavedItems(itemSku)
+  }, [])
+
+  return {
+    itemIds,
+    loading,
+    error,
+    addToSavedItems,
+    removeFromSavedItems,
+    isInSavedItems,
+  }
+}
+
+// Usage causes re-render when ANY of these values change:
+const { loading, addToSavedItems } = useSavedItems()
+```
+
+## Solution: Direct Actions + Specific Selectors
+
+### 1. Use Actions Directly for Mutations
+
+Call store actions directly without wrapper hooks:
+
+```typescript
+// ✅ GOOD - Direct action calls
+import { Actions } from '@/stores/zustand'
+
+const handleAdd = async () => {
+  const success = await Actions.addToSavedItems(itemSku, catalogId)
+  if (success) successToast('Added to saved items')
+}
+
+const handleRemove = async () => {
+  await Actions.removeFromSavedItems(itemSku, catalogId)
+}
+```
+
+### 2. Put Validation Logic in Store Actions
+
+Move validation from hook wrappers into the store actions themselves:
+
+```typescript
+// ✅ GOOD - Validation in store action
+// In saved-items.store.ts
+addToSavedItems: async (itemSku: string, catalogId: number = 1) => {
+  const userId = getRoot().auth.user?.id
+  if (!userId) return false
+  
+  // Validation lives here, not in a hook wrapper
+  if (!itemSku || itemSku.trim() === '') return false
+  if (get().isInSavedItems(itemSku, catalogId)) return false
+
+  // ... rest of action
+}
+```
+
+### 3. Create Specific Selectors
+
+Create focused selectors that subscribe to exactly what's needed:
+
+```typescript
+// ✅ GOOD - Specific selectors in selectors file
+// In saved-items.selectors.ts
+
+export const useSavedItemIds = () =>
+  useRootStore((state) => state.savedItems.itemIds)
+
+export const useSavedItemsLoading = () =>
+  useRootStore((state) => state.savedItems.isLoading)
+
+export const useSavedItemsError = () =>
+  useRootStore((state) => state.savedItems.error)
+
+// Derived selector for checking a specific item
+export const useIsInSavedItems = (
+  itemSku: string | undefined,
+  catalogId: number = 1
+) =>
+  useRootStore((state) => {
+    if (!itemSku) return false
+    const itemId = ItemUtils.getItemId(itemSku, catalogId)
+    return state.savedItems.itemIds.includes(itemId)
+  })
+```
+
+### 4. Import Only What's Needed
+
+Components import specific selectors and use Actions directly:
+
+```typescript
+// ✅ GOOD - Component imports only what it needs
+import { Actions } from '@/stores/zustand'
+import { useIsInSavedItems, useSavedItemsLoading } from '@/stores/zustand/saved-items'
+
+const SavedItemsButton = ({ itemSku, catalogId }) => {
+  // Only re-renders when THIS item's saved status changes
+  const isInSavedItems = useIsInSavedItems(itemSku, catalogId)
+  const loading = useSavedItemsLoading()
+
+  const handleToggle = async () => {
+    if (isInSavedItems) {
+      await Actions.removeFromSavedItems(itemSku, catalogId)
+    } else {
+      await Actions.addToSavedItems(itemSku, catalogId)
+    }
+  }
+
+  return (
+    <button onClick={handleToggle} disabled={loading}>
+      {isInSavedItems ? <StarFilled /> : <StarOutline />}
+    </button>
+  )
+}
+```
+
+## When Hooks Are Acceptable
+
+Hooks are fine when they:
+
+1. **Encapsulate complex derived state** (not just forwarding store state)
+2. **Manage local component state** alongside store state
+3. **Handle side effects** like data fetching with loading/error states
+4. **Compose multiple hooks** into domain-specific logic
+
+```typescript
+// ✅ ACCEPTABLE - Hook with actual logic, not just forwarding
+export const useItemSearch = (query: string) => {
+  const [results, setResults] = useState<Item[]>([])
+  const [loading, setLoading] = useState(false)
+  const items = useRootStore((state) => state.items.items)
+
+  useEffect(() => {
+    if (!query) {
+      setResults([])
+      return
+    }
+    
+    setLoading(true)
+    const filtered = Object.values(items).filter(t => 
+      t.sku.toLowerCase().includes(query.toLowerCase())
+    )
+    setResults(filtered)
+    setLoading(false)
+  }, [query, items])
+
+  return { results, loading }
+}
+```
+
+## Decision Checklist
+
+Before creating a hook, ask:
+
+1. **Does it just forward store state?** → Use selectors directly
+2. **Does it just wrap store actions?** → Use Actions directly
+3. **Does validation belong in the action?** → Move it to store
+4. **Will consumers always need ALL returned values?** → If no, split into selectors
+5. **Does it manage local state or effects?** → Hook may be appropriate
+
+## Anti-Patterns to Avoid
+
+```typescript
+// ❌ Don't create hooks that just re-export store state
+export const useAuth = () => {
+  const user = useRootStore((state) => state.auth.user)
+  const isAuthenticated = useRootStore((state) => !!state.auth.user)
+  return { user, isAuthenticated }
+}
+
+// ❌ Don't wrap actions in useCallback for no reason
+export const useOrders = () => {
+  const placeOrder = useCallback((order) => Actions.placeOrder(order), [])
+  return { placeOrder }
+}
+
+// ❌ Don't bundle unrelated selectors
+export const useAppState = () => {
+  const user = useRootStore((state) => state.auth.user)
+  const orders = useRootStore((state) => state.orders.orders)
+  const savedItems = useRootStore((state) => state.savedItems.ids)
+  return { user, orders, savedItems }
+}
+```
+
+## Summary
+
+| Instead of... | Do this... |
+|---------------|------------|
+| Hook that wraps actions | Use `Actions.method()` directly |
+| Hook with validation wrappers | Put validation in store actions |
+| Hook bundling multiple selectors | Create specific selector functions |
+| `useCallback` wrapping actions | Call actions directly (they're already stable) |
+| Aggregate "use[Feature]" hooks | Import specific selectors + use Actions |

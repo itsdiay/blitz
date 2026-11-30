@@ -1,0 +1,25 @@
+---
+description: "Never start yarn dev or other long-lived servers in agent shells. They die when the agent ends."
+---
+
+# Long-running dev servers (agent shells)
+
+## NEVER start servers in agent shells
+
+**NEVER** start `yarn dev`, `yarn dev:prod`, `yarn dev:head`, `yarn staging`, or other long-lived servers in agent / background / subagent / side-chat shells.
+
+Those shells are cleaned up with **SIGTERM when the agent or side chat ends**. The process dies — it looks like the user "lost the terminal," but it is agent lifecycle cleanup, not an app crash.
+
+## When the user needs servers
+
+Give them the **exact commands** to run in **their interactive Cursor terminal**, or ask them to start / restart there.
+
+Do **not** start, restart, or kill slot ports unless the user **explicitly** asks. Prefer instructing the user. If you must restart yourself, warn that agent-started processes may die when the chat ends.
+
+## Port hygiene (still required)
+
+- Exactly **one listener per port** — check with `lsof -i :$PORT` before any start/restart.
+- Kill duplicates first. Restart without teardown → two servers → slow queries / lock fights.
+- If the user already has yarn in their terminals, tell them to Ctrl+C extras — do **not** stack agent starts.
+
+Local Infisical inject is `scripts/infisical-dev.sh` after `yarn infisical:login` (`infisical login`). Detail: `skills/add-app/references/infisical.md`.

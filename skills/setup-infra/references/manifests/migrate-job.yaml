@@ -1,0 +1,39 @@
+# One-shot migrate Job. Same image as the app that owns the schema.
+# Recreate on each run: kubectl delete job <migrate-job> -n <namespace> --ignore-not-found
+# then kubectl apply. A Job spec is immutable.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: <migrate-job>
+  namespace: <namespace>
+  labels:
+    app: <migrate-job>
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1200
+  template:
+    metadata:
+      labels:
+        app: <migrate-job>
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: <migrate-job>
+          image: us-docker.pkg.dev/<project>/<repository_id>/<image>:<sha>
+          imagePullPolicy: Always
+          command: ["/bin/sh", "-c"]
+          args:
+            - /app/apps/<app>/migrate.sh
+          env:
+            - name: USE_INTERNAL_NETWORK
+              value: "true"
+          envFrom:
+            - secretRef:
+                name: <infisical-bootstrap-secret>
+          resources:
+            requests:
+              cpu: "250m"
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi

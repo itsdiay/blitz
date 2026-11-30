@@ -1,0 +1,41 @@
+# Public Service for one Ingress backend. Port 80 on the Service, container port on the pod.
+# Drop cloud.google.com/neg and cloud.google.com/backend-config when nothing outside
+# the cluster calls this Service. Add sessionAffinity: ClientIP on a long-lived Service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: <service>
+  namespace: <namespace>
+  labels:
+    app: <deployment>
+  annotations:
+    cloud.google.com/backend-config: '{"default":"<service>-backendconfig"}'
+    cloud.google.com/neg: '{"ingress":true}'
+spec:
+  selector:
+    app: <deployment>
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Long-lived public Service. Delete this document when this repo has no such Service.
+# sessionAffinity matches BackendConfig affinityType CLIENT_IP.
+apiVersion: v1
+kind: Service
+metadata:
+  name: <long-lived-service>
+  namespace: <namespace>
+  labels:
+    app: <long-lived-service>
+  annotations:
+    cloud.google.com/backend-config: '{"default":"<long-lived-service>-backendconfig"}'
+    cloud.google.com/neg: '{"ingress":true}'
+spec:
+  sessionAffinity: ClientIP
+  selector:
+    app: <long-lived-service>
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

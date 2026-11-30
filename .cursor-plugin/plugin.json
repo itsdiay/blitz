@@ -1,0 +1,13 @@
+{
+  "name": "blitz",
+  "displayName": "blitz",
+  "version": "0.3.0",
+  "description": "Personal Cursor plugin. Shared engineering conventions live in skills/.",
+  "author": {
+    "name": "diay"
+  },
+  "homepage": "https://github.com/itsdiay/blitz",
+  "repository": "https://github.com/itsdiay/blitz",
+  "keywords": ["blitz", "skills", "commands"],
+  "category": "developer-tools"
+}

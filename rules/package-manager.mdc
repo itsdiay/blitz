@@ -1,0 +1,59 @@
+---
+description: "Use Yarn, not npm."
+globs:
+  - "**/package.json"
+  - "**/yarn.lock"
+---
+
+# Package Manager: Yarn
+
+This project uses **yarn** as the package manager. Always use yarn commands instead of npm.
+
+## Command Mapping
+
+| ❌ Don't use (npm) | ✅ Use (yarn) |
+|-------------------|---------------|
+| `npm install` | `yarn` or `yarn install` |
+| `npm install <pkg>` | `yarn add <pkg>` |
+| `npm install -D <pkg>` | `yarn add -D <pkg>` |
+| `npm uninstall <pkg>` | `yarn remove <pkg>` |
+| `npm run <script>` | `yarn <script>` |
+| `npm test` | `yarn test` |
+| `npm run build` | `yarn build` |
+| `npm run dev` | `yarn dev` |
+| `npm ci` | `yarn install --frozen-lockfile` |
+
+## Common Commands
+
+```bash
+# Install dependencies
+yarn
+
+# Add a package
+yarn add <package-name>
+
+# Add a dev dependency
+yarn add -D <package-name>
+
+# Remove a package
+yarn remove <package-name>
+
+# Run scripts
+yarn dev          # Start dev server
+yarn build        # Build for production
+yarn test         # Run tests
+yarn lint         # Run linter
+yarn typecheck    # Run type checking
+yarn codegen      # Generate GraphQL types
+```
+
+## Why Yarn?
+
+- Project has `yarn.lock` for dependency locking
+- Uses yarn-specific `resolutions` in package.json
+- Ensures consistent dependency resolution across the team
+
+## Important
+
+- Never commit `package-lock.json` - this project uses `yarn.lock`
+- If you see `package-lock.json`, delete it and run `yarn` instead

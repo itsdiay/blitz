@@ -1,0 +1,78 @@
+---
+description: "When to add tests, how to build typed mock factories, and when raw SQL tests must hit a real database."
+globs:
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/*.spec.ts"
+  - "**/*.spec.tsx"
+---
+
+# Testing Conventions
+
+**Aim to add unit tests for net new code changes.**
+
+## When to Add Tests
+- ✅ Add unit tests for **net new code** (new functions, classes, services, utilities)
+- ✅ When the user explicitly asks for tests
+- ✅ When working on existing test files that the user opened or referenced
+
+## When NOT to Add Tests
+- ❌ Don't add tests for every file you touch — only for net new code
+- ❌ Don't add integration tests unless the user specifies them
+- ❌ Don't add tests for trivial changes (typos, refactors, config tweaks)
+
+## Default Behavior
+- For net new code: include unit tests as part of the implementation
+- For modifications to existing code: add tests only when the change introduces new logic worth testing
+- Integration tests: add only when explicitly requested
+
+### 1. Testing Framework
+- **Primary**: Vitest
+- **Configuration**: Global test utilities and setup files
+- **Mocking**: Comprehensive mocking for external dependencies
+
+### 2. Full Mock Data — No Partial Objects or `as` Casts
+
+Mock data must satisfy the real TypeScript types without `as unknown as T` or `as any` casts. Create typed factory functions that return complete objects with an optional `overrides` parameter for test-specific variations.
+
+```typescript
+// ❌ BAD — partial object with cast
+const event = { reason: 'timeout' } as SubscriptionError
+
+// ❌ BAD — empty object with type assertion
+const record = { info: {} as RecordInfo }
+
+// ✅ GOOD — factory returns full object, overrides narrow for the test
+function createMockSubscriptionError(
+  overrides: Partial<SubscriptionError> = {}
+): SubscriptionError {
+  return {
+    itemSku: 'SKU-100',
+    catalogId: 1,
+    reason: 'timeout',
+    ...overrides,
+  }
+}
+```
+
+**Why**: Partial mock objects hide missing required fields and break when real types evolve. Full factories surface type drift at compile time instead of at runtime.
+
+If a dependency's type is not exported, export it from the source rather than casting around it.
+
+### 3. Raw SQL → Real Database (see [testing-raw-sql.mdc](testing-raw-sql.mdc))
+
+**If the module under test uses `prisma.$queryRaw` or `prisma.$executeRaw`, tests must hit real Postgres — never mock `@/db` or reimplement SQL in the test.** See [testing-raw-sql.mdc](testing-raw-sql.mdc) for the full checklist and anti-patterns.
+
+Quick check before writing tests: `rg '\$queryRaw|\$executeRaw' <module-under-test>.ts`
+
+### 4. Database-Backed Tests: Reusable Seeds and findOrCreate
+
+When tests need real DB data (Prisma/Postgres), use **reusable seed functions** from `@/test/helpers/seeds.ts` instead of inline `prisma.*.create()` in test files.
+
+- **Prefer existing seeds**: Import and use `seedUser`, `seedItem`, `seedOrder`, `seedAccount`, `seedItemTransaction`, etc. from `@/test/helpers/seeds`.
+- **New seed functions**: When you need new test entities, add a seed function in `test/helpers/seeds.ts` (not in the test file). Keep seeds reusable and idempotent.
+- **Use findOrCreate for idempotency**: Seed functions that write to the DB must use `prisma.*.findOrCreate()` (or equivalent: find by unique key, create if missing, `update: {}` when found). This allows tests to be re-run and parallelized without unique constraint errors and avoids leaving duplicate or conflicting data.
+- **Avoid inline create in tests**: Do not call `prisma.*.create()` directly in test files for entities that have natural unique keys (e.g. sku+catalogId, orderId+customerId+type). Use a seed that does findOrCreate instead.
+- **Test-specific cleanup**: When a test creates data that must not affect other tests (e.g. unique skus), clean up in that test (e.g. delete by sku/ids) or use sufficiently unique keys (e.g. random ids per run) so findOrCreate creates new rows on each run where fresh data is required.
+
+Unit-test structure, mocking, and assertions: [testing-writing-tests.mdc](testing-writing-tests.mdc).

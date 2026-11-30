@@ -1,0 +1,130 @@
+---
+description: Use when creating or editing Prisma schema changes that need a database migration. Never hand-write migration SQL for schema-only changes — run yarn db:migrate instead.
+globs: prisma/schema.prisma,prisma/migrations/**
+alwaysApply: false
+---
+
+# Prisma Migrations
+
+## Default: let Prisma generate migrations
+
+When a schema change can be expressed in `prisma/schema.prisma`, **do not write or edit `prisma/migrations/**/migration.sql` by hand**.
+
+Instead:
+
+1. Update `prisma/schema.prisma`
+2. Generate the migration with Prisma:
+
+```bash
+yarn db:migrate
+```
+
+That runs `db:format`, `prisma migrate dev`, and `prisma generate`. Use the generated migration folder/sql as-is unless a documented exception below applies.
+
+**Why:** Prisma owns the diff logic (types, defaults, indexes, renames, enums). Hand-written SQL drifts from what `migrate dev` would emit and is easy to get wrong.
+
+## Workflow
+
+```bash
+# Local dev (creates migration + applies + regenerates client)
+yarn db:migrate
+
+# Test DB
+yarn db:migrate:test
+
+# Deploy only against prod (Infisical env=prod + .env.prod, then migrate deploy)
+# Same migrate path as Cloud Run migrate.sh (DATABASE_URL_MIGRATE when set)
+yarn db:migrate:prod
+```
+
+
+Only commit migration files that were **created by** `yarn db:migrate` (or an equivalent `prisma migrate dev --name ...` run), after reviewing the generated SQL.
+
+## Exceptions: custom SQL in migrations
+
+Hand-edit or author migration SQL **only** when the change cannot be done through the schema alone. Common cases:
+
+- Data backfills or one-off transforms (`UPDATE ...`, seed fixes)
+- `CREATE INDEX CONCURRENTLY`, partial indexes, or other Postgres features Prisma schema cannot express
+- Multi-step renames / cutovers (add column → backfill → enforce NOT NULL → drop old)
+- Safety guards (`IF NOT EXISTS`, batched deletes, throttled updates)
+
+When using an exception:
+
+1. Still start from a Prisma-generated migration when possible
+2. Edit **that** generated file to add the custom SQL, or add a **separate** migration after the generated one
+3. Leave a short comment in the migration explaining why schema-only was insufficient
+
+## Prod and migration history — follow the user, never assume
+
+Migration files are **immutable history** once applied on any shared environment (staging/prod). The user owns the recovery process; the agent must not guess.
+
+### Never do without explicit user instruction
+
+- **Edit** an existing `prisma/migrations/**/migration.sql` (including “fixing” failed or already-applied migrations)
+- **Create** a new migration folder/file to “match prod”, “add parity”, or “fix drift”
+- **Delete** or **restore** migration files (`git restore`, `git checkout`, recreating removed folders)
+- **Revert** or **rewrite** migrations the user has already applied or fixed manually
+- **Commit** migration changes the user did not ask for in the current task
+- **Combine/split** migrations based on what you think prod ran
+
+### Always do
+
+1. **Ask first** before any create/edit/delete/restore under `prisma/migrations/`
+2. If the user says a migration **already applied** on prod → treat that file as read-only; do not change it to “improve” it
+3. If the user **fixed migrations themselves** → push **exactly as-is**; no extra restores, recreates, or schema “corrections”
+4. For prod failures → provide SQL or `prisma migrate resolve` steps **when asked**; do not silently rewrite migration files to match
+5. Prefer the user running `yarn db:migrate` locally over the agent inventing migration folders
+
+### When the user asks to push
+
+- Stage and commit **only what is in the working tree** after their edits
+- Do not “clean up” migrations, schema, or migration folders as part of the push unless they explicitly asked
+
+```text
+# ❌ BAD — agent assumed prod needed parity and recreated/deleted migrations
+git restore prisma/migrations/20260601233000_.../migration.sql
+mkdir prisma/migrations/20260602012415_...  # not requested
+git add prisma/migrations/ && commit  # included agent-invented files
+
+# ✅ GOOD — user fixed files; agent pushes exactly that
+git status
+git add -A prisma/migrations/   # only after user confirmed what to commit
+git commit && git push
+```
+
+```text
+# ❌ BAD — migration already applied on prod; agent rewrote it to TRUNCATE/backfill
+# editing 20260602101500_backfill_indexed_block_source/migration.sql
+
+# ✅ GOOD
+User: "that migration has already been applied"
+Agent: leave file unchanged; if prod needs manual SQL, give SQL only when asked
+```
+
+
+## Anti-patterns
+
+```bash
+# ❌ BAD — inventing migration.sql from scratch for a schema change
+mkdir prisma/migrations/20260528120000_add_foo && vim migration.sql
+
+# ✅ GOOD — schema change, then Prisma generates the file
+# edit prisma/schema.prisma
+yarn db:migrate
+```
+
+```bash
+# ❌ BAD — schema-only change: agent removes @@unique to "fix drift" without user
+# ✅ GOOD — user runs migrate dev or specifies exact schema + migration intent
+```
+
+## Checklist
+
+- [ ] Schema updated in `prisma/schema.prisma`
+- [ ] `yarn db:migrate` run locally (not manual SQL for schema-only changes)
+- [ ] Generated SQL reviewed before commit
+- [ ] Custom SQL documented if an exception applies
+- [ ] `yarn prisma generate` / client types match (included in `yarn db:migrate`)
+- [ ] User explicitly requested any hand-edited migration file or prod recovery step
+- [ ] No edits to migrations already applied on shared environments unless user asked

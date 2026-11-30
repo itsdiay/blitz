@@ -1,0 +1,83 @@
+# blitz
+
+Personal Cursor plugin. This repo is the plugin. Cursor loads it from `~/.cursor/plugins/local/blitz`.
+
+## Layout
+
+```text
+blitz/
+├── .cursor-plugin/plugin.json
+├── rules/*.mdc                       # principles every turn; other rules by glob or description
+├── rules/technologies/**/*.mdc       # technology rules, by glob or description
+├── skills/<skill-name>/SKILL.md
+├── skills/<skill-name>/references/   # long notes the skill points at
+└── commands/<command-name>.md
+```
+
+Cursor discovers those folders on its own. A rule applies on its own. A skill is a workflow the agent follows. A command is a `/` action. The command name and the skill name are the slash names. Long reference notes sit next to the skill that uses them, one level deep.
+
+The rules live in [rules/README.md](rules/README.md).
+
+## Skills
+
+| Skill | Use it when |
+| --- | --- |
+| `agent-efficiency` | installing cloud-agent bootstrap, `verify`, seed/login, `shot`, DB guards, and a secrets wrapper into an app repo |
+| `cloud-agent-env` | wiring `.cursor/environment.json` plus install/start scripts and snapshot notes |
+| `verify` | installing a local typecheck/lint/test/build + PR-body gate so agents do not poll GitHub Actions |
+| `seed-login` | installing one local user per role and `login --as <role>` |
+| `shot` | installing headed-browser PR screenshots (real address bar, orphan `pr-screenshots` branch) |
+| `db-safety` | refusing production DB writes; `db:readonly` for SELECT-only hosted queries |
+| `secrets-exec` | one secrets-manager login per session (Infisical machine identity or dotenv) |
+| `feature-map` | building or updating a Feature Map of the app you are working in |
+| `data-map` | building or updating a Data Map of the app you are working in (sibling of the feature map) |
+| `pull-request` | opening or updating a PR (title, feature-map gate, conditional Database changes, inline screenshots on `pr-screenshots`) |
+| `setup-local-dev` | getting an app repo running locally and writing `.cursor/rules/local-dev.mdc` |
+| `settle-review` | settling a review |
+| `scaffold-monorepo` | creating a Yarn 4 workspace monorepo |
+| `add-app` | adding an app under `apps/` |
+| `add-package` | adding a shared library under `packages/` |
+| `product-events` | structured logging and Slack notifications for a business/product event |
+| `web-perf-investigate` | investigating UI click/interaction lag with a DEV-only INP/LoAF stack and a before/after `perf:trace` harness |
+| `implement-design` | porting a Claude Design file into the existing React app |
+| `setup-infra` | provisioning Cloud SQL, Memorystore, or GKE |
+
+## Add a skill
+
+Create `skills/<skill-name>/SKILL.md`:
+
+```markdown
+---
+name: skill-name
+description: What it does and when to use it.
+---
+
+# Skill name
+
+Steps the agent should follow.
+```
+
+## Add a command
+
+Create `commands/<command-name>.md`:
+
+```markdown
+---
+name: command-name
+description: What the command does.
+---
+
+# Command name
+
+Steps to run when the user invokes /command-name.
+```
+
+Restart Cursor or reload plugins after adding a skill or command if it does not show up.
+
+## Tests
+
+Skill scripts use Node's test runner (no package.json in this plugin):
+
+```bash
+node --test $(find skills -name '*.test.mjs')
+```

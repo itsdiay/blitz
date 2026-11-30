@@ -1,0 +1,72 @@
+---
+description: "Raw SQL tests must hit a real Postgres database."
+globs:
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/*.spec.ts"
+  - "**/*.spec.tsx"
+---
+
+# Testing Raw SQL
+
+**Before writing or reviewing tests for any module, check the implementation for `prisma.$queryRaw` or `prisma.$executeRaw`. If present, this rule applies — do not mock Prisma for that module's tests.**
+
+## Mandatory: Real Database, No Prisma Mocks
+
+When the code under test runs **raw SQL** (e.g. `prisma.$queryRaw`, `prisma.$executeRaw`):
+
+- **Do not** mock `@/db`, `$queryRaw`, `$executeRaw`, or reimplement SQL semantics in the test file (e.g. an in-memory `Map` that simulates `ON CONFLICT … DO UPDATE … WHERE`).
+- **Do** run tests against the real test Postgres database (`DATABASE_URL` from `.env.test`, migrations via `yarn db:migrate:test` in global setup).
+- **Do** seed rows with `prisma.*.create` / helpers from `@/test/helpers/seeds`, call the method, assert on return values **and** persisted DB state, then clean up rows the test created.
+
+### Why mocks fail here
+
+Raw SQL encodes behavior (conflict resolution, conditional `WHERE`, fencing, lease expiry) that is easy to get wrong in a mock and impossible to verify without Postgres. A mock that passes while production SQL is broken is worse than no test.
+
+**Anti-pattern we must not repeat:** `transactionProcessingClaims.test.ts` originally mocked `$queryRaw` with a hand-rolled `simulateAcquire()` — that tested the mock, not the `INSERT … ON CONFLICT` query.
+
+## Assert Results, Not SQL Shape
+
+- **Do not** assert that the query "contains" a given fragment (e.g. `expect(sql).toMatch(/WHERE.*filter/)`).
+- **Do** assert on **outcomes**: returned enums/status, row counts, column values, and ordering after the call.
+
+## One Test Per Logical Part of the Query
+
+Add a focused test for each part of the query so regressions are easy to locate:
+
+- **Filters**: Seed rows that satisfy and do not satisfy each filter; assert only expected rows are returned or affected.
+- **Conflict / upsert branches**: Seed an existing row in each relevant state (`processing`, `applied`, expired lease, different `lockerId`); assert acquire/update outcomes.
+- **Sort / ORDER BY**: Seed multiple rows; assert result order.
+- **Pagination**: Seed more rows than `limit`; assert length and offset behavior.
+- **Joins / CTEs**: Assert on fields that only exist via joins or aggregates.
+
+## Test Setup Checklist
+
+1. **No `vi.mock('@/db')`** in the test file for the module under test.
+2. **Import `prisma` from `@/db`** and use it for seed, assert, and cleanup.
+3. **Unique keys per test** (e.g. random skus via `createRandomSku`) so tests do not collide.
+4. **Cleanup** in `try/finally` or `afterEach` — `deleteMany` for rows the test created.
+5. **Time-sensitive SQL** (lease expiry): prefer updating `expiresAt` in the DB to a past timestamp over flaky `sleep(1)` when possible.
+
+## File Layout
+
+- Keep DB-backed tests in the **main** `*.test.ts` for the module (not a separate `*.db.test.ts`).
+- Higher-level tests (e.g. a service) may still mock the claims/SQL module — but the module that owns the raw SQL must have real-DB tests.
+
+## Example
+
+```typescript
+// ❌ BAD — mock raw query and reimplement SQL in the test
+vi.mock('@/db', () => ({ prisma: { $queryRaw: vi.fn(async () => [{ locker_id: 'x' }]) } }))
+
+// ✅ GOOD — real DB, assert outcomes and persisted state
+const key = createTestClaimKey()
+try {
+  const client = new TransactionProcessingClaims()
+  await expect(client.acquire(key)).resolves.toBe('claimed')
+  const row = await prisma.transactionProcessingClaim.findUnique({ where: normalizedClaimWhere(key) })
+  expect(row?.lockerId).toBe(client.lockerId)
+} finally {
+  await deleteClaim(key)
+}
+```
