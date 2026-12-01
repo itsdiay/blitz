@@ -10,11 +10,10 @@ blitz/
 ├── rules/*.mdc                       # principles every turn; other rules by glob or description
 ├── rules/technologies/**/*.mdc       # technology rules, by glob or description
 ├── skills/<skill-name>/SKILL.md
-├── skills/<skill-name>/references/   # long notes the skill points at
-└── commands/<command-name>.md
+└── skills/<skill-name>/references/   # long notes the skill points at
 ```
 
-Cursor discovers those folders on its own. A rule applies on its own. A skill is a workflow the agent follows. A command is a `/` action. The command name and the skill name are the slash names. Long reference notes sit next to the skill that uses them, one level deep.
+Cursor discovers those folders on its own. A rule applies on its own. A skill is a workflow the agent follows. The skill name is the slash name. Long reference notes sit next to the skill that uses them, one level deep. Commands are not shipped yet.
 
 The rules live in [rules/README.md](rules/README.md).
 
@@ -59,7 +58,7 @@ Steps the agent should follow.
 
 ## Add a command
 
-Create `commands/<command-name>.md`:
+Commands are not shipped yet, so this repo has no `commands/` folder. A command is a `/` action, and the command name is the slash name. To add one, create the folder and `commands/<command-name>.md`:
 
 ```markdown
 ---
