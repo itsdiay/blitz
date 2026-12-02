@@ -25,3 +25,21 @@ Prerequisites, the Infisical/env pattern (secret **names** only), commands, port
 
 Feature maps are not rules. They live at `.cursor/skills/feature-map/references/features/`.
 Data maps are not rules. They live at `.cursor/skills/data-map/references/domains/`.
+
+## Optional: `skills-index.mdc`
+
+After `/agent-efficiency` (or any manual Blitz skill install), app repos may add `.cursor/rules/skills-index.mdc` with `alwaysApply: true`. One line per installed skill: when to read its `SKILL.md`. Keep it short; link to the plugin skill path only when the agent needs the full workflow.
+
+Example body (trim to skills actually installed):
+
+```markdown
+# Blitz skills index
+
+Read the listed `SKILL.md` when the task matches — do not load every skill each turn.
+
+- `implement-design` — design zip, handoff folder, `.dc.html`, boards, or UI that must match a spec
+- `shot` — PR screenshots with real address bar on `pr-screenshots`
+- `pull-request` — opening or updating a PR (feature-map gate, evidence, screenshots)
+- `verify` — local typecheck/lint/test/build before pushing
+- `setup-local-dev` — app does not run yet or `local-dev.mdc` is missing
+```

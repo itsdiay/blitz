@@ -1,30 +1,33 @@
 ---
 name: implement-design
 description: >-
-  Implement a Claude Design handoff to the tee from a .dc.html file, design
-  zip, or handoff folder. Use when the user attaches a design file or says
-  pixel, to the tee, or match design.
+  Implement any design spec, Claude Design handoff, board, or .dc.html export
+  into the existing React app with pixel fidelity. Use when the user attaches
+  a design file, references a handoff folder or zip, shares design screenshots
+  or boards, or asks to build or match a designed screen — not only when they
+  say pixel, to the tee, or match design.
 ---
 
 # Implement a design
 
-A Claude Design export is a visual spec. Port it into the existing React app. Do not ship the HTML as the product UI.
+A design handoff is a visual spec. Port it into the existing React app. Do not ship the HTML as the product UI.
+
+**Default fidelity:** pixel-accurate unless the user explicitly lowers the bar. Do not ask whether fidelity applies, and do not wait on the user to say "pixel" or "match design". State the assumption in the PR (`design fidelity: pixel`).
 
 ## Inputs
 
 Require these before writing UI:
 
-1. A path to the design artifact in the workspace or Downloads.
-2. At least one screenshot of the default state. Add screenshots of other states when those states are in scope.
-3. Fidelity language (`pixel`, `to the tee`, or `match design`). If a design file is attached and that language is missing, ask once. Do not treat a stub as acceptable.
+1. A path to the design artifact in the workspace, Downloads, or an attached file.
+2. A complete inventory of boards, screens, states, and variants in the handoff (see [Coverage and compare](#coverage-and-compare)).
 
 Prefer inputs in this order:
 
-1. A design `.zip` or an unpacked handoff under `.design/handoff/<slug>/` (README, HTML, tokens).
+1. A design `.zip` or an unpacked handoff under `.design/handoff/<slug>/` (README, HTML, tokens, boards).
 2. Interactive `.dc.html` or standalone HTML, plus `support.js` and assets, so the prototype can be opened.
-3. Screenshots of the default state and key states, only when no HTML or zip exists.
+3. Screenshots or exported boards, only when no HTML or zip exists.
 
-Avoid PDF or PPTX as the only source. When the export is large, implement one screen or one shell per pass.
+Avoid PDF or PPTX as the only source. When the export is large, implement one screen or one shell per pass — still list every board in the coverage table.
 
 ## Stack
 
@@ -34,20 +37,36 @@ If the repo already has a web app, implement inside it. Use its routing, provide
 
 If the repo has no web app, scaffold Next.js with React and TypeScript. Do not serve the raw Claude HTML from `GET /` or `express.static`.
 
+## Coverage and compare
+
+Do this **before** substantive UI code and keep it updated until the PR ships. Background agents cannot ask mid-flight — missing boards stay explicit in the table, not omitted.
+
+1. **Inventory every board.** From the zip README, `spec.json`, HTML, and any `boards/` or export list, build a coverage table (see [references/checklist.md](references/checklist.md)). One row per board, screen, state, or variant. Columns: id, name, route or trigger, status (`paired` | `not done`), reason if not done.
+2. **Render each design board.** Use the consuming repo's `design-boards` skill when installed; otherwise `yarn design-boards` when `package.json` defines it; otherwise open the handoff HTML or static board export and capture a PNG. Store renders where the repo's shot workflow expects them (often `/opt/cursor/artifacts/`).
+3. **Capture matching app state.** Use `/shot` or `yarn shot` with local or seeded data so the app shows the same state as the board (role, theme, route, fixtures). Same viewport width as the board when practical.
+4. **Pair board-left, app-right.** For each row, produce one comparison: design render on the left, app screenshot on the right (side-by-side image, markdown table row, or canvas). **Look at each pair** before claiming match. Fix visual differences; re-render and re-shoot; repeat until aligned or mark `not done` with a reason.
+5. **Never claim a match without viewing the pair.** Do not self-grade from memory or from checklist boxes alone.
+
+Every board is either **paired** or **not done** with a reason. None may be left out of the table.
+
 ## Order
 
-1. **Inventory.** Read the HTML, and the zip README, `spec.json`, and `design-tokens.json` when they exist. Do not stop after the first 100 lines. Note fonts, palette hex values, layout regions, motion, and interactive states. Record that inventory in working notes.
+1. **Inventory.** Read the HTML, zip README, `spec.json`, and `design-tokens.json` when they exist. Do not stop after the first 100 lines. Note fonts, palette hex values, layout regions, motion, and interactive states. Record that inventory in working notes and in the coverage table.
 2. **Tokens.** Put the design colors, fonts, radii, and gaps into the app token file (`globals.css` or the equivalent). Match the design hex values. Map the design body font to body text and the display font to headings only when the HTML does that.
 3. **Shell.** Build the React layout before live data: chrome, columns, cards, lists, drawers, and modals, with placeholder copy from the design. Keep region geometry, hairline borders, type scale, and control chrome. Do not add pills if the design has none.
 4. **Data.** Bind API fields into the designed slots. If the API cannot feed a panel yet, keep that panel in a designed empty or disabled state. Do not delete the panel or move it into a catch-all sidebar.
-5. **Check.** Pass every item in [references/checklist.md](references/checklist.md) before calling the UI done. If scope is tight, ask whether to cut features or fidelity. Do not cut fidelity silently.
+5. **Check.** Satisfy every item in [references/checklist.md](references/checklist.md) with **evidence** (a pair link or image per item). Run [Coverage and compare](#coverage-and-compare) again after substantive changes.
 
 Backend work may omit UI, or add hidden dev-only hooks. It must not leave a divergent stub as the final UI.
 
-If a designed control cannot be supported by the API, keep the control disabled with honest copy, or ask. Do not redesign the page around the missing API.
+If a designed control cannot be supported by the API, keep the control disabled with honest copy. Do not redesign the page around the missing API. Mark related boards `not done` if the designed state cannot be shown yet.
+
+## PR body
+
+When opening or updating the PR, add `## Design fidelity` using the template in [references/checklist.md](references/checklist.md#design-fidelity-pr-body). Include the full coverage table and embed every completed pair. Cross-link `/pull-request` `## Evidence` shots when they are the app side of a pair.
 
 ## Stacked work
 
-- First change: tokens and the layout shell with mocks. It may sit behind auth or a feature gate.
-- Later changes: bind data into that shell.
+- First change: tokens and the layout shell with mocks. It may sit behind auth or a feature gate. Still run coverage for in-scope boards and pair what exists.
+- Later changes: bind data into that shell; refresh pairs.
 - Do not merge a divergent stub as the final UI and promise to match the design later, unless the user accepted a scheduled layout change.

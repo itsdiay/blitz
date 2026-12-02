@@ -38,8 +38,12 @@ The rules live in [rules/README.md](rules/README.md).
 | `add-package` | adding a shared library under `packages/` |
 | `product-events` | structured logging and Slack notifications for a business/product event |
 | `web-perf-investigate` | investigating UI click/interaction lag with a DEV-only INP/LoAF stack and a before/after `perf:trace` harness |
-| `implement-design` | porting a Claude Design file into the existing React app |
+| `implement-design` | any design handoff, board, zip, or `.dc.html` into the existing React app (pixel fidelity by default) |
 | `setup-infra` | provisioning Cloud SQL, Memorystore, or GKE |
+
+## Skills index in app repos
+
+Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `implement-design` — design zip, handoff folder, `.dc.html`, boards, or UI that must match a spec; `shot` — PR screenshots with real address bar.
 
 ## Add a skill
 
