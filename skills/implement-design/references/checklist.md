@@ -1,35 +1,35 @@
 # Design fidelity checklist
 
-Satisfy every item before calling the UI done. **Evidence required:** each checked item must cite the pair link or side-by-side image that proves it (board-left / app-right for that screen). Do not tick boxes without that link.
+Satisfy every item before calling the UI done. **During implementation:** compare each app screenshot against its design board locally at pixel fidelity before marking a row `verified`. **In the PR:** each checked layout item cites which **implemented-app screenshot** proves it. Do not tick boxes without that app shot in the PR. Do not attach design boards or side-by-side compares to the PR.
 
 ## Coverage table (working copy)
 
-Maintain this table in the PR `## Design fidelity` section and in working notes. Update status as pairs land.
+Maintain this table in the PR `## Design fidelity` section and in working notes. Update status as you verify locally.
 
-| id | board / screen / state | route or trigger | status | pair |
+| id | board / screen / state | route or trigger | status | notes |
 | --- | --- | --- | --- | --- |
-| 1 | (example) Dashboard default | `/` as admin | paired | [pair-1](...) |
+| 1 | (example) Dashboard default | `/` as admin | verified | app shot in Evidence |
 | 2 | (example) Settings drawer open | `/settings` + open drawer | not done | API missing |
 
 Rules:
 
 - One row per board, screen, state, or variant in the handoff.
-- `status` is `paired` or `not done` only.
-- `pair` is a link or embedded image for `paired`; for `not done`, put the reason in the status column or an adjacent notes column.
+- `status` is `verified` or `not done` only.
+- Local board compare proves `verified`; the PR lists only the matching **app** screenshot (see template below).
 
 ## Layout and stack (evidence per item)
 
-- [ ] React and TypeScript inside the existing web app (or new Next.js if none exists) — _pair: …_
-- [ ] No product UI is a static HTML file or a vanilla `.js` app file — _pair: …_
-- [ ] Same major regions in the same places — _pair: …_
-- [ ] Same fonts for body and display — _pair: …_
-- [ ] Same background and border language, no extra gradient theme — _pair: …_
-- [ ] Header and KPI treatment match — _pair: …_
-- [ ] List density matches (row height, columns, badges) — _pair: …_
-- [ ] Primary workflows use designed surfaces (drawer or modal), not an improvised form strip — _pair: …_
-- [ ] No temporary layout is left as the only UI — _pair: …_
+- [ ] React and TypeScript inside the existing web app (or new Next.js if none exists) — _app shot: …_
+- [ ] No product UI is a static HTML file or a vanilla `.js` app file — _app shot: …_
+- [ ] Same major regions in the same places — _app shot: …_
+- [ ] Same fonts for body and display — _app shot: …_
+- [ ] Same background and border language, no extra gradient theme — _app shot: …_
+- [ ] Header and KPI treatment match — _app shot: …_
+- [ ] List density matches (row height, columns, badges) — _app shot: …_
+- [ ] Primary workflows use designed surfaces (drawer or modal), not an improvised form strip — _app shot: …_
+- [ ] No temporary layout is left as the only UI — _app shot: …_
 
-If any item lacks a pair, fix the layout or mark the relevant board `not done` before adding features.
+If any item lacks an app shot in the PR, fix the layout, re-compare locally against the board, or mark the relevant row `not done` before adding features.
 
 ## Forbidden without an explicit yes
 
@@ -38,7 +38,8 @@ If any item lacks a pair, fix the layout or mark the relevant board `not done` b
 - A feature change that only adds controls onto a non-design shell when a design file was provided for that surface
 - Treating the design as a feature checklist instead of a layout contract
 - Vanilla JS or standalone HTML as the product UI when a design file was provided
-- Claiming design match without a viewed board/app pair for that screen
+- Claiming design match without a local board-vs-app compare for that screen in this run
+- Design board images, handoff captures, or side-by-side / paired comparison images in the PR
 
 ## Allowed differences
 
@@ -48,7 +49,7 @@ If any item lacks a pair, fix the layout or mark the relevant board `not done` b
 
 ## Design fidelity PR body
 
-Add this section to the PR description (with `/pull-request` summary and test plan). Replace placeholders.
+Add this section to the PR description (with `/pull-request` summary and test plan). Replace placeholders. **Screenshots below are implemented app only** — same files as `## Evidence` when you reuse them.
 
 ```markdown
 ## Design fidelity
@@ -59,26 +60,26 @@ design fidelity: pixel
 
 | id | board / screen / state | route or trigger | status | notes |
 | --- | --- | --- | --- | --- |
-| 1 | … | … | paired / not done | … |
+| 1 | … | … | verified / not done | … |
 
-### Compare pairs
+### Implemented screens
 
-For each `paired` row, embed board-left and app-right (or one combined image). Caption: what differs if anything was fixed after the first compare.
+One app screenshot per `verified` row. No design boards. No side-by-side or paired images.
 
-#### Pair 1: (name)
+#### (screen / state name)
 
-| Design | App |
-| --- | --- |
-| ![board](<board-png-url>) | ![app](<app-png-url>) |
+![](<app-blob-url?raw=true>)
 
-[GitHub board](<board-blob-url>) · [GitHub app](<app-blob-url>)
+One-line caption: what this shows and what to check.
 
-#### Pair 2: …
+[GitHub](<app-blob-url>)
+
+#### …
 
 ### Checklist evidence
 
-- Regions: Pair 1
-- Typography: Pair 1
+- Regions: (name) — app shot above
+- Typography: (name) — app shot above
 - …
 ```
 
