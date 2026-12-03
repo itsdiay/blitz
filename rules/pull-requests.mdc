@@ -38,9 +38,21 @@ Example:
 
 ## 4) PR description structure
 
-Use this default structure unless the user requests otherwise:
-- `## Summary` with 1-3 bullets describing why the change exists
-- `## Test plan` with concrete verification steps/checklist
+Open every PR body with a **one- or two-sentence plain summary** of what the change is. No heading on that summary — it comes before any other section.
+
+After the opening summary, add **only** the sections that apply to this PR. Omit every section that does not. Never write filler such as "N/A", "not relevant", "not required", "none", or "no migrations".
+
+Sections that may appear when relevant (examples, not a required checklist):
+
+- `## Test plan` — concrete verification steps or a checklist, only when there is something to verify beyond the summary
+- `## Feature map` — only when this PR changes feature-map skill files (see §8)
+- `## Database changes` — only when the diff touches schema or migrations (see §8a); include a Migration bullet only when a migration file is in the diff
+- `## Evidence` / screenshots — only when there are user-visible shots on `pr-screenshots` (see §9)
+- `## Design fidelity` — only when UI screens were implemented or matched to a design (see `implement-design`)
+- `## Before vs After` — only when `/web-perf-investigate` ran for this PR
+- Eval before/after tables — only when a live LLM eval ran (see `llm-inference-testing`)
+
+Do not invent extra empty headings. The reviewer should see only what they need to look at.
 
 ## 5) Branch and push safety
 
@@ -106,27 +118,21 @@ Never force-push to `main`.
 
 When the change adds, changes, or removes a user-visible feature in the **app** (a route, screen, control, or documented user path), update that app's Feature Map in the same PR. Run `/feature-map <scope>` and keep `.cursor/skills/feature-map/references/features/` current (or the map path that repo already uses). Bug fixes and internal-only changes that do not change a feature skip the map update. Do not write a Feature Map of this plugin.
 
-The PR description must say which case applies:
-
-- `feature-map: updated <scope>`
-- `feature-map: not required (<reason>)`
+**Only when this PR changes feature-map files**, include a `## Feature map` section: one or two sentences on what was added, removed, or changed, plus a markdown hyperlink to **every** changed feature-map file on the PR branch (for example `https://github.com/<owner>/<repo>/blob/<branch>/<path>`, or the PR's Files-changed anchor). If the feature map was not changed, omit the Feature map section entirely — do not write a placeholder line.
 
 The workflow is the `pull-request` skill.
 
 ## 8a) Data map
 
-When the change adds, changes, or drops a table, column, FK, or JSON meaning in the **app**, update that app's Data Map in the same PR. Run `/data-map <scope>` and keep `.cursor/skills/data-map/references/domains/` current (or the map path that repo already uses). Index-only and comment-only SQL skip the map update but still get a `## Database changes` heading. Do not write a Data Map of this plugin.
+When the change adds, changes, or drops a table, column, FK, or JSON meaning in the **app**, update that app's Data Map in the same PR. Run `/data-map <scope>` and keep `.cursor/skills/data-map/references/domains/` current (or the map path that repo already uses). Index-only and comment-only SQL skip the map update but still get a `## Database changes` heading when the diff touches schema or migrations. Do not write a Data Map of this plugin.
 
-**Only when the diff touches schema or migrations**, the PR description must include `## Database changes` and say which case applies:
+**Only when the diff touches schema or migrations**, include `## Database changes` with the facts a reviewer needs (migration filename when a migration is in the diff, tables added/changed/dropped when any exist, `data-map: updated <domain(s)>` when the map was updated, diagram lines that changed). Omit bullets that would only say "none". When the map was not updated (for example index-only), omit the `data-map:` line — do not write a placeholder. PRs that do not touch schema or migrations omit this heading entirely.
 
-- `data-map: updated <domain(s)>`
-- `data-map: not required (<reason>)`
-
-PRs that do not touch schema or migrations omit this heading entirely. The CI job that reads `github.event.pull_request.body` re-runs on `edited`. The workflow is the `pull-request` skill.
+The CI job that reads `github.event.pull_request.body` re-runs on `edited`. The workflow is the `pull-request` skill.
 
 ## 9) Visual evidence
 
-For a user-visible change, start the target app from `.cursor/rules/local-dev.mdc` (see `repo-rules`). If that file is missing, follow `/setup-local-dev` first. Put ephemeral verification screenshots on the orphan `pr-screenshots` branch (never the PR branch, never merged to `main`) and embed each one as an inline image plus a short fallback link line.
+For a user-visible change, start the target app from `.cursor/rules/local-dev.mdc` (see `repo-rules`). If that file is missing, follow `/setup-local-dev` first. Put ephemeral verification screenshots on the orphan `pr-screenshots` branch (never the PR branch, never merged to `main`) and embed each one as an inline image plus a short fallback link line under `## Evidence` (or an equivalent screenshots section). If there is no UI to capture, omit that section entirely — do not attach a toy image or write a placeholder.
 
 Web-app / local-build shots must include the **real browser address bar** (`localhost:...` and the current route), not a cropped viewport. Capture the headed browser window. Headless Playwright has no chrome — do not ship a viewport-only `page.screenshot()` as evidence; switch to headed or capture a window that already shows the real bar. Do not fake the bar.
 
@@ -137,6 +143,6 @@ Caption every screenshot with **what it is of** (screen, route, state, or flow) 
 [GitHub](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png)
 ```
 
-GitHub web renders the `?raw=true` image with the viewer's repo permissions (public and private). GitHub Mobile and some PR viewers (including Cursor's) often do not; `[GitHub](...)` is the blob URL with no `?raw=true`. If this run has a hosted artifact URL, put that host first: `[Cursor](<artifact-url>) · [GitHub](...)`. Blitz users may not be using Cursor — do not add a `[Cursor]` link unless you actually have a Cursor artifact URL; another agent's hosted viewer uses that host's short name the same way. Never use an artifact URL as the `![](...)` src (camo cannot fetch it); it is fine as a fallback href. Do not use `raw.githubusercontent.com`. Living feature-map screenshots stay committed with the map under that repo's feature-map `screenshots/` directory. If there is no UI to capture, say why instead of attaching a toy image.
+GitHub web renders the `?raw=true` image with the viewer's repo permissions (public and private). GitHub Mobile and some PR viewers (including Cursor's) often do not; `[GitHub](...)` is the blob URL with no `?raw=true`. If this run has a hosted artifact URL, put that host first: `[Cursor](<artifact-url>) · [GitHub](...)`. Blitz users may not be using Cursor — do not add a `[Cursor]` link unless you actually have a Cursor artifact URL; another agent's hosted viewer uses that host's short name the same way. Never use an artifact URL as the `![](...)` src (camo cannot fetch it); it is fine as a fallback href. Do not use `raw.githubusercontent.com`. Living feature-map screenshots stay committed with the map under that repo's feature-map `screenshots/` directory.
 
 The workflow is the `pull-request` skill.

@@ -57,13 +57,13 @@ Triggers:
 Jobs:
 
 1. **`data-map`.** Checkout. `node scripts/check-data-map.mjs`. No Postgres service. No `DATABASE_URL`. No `yarn db:migrate`.
-2. **`data-map-pr-body`.** `if: github.event_name == 'pull_request'`. First: if the PR diff against base does **not** touch schema or migrations, exit 0. Then: `node scripts/check-data-map.mjs --pr-body`. Require a `## Database changes` heading whose body contains `data-map: updated <domain(s)>` or `data-map: not required (<reason>)`. PRs with no data changes need nothing.
+2. **`data-map-pr-body`.** `if: github.event_name == 'pull_request'`. First: if the PR diff against base does **not** touch schema or migrations, exit 0. Then: `node scripts/check-data-map.mjs --pr-body`. Require a `## Database changes` heading. When the map was updated, the section must include `data-map: updated <domain(s)>`. When the map was not updated (for example index-only), omit the `data-map:` line. PRs with no data changes need nothing.
 
 Permissions: `contents: read`, `pull-requests: read`.
 
 ## PR template
 
-If `.github/pull_request_template.md` (or `PULL_REQUEST_TEMPLATE.md`) exists, append the HTML comment from `templates/pull_request_template.md`. If none exists, create `.github/pull_request_template.md` with `## Summary` / `## Test plan` plus that comment.
+If `.github/pull_request_template.md` (or `PULL_REQUEST_TEMPLATE.md`) exists, append the HTML comment from `templates/pull_request_template.md`. If none exists, create `.github/pull_request_template.md` with that comment (it already reminds authors to open with a plain summary and add sections only when relevant).
 
 The Database changes section stays **inside an HTML comment** so it does not render on PRs that are not data changes. The comment tells the author to copy the section into the real body only when schema or migrations change, and includes a filled example.
 
@@ -81,10 +81,10 @@ Create `AGENTS.md` if the app has none. Otherwise edit the existing file.
 
 | Rule | Enforced by |
 | --- | --- |
-| Data map stays current with the schema | `scripts/check-data-map.mjs` in `.github/workflows/data-map.yml` (path-filtered, not a required branch-protection check). Schema/migration PRs must include `## Database changes` with `data-map: updated <domain(s)>` or `data-map: not required (<reason>)`. |
+| Data map stays current with the schema | `scripts/check-data-map.mjs` in `.github/workflows/data-map.yml` (path-filtered, not a required branch-protection check). Schema/migration PRs must include `## Database changes`; when the map was updated, include `data-map: updated <domain(s)>`. |
 ```
 
-If a Feature map row is missing and the repo has a feature map, add that too (CI is not required for feature-map; the PR body `feature-map:` line is).
+If a Feature map row is missing and the repo has a feature map, add that too (CI is not required for feature-map; when map files change, the PR body gets a `## Feature map` section with links).
 
 ## Stale architecture / table docs
 

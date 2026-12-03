@@ -49,7 +49,7 @@ Reruns are idempotent: the same scenario name overwrites the same `*-before.json
    ```
 
    A match is a failed DEV gate. Fix the entry import so the bundler can dead-code-eliminate it.
-9. **PR body.** Write `## Before vs After` from the two markdown tables. Shape: [references/examples/pr-body.md](references/examples/pr-body.md). Follow `/pull-request` for title, feature-map, and evidence.
+9. **PR body.** Write `## Before vs After` from the two markdown tables (omit the section if the harness did not run). Shape: [references/examples/pr-body.md](references/examples/pr-body.md). Follow `/pull-request` for title, conditional Feature map / Evidence, and the plain opening summary.
 10. **Report.** Stack reused or installed, scenario, dominant layer, what you changed, before/after numbers, and the prod-bundle grep result.
 
 ## Layers

@@ -30,7 +30,7 @@ The rules live in [rules/README.md](rules/README.md).
 | `secrets-exec` | one secrets-manager login per session (Infisical machine identity or dotenv) |
 | `feature-map` | building or updating a Feature Map of the app you are working in |
 | `data-map` | building or updating a Data Map of the app you are working in (sibling of the feature map) |
-| `pull-request` | opening or updating a PR (title, feature-map gate, conditional Database changes, inline screenshots on `pr-screenshots`) |
+| `pull-request` | opening or updating a PR (title, plain opening summary, conditional Feature map / Database changes / Evidence, inline screenshots on `pr-screenshots`) |
 | `setup-local-dev` | getting an app repo running locally and writing `.cursor/rules/local-dev.mdc` |
 | `settle-review` | settling a review |
 | `scaffold-monorepo` | creating a Yarn 4 workspace monorepo |
@@ -39,11 +39,13 @@ The rules live in [rules/README.md](rules/README.md).
 | `product-events` | structured logging and Slack notifications for a business/product event |
 | `web-perf-investigate` | investigating UI click/interaction lag with a DEV-only INP/LoAF stack and a before/after `perf:trace` harness |
 | `implement-design` | any design handoff, board, zip, or `.dc.html` into the existing React app (pixel fidelity by default) |
+| `design-prompt` | interactive walkthrough to design or rewrite an AI job prompt with the owner |
+| `llm-inference-testing` | two-layer testing for AI jobs (mocked CI unit tests + live eval harness) |
 | `setup-infra` | provisioning Cloud SQL, Memorystore, or GKE |
 
 ## Skills index in app repos
 
-Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `implement-design` — design zip, handoff folder, `.dc.html`, boards, or UI that must match a spec; `shot` — PR screenshots with real address bar.
+Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `implement-design` — design zip, handoff folder, `.dc.html`, boards, or UI that must match a spec; `shot` — PR screenshots with real address bar; `design-prompt` / `llm-inference-testing` — AI job prompts, models, guards, or evals.
 
 ## Add a skill
 

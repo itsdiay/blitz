@@ -957,8 +957,8 @@ export function diffGenerated(committedDir, tmpDir) {
   return ['inventory.json differs from a fresh generate']
 }
 
-const DATA_MAP_LINE =
-  /data-map:\s*(updated\s+\S.*|not required\s*\([^)]+\))/i
+const DATA_MAP_UPDATED = /data-map:\s*updated\s+\S+/i
+const DATA_MAP_ANY = /data-map:\s*/i
 
 /**
  * @param {string} body
@@ -971,16 +971,16 @@ export function checkPrBody(body) {
     return {
       ok: false,
       error:
-        'PR body missing `## Database changes`.\nFix: add that heading with `data-map: updated <domain>` or `data-map: not required (<reason>)`. Schema/migration PRs only.',
+        'PR body missing `## Database changes`.\nFix: add that heading with the migration facts a reviewer needs, and `data-map: updated <domain>` when the map was updated. Schema/migration PRs only.',
     }
   }
   const after = text.split(/^## Database changes\s*$/m)[1] ?? ''
   const section = after.split(/^## /m)[0]
-  if (!DATA_MAP_LINE.test(section)) {
+  if (DATA_MAP_ANY.test(section) && !DATA_MAP_UPDATED.test(section)) {
     return {
       ok: false,
       error:
-        'PR body `## Database changes` is missing a data-map line.\nFix: add `data-map: updated <domain(s)>` or `data-map: not required (<reason>)`. A bare `not required` without a reason fails.',
+        'PR body `## Database changes` has a malformed `data-map:` line.\nFix: use `data-map: updated <domain(s)>` when the map changed, or omit the line when it did not.',
     }
   }
   return { ok: true }

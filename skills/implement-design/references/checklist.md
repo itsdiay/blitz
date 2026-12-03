@@ -49,7 +49,7 @@ If any item lacks an app shot in the PR, fix the layout, re-compare locally agai
 
 ## Design fidelity PR body
 
-Add this section to the PR description (with `/pull-request` summary and test plan). Replace placeholders. **Screenshots below are implemented app only** — same files as `## Evidence` when you reuse them.
+Add this section to the PR description only when UI screens were matched to a design (after the plain opening summary from `/pull-request`). Replace placeholders. **Screenshots below are implemented app only** — same files as `## Evidence` when you reuse them.
 
 ```markdown
 ## Design fidelity
