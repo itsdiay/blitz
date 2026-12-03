@@ -6,7 +6,8 @@ import { loadConfig } from "../../agent-efficiency/scripts/lib/config.mjs";
 import { git } from "../../agent-efficiency/scripts/lib/github.mjs";
 import { findRepoRoot } from "../../agent-efficiency/scripts/lib/root.mjs";
 
-const DATA_MAP_LINE = /data-map:\s+(updated\s+\S+|not required\s+\([^)]+\))/i;
+const DATA_MAP_UPDATED = /data-map:\s+updated\s+\S+/i;
+const DATA_MAP_ANY = /data-map:\s+/i;
 
 export function schemaFilesChanged(files, schemaPaths) {
   const globs = (schemaPaths || []).map((row) => row.replace(/\\/g, "/"));
@@ -37,18 +38,18 @@ export function checkPrBody(body, { schemaChanged, requireDataMap }) {
       ok: false,
       required: true,
       error:
-        "PR body missing `## Database changes`.\nFix: add that heading (schema/migration PRs only) with tables changed and, if a data map exists, `data-map: updated <domain>` or `data-map: not required (<reason>)`.",
+        "PR body missing `## Database changes`.\nFix: add that heading (schema/migration PRs only) with tables changed and, if the data map was updated, `data-map: updated <domain>`.",
     };
   }
   if (!requireDataMap) return { ok: true, required: true };
   const after = text.split(/^## Database changes\s*$/m)[1] ?? "";
   const section = after.split(/^## /m)[0];
-  if (!DATA_MAP_LINE.test(section)) {
+  if (DATA_MAP_ANY.test(section) && !DATA_MAP_UPDATED.test(section)) {
     return {
       ok: false,
       required: true,
       error:
-        "PR body `## Database changes` is missing a data-map line.\nFix: add `data-map: updated <domain(s)>` or `data-map: not required (<reason>)`.",
+        "PR body `## Database changes` has a malformed `data-map:` line.\nFix: use `data-map: updated <domain(s)>` when the map changed, or omit the line when it did not.",
     };
   }
   return { ok: true, required: true };
@@ -103,7 +104,7 @@ function main() {
       console.log("verify: schema/migrations changed; pass --body-file <pr-body> to lint the Database changes section.");
       process.exit(0);
     }
-    console.log("verify: no schema/migrations change; PR body Database changes section is not required.");
+    console.log("verify: no schema/migrations change; omit the PR body Database changes section.");
     process.exit(0);
   }
   const requireDataMap = fs.existsSync(path.join(args.root, ".cursor/skills/data-map"))
@@ -113,7 +114,7 @@ function main() {
     console.error(result.error);
     process.exit(1);
   }
-  console.log(result.required ? "verify: PR body Database changes section ok" : "verify: PR body Database changes section not required");
+  console.log(result.required ? "verify: PR body Database changes section ok" : "verify: PR body Database changes section omitted (no schema change)");
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

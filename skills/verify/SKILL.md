@@ -33,7 +33,7 @@ After install, agents run the app alias (`yarn verify` or `npm run verify`) inst
    yarn verify --body-file /tmp/pr.md --base origin/main
    ```
 
-   `--body-file` lints `## Database changes` the same way CI would when schema/migration paths change. Other PRs omit that section.
+   `--body-file` lints `## Database changes` the same way CI would when schema/migration paths change. Other PRs omit that section entirely (no placeholder).
 5. **Report** which scripts ran and which were skipped because they are absent from `package.json`.
 
 ## Do not

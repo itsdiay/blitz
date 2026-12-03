@@ -23,15 +23,21 @@ test("PR body gate requires Database changes only when schema changed", () => {
   });
   assert.equal(ok.ok, true);
 
-  const dataMapMissing = checkPrBody("## Database changes\n- tables: users\n", {
+  const dataMapOptional = checkPrBody("## Database changes\n- Migration: `001.sql`\n", {
     schemaChanged: true,
     requireDataMap: true,
   });
-  assert.equal(dataMapMissing.ok, false);
+  assert.equal(dataMapOptional.ok, true);
 
   const dataMapOk = checkPrBody("## Database changes\n- data-map: updated billing\n", {
     schemaChanged: true,
     requireDataMap: true,
   });
   assert.equal(dataMapOk.ok, true);
+
+  const dataMapBad = checkPrBody("## Database changes\n- data-map: not required (index-only)\n", {
+    schemaChanged: true,
+    requireDataMap: true,
+  });
+  assert.equal(dataMapBad.ok, false);
 });

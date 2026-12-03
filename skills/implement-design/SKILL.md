@@ -65,7 +65,7 @@ If a designed control cannot be supported by the API, keep the control disabled 
 
 ## PR body
 
-When opening or updating the PR, add `## Design fidelity` using the template in [references/checklist.md](references/checklist.md#design-fidelity-pr-body). Include the coverage table and **only** screenshots of the implemented app (one per verified screen/state, or reuse the same shots under `/pull-request` `## Evidence`). Each screenshot gets a **one-line caption**. Do not include design boards, handoff exports, or side-by-side compares in the PR.
+When opening or updating a PR that changed UI screens against a design, add `## Design fidelity` using the template in [references/checklist.md](references/checklist.md#design-fidelity-pr-body). Omit the section when this PR did not implement or match screens. Include the coverage table and **only** screenshots of the implemented app (one per verified screen/state, or reuse the same shots under `/pull-request` `## Evidence`). Each screenshot gets a **one-line caption**. Do not include design boards, handoff exports, or side-by-side compares in the PR.
 
 ## Stacked work
 

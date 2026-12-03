@@ -32,6 +32,7 @@ Reruns are idempotent: the same feature id overwrites the same markdown file and
 3. **Explore.** Drive every page, route, and reachable button, tab, link, and menu the way a user would (browser tools, Playwright already in the repo, or the repo's own verify skill). Skip logout, delete, deploy, and anything that needs unpaid external APIs or secrets. Review routes, components, and handlers in source so nothing reachable is missed. Do not invent behavior you did not see.
 4. **Write the map** at `.cursor/skills/feature-map/references/features/` (or the existing map path). README is the index. One file per feature area. Screenshots next to the map: `screenshots/<feature-id>/<state>.png`. Default state is `default.png`. These are living map docs, committed with the code on the PR branch. Ephemeral PR before/after shots do not go here — they go on the orphan `pr-screenshots` branch (`/pull-request`). Full mode deletes map files and screenshot dirs whose features are gone. Scoped mode does not.
 5. **Report.** List areas mapped, screenshots taken, and every skip with the blocker. If the current workspace is this plugin (no product app), stop: do not create a map here.
+6. **PR body.** When this PR changes feature-map files, `/pull-request` adds a `## Feature map` section: one or two sentences on what changed, plus a markdown link to every changed map file on the PR branch. If the map was not changed, that section is omitted entirely.
 
 ## README index
 

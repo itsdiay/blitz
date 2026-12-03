@@ -2,28 +2,28 @@
 name: pull-request
 description: >-
   Create or update a pull request with Blitz title and description conventions,
-  a feature-map decision, a conditional data-map Database changes section, and
-  inline GitHub screenshots of any user-visible change. Use for /pull-request,
-  opening a PR, or updating a PR description.
+  a conditional feature-map section, a conditional data-map Database changes
+  section, and inline GitHub screenshots of any user-visible change. Use for
+  /pull-request, opening a PR, or updating a PR description.
 ---
 
 # Create or update a pull request
 
-Follow [rules/pull-requests.mdc](../../rules/pull-requests.mdc) for title emoji, conventional type, description headings, branch safety, and typecheck. This skill adds the feature-map gate, the conditional data-map gate, visual evidence, and a Before vs After table when `/web-perf-investigate` ran. Use it whenever you open or update a PR, not only when the user types `/pull-request`.
+Follow [rules/pull-requests.mdc](../../rules/pull-requests.mdc) for title emoji, conventional type, description structure, branch safety, and typecheck. This skill adds the feature-map gate, the conditional data-map gate, visual evidence, and a Before vs After table when `/web-perf-investigate` ran. Use it whenever you open or update a PR, not only when the user types `/pull-request`.
 
 There was no create/update PR skill in this plugin before; this is that skill. Title and merge rules stay in the rule file so they apply even when this skill is not loaded.
 
 ## Order
 
 1. **Typecheck.** If the repo has `yarn typecheck` (or the equivalent in its README), run it and fix failures. This plugin has no `package.json`; skip typecheck here and say so.
-2. **Feature-map decision.** Look at the diff. Decide one case and write it in the PR body:
-   - **Updates a user-visible feature** (adds, changes, or removes something a user can reach: a route, control, screen, or documented behavior). Run `/feature-map <scope>` in this same PR against the **target app repo**. Scope is the feature, area, route, or path. Do not run a full sweep unless the change is cross-cutting. Do not write a map into this plugin.
-   - **Does not.** Bug fix, refactor, infra, internal-only change, or work in this plugin (Blitz has no product UI). Do not touch the map. State `feature-map: not required (<reason>)`.
+2. **Feature-map decision.** Look at the diff.
+   - **Updates a user-visible feature** (adds, changes, or removes something a user can reach: a route, control, screen, or documented behavior). Run `/feature-map <scope>` in this same PR against the **target app repo**. Scope is the feature, area, route, or path. Do not run a full sweep unless the change is cross-cutting. Do not write a map into this plugin. Then add `## Feature map` with a one- or two-sentence note and a markdown link to every changed feature-map file on the PR branch.
+   - **Does not.** Bug fix, refactor, infra, internal-only change, or work in this plugin (Blitz has no product UI). Do not touch the map. Omit the Feature map section entirely.
 3. **Data-map decision.** Look at the diff again. Only if it touches schema files or migrations:
-   - **Needs a map update** (adds, changes, or drops a table, column, FK, or JSON meaning). Run `/data-map <scope>` in this same PR against the **target app repo**. Scope is the domain, table, or path. Do not run a full sweep unless the change is cross-cutting. Do not write a map into this plugin.
-   - **Does not.** Index-only, comment-only SQL, ledger-table only, or a migration that does not change meaning. Do not touch the map. State `data-map: not required (<reason>)` under `## Database changes`.
-   Write `## Database changes` with the migration filename, tables added/changed/dropped, the data-map line, and any diagram lines that changed. PRs that do not touch schema or migrations get no such section — not even `not required`.
-4. **Visual evidence.** If the change is user-visible, start the target app from `.cursor/rules/local-dev.mdc` (path: [repo-rules](../../rules/repo-rules.mdc)). If that rule is missing, follow `/setup-local-dev` first. Capture PNGs of the new or changed feature. For a web app / local build, include the **real browser address bar** (`localhost:...` and the current route)—not a cropped viewport. Upload them to the orphan `pr-screenshots` branch ([Inline screenshots](#inline-screenshots)) and embed each shot in `## Evidence` as the `blob/...?raw=true` image plus a short fallback link line. Caption each shot in one short phrase: what it is of, and what to look out for. Living feature-map screenshots stay committed with the map; they are not this step. Skip evidence only when there is no UI to show; then say why.
+   - **Needs a map update** (adds, changes, or drops a table, column, FK, or JSON meaning). Run `/data-map <scope>` in this same PR against the **target app repo**. Scope is the domain, table, or path. Do not run a full sweep unless the change is cross-cutting. Do not write a map into this plugin. Under `## Database changes`, include `data-map: updated <domain(s)>`.
+   - **Does not.** Index-only, comment-only SQL, ledger-table only, or a migration that does not change meaning. Do not touch the map. Still write `## Database changes` with the migration facts a reviewer needs, and omit any `data-map:` line.
+   Write `## Database changes` with the migration filename (when a migration is in the diff), tables added/changed/dropped when any exist, the `data-map: updated` line when the map changed, and any diagram lines that changed. Omit bullets that would only say "none". PRs that do not touch schema or migrations get no such section.
+4. **Visual evidence.** If the change is user-visible, start the target app from `.cursor/rules/local-dev.mdc` (path: [repo-rules](../../rules/repo-rules.mdc)). If that rule is missing, follow `/setup-local-dev` first. Capture PNGs of the new or changed feature. For a web app / local build, include the **real browser address bar** (`localhost:...` and the current route)—not a cropped viewport. Upload them to the orphan `pr-screenshots` branch ([Inline screenshots](#inline-screenshots)) and embed each shot in `## Evidence` as the `blob/...?raw=true` image plus a short fallback link line. Caption each shot in one short phrase: what it is of, and what to look out for. Living feature-map screenshots stay committed with the map; they are not this step. If there is no UI to show, omit `## Evidence` entirely.
 5. **Open or update.**
    - Cloud agent: `ManagePullRequest` (`create_pr` / `update_pr`) with `branch_name` and `base_branch`. Do not use `gh pr create` there.
    - Local: `gh pr create` / `gh pr edit` as in the rule.
@@ -32,33 +32,38 @@ There was no create/update PR skill in this plugin before; this is that skill. T
 
 ## Description
 
-Keep the rule's `## Summary` and `## Test plan`. Add these when they have content:
+Open with a one- or two-sentence plain summary (no heading). Then add **only** the sections that apply — never empty headings, never "N/A" / "not required" / "none" filler:
 
 ```markdown
+One or two sentences on what this PR changes and why.
+
+## Test plan
+- [ ] Concrete verification step
+
 ## Feature map
-feature-map: updated <scope>
-# or
-feature-map: not required (<reason>)
+One or two sentences on what was added, removed, or changed.
+- [path/to/feature.md](https://github.com/<owner>/<repo>/blob/<branch>/path/to/feature.md)
 
 ## Database changes
 - Migration: `<file>`
-- Tables added: `<name>` / none
+- Tables added: `<name>`
 - Tables changed: `<name>`
-- Tables dropped: none
 - data-map: updated <domain(s)>
 - Diagram: `<erDiagram line>`
-# or, still under ## Database changes, only when the diff touches schema/migrations:
-# data-map: not required (<reason>)
-# Omit this whole heading when the diff does not touch schema or migrations.
+# Omit ## Database changes when the diff does not touch schema or migrations.
+# Omit any bullet that would only say "none". Omit the data-map line when the map was not updated.
 
 ## Evidence
 ![After /settings save: green toast, no error banner](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png?raw=true)
 [GitHub](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png)
 
+## Design fidelity
+# only when implement-design ran / UI screens were matched to a design
+# ../implement-design/references/checklist.md
+
 ## Before vs After
 # only when /web-perf-investigate ran this PR. Table shape:
 # ../web-perf-investigate/references/examples/pr-body.md
-# Omit this heading otherwise.
 ```
 
 ## Inline screenshots
