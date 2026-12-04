@@ -30,7 +30,8 @@ The rules live in [rules/README.md](rules/README.md).
 | `secrets-exec` | one secrets-manager login per session (Infisical machine identity or dotenv) |
 | `feature-map` | building or updating a Feature Map of the app you are working in |
 | `data-map` | building or updating a Data Map of the app you are working in (sibling of the feature map) |
-| `pull-request` | opening or updating a PR (title, plain opening summary, conditional Feature map / Database changes / Evidence, inline screenshots on `pr-screenshots`) |
+| `state-map` | one living file of explicit and implicit state machines (states, invariants, transitions) next to the feature map and data map |
+| `pull-request` | opening or updating a PR (title, plain opening summary, conditional Feature map / Database changes / State map / Evidence, inline screenshots on `pr-screenshots`) |
 | `setup-local-dev` | getting an app repo running locally and writing `.cursor/rules/local-dev.mdc` |
 | `settle-review` | settling a review |
 | `scaffold-monorepo` | creating a Yarn 4 workspace monorepo |
@@ -38,14 +39,18 @@ The rules live in [rules/README.md](rules/README.md).
 | `add-package` | adding a shared library under `packages/` |
 | `product-events` | structured logging and Slack notifications for a business/product event |
 | `web-perf-investigate` | investigating UI click/interaction lag with a DEV-only INP/LoAF stack and a before/after `perf:trace` harness |
+| `visual-qa` | layout shift (slow network, cache off, mobile and desktop, including after clicks) and responsive breakage; evidence via `shot` / `pr-screenshots` |
 | `implement-design` | any design handoff, board, zip, or `.dc.html` into the existing React app (pixel fidelity by default) |
 | `design-prompt` | interactive walkthrough to design or rewrite an AI job prompt with the owner |
 | `llm-inference-testing` | two-layer testing for AI jobs (mocked CI unit tests + live eval harness) |
 | `setup-infra` | provisioning Cloud SQL, Memorystore, or GKE |
+| `bro` | explaining anything bottom-up in plain English so it lands in one read |
+| `reflect` | after a session, picking a durable fix (structure, types, lint, test, then a rule or skill) and waiting for approval |
+| `go-deeper` | raising a task's standard of evidence before doing it, then waiting for the rewritten prompt to be accepted |
 
 ## Skills index in app repos
 
-Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `implement-design` — design zip, handoff folder, `.dc.html`, boards, or UI that must match a spec; `shot` — PR screenshots with real address bar; `design-prompt` / `llm-inference-testing` — AI job prompts, models, guards, or evals.
+Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `implement-design` — design zip, handoff folder, `.dc.html`, boards, or UI that must match a spec; `shot` — PR screenshots with real address bar; `design-prompt` / `llm-inference-testing` — AI job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `bro` — a bottom-up explanation; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
 
 ## Add a skill
 

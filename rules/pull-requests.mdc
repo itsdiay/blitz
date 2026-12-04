@@ -47,6 +47,7 @@ Sections that may appear when relevant (examples, not a required checklist):
 - `## Test plan` — concrete verification steps or a checklist, only when there is something to verify beyond the summary
 - `## Feature map` — only when this PR changes feature-map skill files (see §8)
 - `## Database changes` — only when the diff touches schema or migrations (see §8a); include a Migration bullet only when a migration file is in the diff
+- `## State map` — only when this PR changes the state-map file (see §8b)
 - `## Evidence` / screenshots — only when there are user-visible shots on `pr-screenshots` (see §9)
 - `## Design fidelity` — only when UI screens were implemented or matched to a design (see `implement-design`)
 - `## Before vs After` — only when `/web-perf-investigate` ran for this PR
@@ -130,6 +131,14 @@ When the change adds, changes, or drops a table, column, FK, or JSON meaning in 
 
 The CI job that reads `github.event.pull_request.body` re-runs on `edited`. The workflow is the `pull-request` skill.
 
+## 8b) State map
+
+When this PR changes the app's living state map, keep `.cursor/skills/state-map/references/states.md` current (or the path that repo already uses). Run `/state-map <scope>` for the machines the change touches. Do not write a State Map of this plugin.
+
+**Only when this PR changes that file**, include a `## State map` section: one or two sentences on which machines changed, plus a markdown link to the file on the PR branch. When the PR fixes a confirmed bug from the map, the test plan names the regression test. If the state map was not changed, omit the section entirely.
+
+The workflow is the `pull-request` skill.
+
 ## 9) Visual evidence
 
 For a user-visible change, start the target app from `.cursor/rules/local-dev.mdc` (see `repo-rules`). If that file is missing, follow `/setup-local-dev` first. Put ephemeral verification screenshots on the orphan `pr-screenshots` branch (never the PR branch, never merged to `main`) and embed each one as an inline image plus a short fallback link line under `## Evidence` (or an equivalent screenshots section). If there is no UI to capture, omit that section entirely — do not attach a toy image or write a placeholder.
@@ -144,5 +153,7 @@ Caption every screenshot with **what it is of** (screen, route, state, or flow) 
 ```
 
 GitHub web renders the `?raw=true` image with the viewer's repo permissions (public and private). GitHub Mobile and some PR viewers (including Cursor's) often do not; `[GitHub](...)` is the blob URL with no `?raw=true`. If this run has a hosted artifact URL, put that host first: `[Cursor](<artifact-url>) · [GitHub](...)`. Blitz users may not be using Cursor — do not add a `[Cursor]` link unless you actually have a Cursor artifact URL; another agent's hosted viewer uses that host's short name the same way. Never use an artifact URL as the `![](...)` src (camo cannot fetch it); it is fine as a fallback href. Do not use `raw.githubusercontent.com`. Living feature-map screenshots stay committed with the map under that repo's feature-map `screenshots/` directory.
+
+When `/visual-qa` fixed a layout shift, `## Evidence` also lists what changed and why (one line per fix) and links a before video and an after video in that same folder. GitHub will not play them inline. Responsive fixes are `/shot` stills, before and after. Interaction lag stays in `## Before vs After` from `/web-perf-investigate`.
 
 The workflow is the `pull-request` skill.
