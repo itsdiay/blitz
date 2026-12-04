@@ -88,7 +88,7 @@ Every `apps/*/package.json` directory must appear in each Dockerfile that lists 
 
 One root `biome.json`. Add `apps/<name>/**` to `files.includes`. Do not add a second Biome config. Scripts and the CI command (`yarn lint:errors`): [biome.md](biome.md).
 
-The pull-request check workflow is `.github/workflows/ci.yml`. The app is included through its `typecheck` and `test` scripts and through that includes list. Job names and the install step: [ci-checks.md](ci-checks.md). Deploy CI is a different workflow.
+The pull-request check workflow is `.github/workflows/ci.yml` (CI gate on main push, folded lint inside Typecheck, concurrency + timeouts). The app is included through its `typecheck` and `test` scripts and through that includes list. Job names, gate script, and the install step: [ci-checks.md](ci-checks.md). Deploy CI is a different workflow.
 
 ## App owns I/O
 

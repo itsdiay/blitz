@@ -6,7 +6,7 @@ empty headings.
 
 Include the following section in the PR body ONLY when this PR changes schema
 or migrations. Leave this comment as-is otherwise so the section does not
-render. CI reads github.event.pull_request.body and re-runs on edited.
+render. CI reads github.event.pull_request.body and re-runs on body-relevant edited events.
 
 Copy everything between the next line and "end example" into the live PR body:
 

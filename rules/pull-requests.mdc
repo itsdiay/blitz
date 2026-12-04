@@ -129,7 +129,7 @@ When the change adds, changes, or drops a table, column, FK, or JSON meaning in 
 
 **Only when the diff touches schema or migrations**, include `## Database changes` with the facts a reviewer needs (migration filename when a migration is in the diff, tables added/changed/dropped when any exist, `data-map: updated <domain(s)>` when the map was updated, diagram lines that changed). Omit bullets that would only say "none". When the map was not updated (for example index-only), omit the `data-map:` line — do not write a placeholder. PRs that do not touch schema or migrations omit this heading entirely.
 
-The CI job that reads `github.event.pull_request.body` re-runs on `edited`. The workflow is the `pull-request` skill.
+The CI job that reads `github.event.pull_request.body` may re-run on `edited` when the body change is relevant to that gate; do not trigger full Checks on routine body edits. The workflow is the `pull-request` skill.
 
 ## 8b) State map
 
