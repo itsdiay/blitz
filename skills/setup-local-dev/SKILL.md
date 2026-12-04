@@ -3,8 +3,8 @@ name: setup-local-dev
 description: >-
   Get the app in the current workspace running locally and write
   .cursor/rules/local-dev.mdc. Use for /setup-local-dev, first-time local
-  setup, missing Infisical cloud-agent secrets, or when feature-map or
-  pull-request cannot find the local-dev rule.
+  setup, missing Infisical cloud-agent secrets, or when feature-map,
+  visual-qa, or pull-request cannot find the local-dev rule.
 ---
 
 # Set up local dev
@@ -39,4 +39,4 @@ The rule path is [repo-rules](../../rules/repo-rules.mdc): `.cursor/rules/local-
 
 ## After
 
-`/feature-map` and `/pull-request` read this rule to start the app. Keep it true.
+`/feature-map`, `/visual-qa`, and `/pull-request` read this rule to start the app. Keep it true.

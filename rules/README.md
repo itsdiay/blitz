@@ -15,7 +15,7 @@
 | `testing` | `**/*.test.ts`, `**/*.test.tsx`, `**/*.spec.ts`, `**/*.spec.tsx`. When to add tests. |
 | `testing-writing-tests` | `**/*.test.ts`, `**/*.test.tsx`, `**/*.spec.ts`, `**/*.spec.tsx`. Vitest structure, mocks, and assertions. |
 | `testing-raw-sql` | `**/*.test.ts`, `**/*.test.tsx`, `**/*.spec.ts`, `**/*.spec.tsx`. Raw SQL tests hit a real database. |
-| `pull-requests` | when relevant, not every turn. PR title, plain opening summary, conditional sections (feature map, database changes, evidence), inline screenshots, merge safety. |
+| `pull-requests` | when relevant, not every turn. PR title, plain opening summary, conditional sections (feature map, database changes, state map, evidence), inline screenshots, merge safety. |
 | `repo-rules` | when relevant, not every turn. Where app repos keep Cursor rules (`local-dev.mdc`, optional `cloud-agent.mdc`, optional `skills-index.mdc`). |
 | `long-running-dev-servers` | when relevant, not every turn. Do not start `yarn dev` in an agent shell. |
 | `technologies/bigquery` | `src/lib/bigquery/**/*`, `src/models/listings/**/*.ts`, `scripts/tasks/validateCdc*.ts`, `scripts/tasks/rebuildServeTables.ts`, `scripts/tasks/benchServeTables.ts`, `scripts/tasks/retireActiveListings.ts`, `scripts/sql/serve/**/*`, `@types/node.d.ts`. BigQuery CDC and serve tables. |

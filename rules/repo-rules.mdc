@@ -15,7 +15,7 @@ This plugin's own rules stay in Blitz at `rules/*.mdc`. Do not copy them into th
 | How to run the app locally | `.cursor/rules/local-dev.mdc` | `true` |
 | Cloud-agent contract (verify, shot, local DB) | `.cursor/rules/cloud-agent.mdc` | `true` when `/agent-efficiency` has been run |
 
-`/setup-local-dev` creates or updates `local-dev.mdc`. `/feature-map` and `/pull-request` read it to start the app. If it is missing, they follow `/setup-local-dev` first. `/data-map` does not start the app and does not need this rule.
+`/setup-local-dev` creates or updates `local-dev.mdc`. `/feature-map`, `/visual-qa`, and `/pull-request` read it to start the app. If it is missing, they follow `/setup-local-dev` first. `/data-map` does not start the app and does not need this rule. `/state-map` reads code; it starts the app only to repro a confirmed bug.
 
 If the repo already documents local start somewhere else (README only, `.cursor/rules/dev.mdc`, an unnamed `.mdc`), move that content into `.cursor/rules/local-dev.mdc` on the next `/setup-local-dev` run. Do not leave two sources of truth.
 
@@ -25,6 +25,7 @@ Prerequisites, the Infisical/env pattern (secret **names** only), commands, port
 
 Feature maps are not rules. They live at `.cursor/skills/feature-map/references/features/`.
 Data maps are not rules. They live at `.cursor/skills/data-map/references/domains/`.
+State maps are not rules. They live in one file at `.cursor/skills/state-map/references/states.md`.
 
 ## Optional: `skills-index.mdc`
 
@@ -39,9 +40,15 @@ Read the listed `SKILL.md` when the task matches — do not load every skill eac
 
 - `implement-design` — design zip, handoff folder, `.dc.html`, boards, or UI that must match a spec
 - `shot` — PR screenshots with real address bar on `pr-screenshots`
-- `pull-request` — opening or updating a PR (plain summary first; conditional feature-map / evidence sections)
+- `pull-request` — opening or updating a PR (plain summary first; conditional feature-map / state-map / evidence sections)
 - `design-prompt` — designing or rewriting an AI job prompt with the owner
 - `llm-inference-testing` — mocked + live eval coverage when a prompt, model, or guard changes
 - `verify` — local typecheck/lint/test/build before pushing
 - `setup-local-dev` — app does not run yet or `local-dev.mdc` is missing
+- `visual-qa` — layout shift, or a layout that breaks at a width
+- `state-map` — states, invariants, and transitions for this app
+- `web-perf-investigate` — a click or control feels slow
+- `bro` — explain a thing bottom-up so it lands in one read
+- `reflect` — durable lessons after a session or incident
+- `go-deeper` — raise the standard of evidence before doing the task
 ```

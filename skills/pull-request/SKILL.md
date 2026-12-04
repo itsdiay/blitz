@@ -3,13 +3,14 @@ name: pull-request
 description: >-
   Create or update a pull request with Blitz title and description conventions,
   a conditional feature-map section, a conditional data-map Database changes
-  section, and inline GitHub screenshots of any user-visible change. Use for
-  /pull-request, opening a PR, or updating a PR description.
+  section, a conditional state-map section, and inline GitHub screenshots of
+  any user-visible change. Use for /pull-request, opening a PR, or updating
+  a PR description.
 ---
 
 # Create or update a pull request
 
-Follow [rules/pull-requests.mdc](../../rules/pull-requests.mdc) for title emoji, conventional type, description structure, branch safety, and typecheck. This skill adds the feature-map gate, the conditional data-map gate, visual evidence, and a Before vs After table when `/web-perf-investigate` ran. Use it whenever you open or update a PR, not only when the user types `/pull-request`.
+Follow [rules/pull-requests.mdc](../../rules/pull-requests.mdc) for title emoji, conventional type, description structure, branch safety, and typecheck. This skill adds the feature-map gate, the conditional data-map gate, the conditional state-map gate, visual evidence (including `/visual-qa` before/after), and a Before vs After table when `/web-perf-investigate` ran. Use it whenever you open or update a PR, not only when the user types `/pull-request`.
 
 There was no create/update PR skill in this plugin before; this is that skill. Title and merge rules stay in the rule file so they apply even when this skill is not loaded.
 
@@ -23,12 +24,13 @@ There was no create/update PR skill in this plugin before; this is that skill. T
    - **Needs a map update** (adds, changes, or drops a table, column, FK, or JSON meaning). Run `/data-map <scope>` in this same PR against the **target app repo**. Scope is the domain, table, or path. Do not run a full sweep unless the change is cross-cutting. Do not write a map into this plugin. Under `## Database changes`, include `data-map: updated <domain(s)>`.
    - **Does not.** Index-only, comment-only SQL, ledger-table only, or a migration that does not change meaning. Do not touch the map. Still write `## Database changes` with the migration facts a reviewer needs, and omit any `data-map:` line.
    Write `## Database changes` with the migration filename (when a migration is in the diff), tables added/changed/dropped when any exist, the `data-map: updated` line when the map changed, and any diagram lines that changed. Omit bullets that would only say "none". PRs that do not touch schema or migrations get no such section.
-4. **Visual evidence.** If the change is user-visible, start the target app from `.cursor/rules/local-dev.mdc` (path: [repo-rules](../../rules/repo-rules.mdc)). If that rule is missing, follow `/setup-local-dev` first. Capture PNGs of the new or changed feature. For a web app / local build, include the **real browser address bar** (`localhost:...` and the current route)—not a cropped viewport. Upload them to the orphan `pr-screenshots` branch ([Inline screenshots](#inline-screenshots)) and embed each shot in `## Evidence` as the `blob/...?raw=true` image plus a short fallback link line. Caption each shot in one short phrase: what it is of, and what to look out for. Living feature-map screenshots stay committed with the map; they are not this step. If there is no UI to show, omit `## Evidence` entirely.
-5. **Open or update.**
+4. **State-map decision.** If this PR changes the living state map (`states.md`, or the path that repo already uses), include `## State map`: one or two sentences, plus a markdown link to that file on the PR branch. The workflow that updates the file is `/state-map`. When this PR fixes a confirmed bug from that map, the test plan names the regression test. If the map was not changed, omit the section. Do not write a map into this plugin.
+5. **Visual evidence.** If the change is user-visible, start the target app from `.cursor/rules/local-dev.mdc` (path: [repo-rules](../../rules/repo-rules.mdc)). If that rule is missing, follow `/setup-local-dev` first. Capture PNGs of the new or changed feature. For a web app / local build, include the **real browser address bar** (`localhost:...` and the current route)—not a cropped viewport. Upload them to the orphan `pr-screenshots` branch ([Inline screenshots](#inline-screenshots)) and embed each shot in `## Evidence` as the `blob/...?raw=true` image plus a short fallback link line. Caption each shot in one short phrase: what it is of, and what to look out for. Living feature-map screenshots stay committed with the map; they are not this step. If there is no UI to show, omit `## Evidence` entirely. When `/visual-qa` fixed a layout shift, `## Evidence` also lists what changed and why (one line per fix) and links a before video and an after video in that same folder. Responsive fixes are `/shot` stills, before and after. Interaction lag stays in `## Before vs After` from `/web-perf-investigate`.
+6. **Open or update.**
    - Cloud agent: `ManagePullRequest` (`create_pr` / `update_pr`) with `branch_name` and `base_branch`. Do not use `gh pr create` there.
    - Local: `gh pr create` / `gh pr edit` as in the rule.
    - Never push to `main`. Never merge unless the user explicitly asks in this turn.
-6. **Reply.** Include the PR link as `<repo> -> <PR title> #<number>`.
+7. **Reply.** Include the PR link as `<repo> -> <PR title> #<number>`.
 
 ## Description
 
@@ -53,9 +55,16 @@ One or two sentences on what was added, removed, or changed.
 # Omit ## Database changes when the diff does not touch schema or migrations.
 # Omit any bullet that would only say "none". Omit the data-map line when the map was not updated.
 
+## State map
+One or two sentences on which machines changed.
+- [path/to/states.md](https://github.com/<owner>/<repo>/blob/<branch>/path/to/states.md)
+# Omit when the state map was not changed.
+
 ## Evidence
 ![After /settings save: green toast, no error banner](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png?raw=true)
 [GitHub](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png)
+# Layout-shift videos from /visual-qa are links in this section, not inline images.
+# One line per fix: what changed and why.
 
 ## Design fidelity
 # only when implement-design ran / UI screens were matched to a design
@@ -90,7 +99,7 @@ Blitz users may not be using Cursor. Add a host link **only** when this run actu
 [Cursor](<artifact-url>) · [GitHub](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png)
 ```
 
-`<folder>` is the PR number (`pr-12`) when the PR already exists, otherwise the current branch slug (`/` → `-`). `<name>` is a short kebab file stem (`after-save.png`). PNG only for inline evidence. A short recording may sit in the same folder as a linked file; GitHub will not play it inline.
+`<folder>` is the PR number (`pr-12`) when the PR already exists, otherwise the current branch slug (`/` → `-`). `<name>` is a short kebab file stem (`after-save.png`). PNG only for inline evidence. A short recording may sit in the same folder as a linked file; GitHub will not play it inline. Layout-shift before/after videos from `/visual-qa` use that linked-file shape. The caption is the link text. Do not push those videos through `shot`'s PNG-only pusher.
 
 ### Captions
 
