@@ -4,7 +4,7 @@ Labeled store-domain example (`orders`, `order_notes`, domain `catalog`). Copy t
 
 Use this block on a PR whose diff touches schema or migrations. Omit the whole heading on every other PR. Open the PR with a one- or two-sentence plain summary first (see `/pull-request`); the samples below are only the Database changes section.
 
-The pull-request skill writes this. The CI job `data-map-pr-body` reads `github.event.pull_request.body` and re-runs on `edited`.
+The pull-request skill writes this. The CI job `data-map-pr-body` reads `github.event.pull_request.body` and re-runs on `edited` only when the body change is data-map-relevant (not every title or label edit).
 
 ## When the map was updated
 

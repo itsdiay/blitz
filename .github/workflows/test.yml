@@ -6,22 +6,67 @@ on:
       - main
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
+  actions: read
   contents: read
+  pull-requests: read
 
 jobs:
+  # On push to main, skip heavy work when the associated PR already passed Test
+  # on the same tree. Fall open (run everything) on any lookup failure.
+  # Heavy jobs always run (never `if: skip`) so required check names are not left
+  # skipped; they short-circuit inside the job when skip=true.
+  ci-gate:
+    name: CI gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.result.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/scripts/ci-gate.mjs
+          sparse-checkout-cone-mode: false
+      - name: Decide whether to skip heavy Checks
+        id: result
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CI_GATE_WORKFLOW: test.yml
+          CI_GATE_BASE_BRANCH: main
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "ci-gate: pull_request → run Checks"
+            exit 0
+          fi
+          node .github/scripts/ci-gate.mjs
+
   skill-tests:
     name: skill tests
+    needs: ci-gate
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
+      - name: Reuse PR Checks
+        if: needs.ci-gate.outputs.skip == 'true'
+        run: echo "Reusing successful Test from associated PR (same tree)."
       - name: Check out the repository
+        if: needs.ci-gate.outputs.skip != 'true'
         uses: actions/checkout@v7
 
       - name: Set up Node.js
+        if: needs.ci-gate.outputs.skip != 'true'
         uses: actions/setup-node@v7
         with:
           node-version: "lts/*"
 
       - name: Run skill tests
+        if: needs.ci-gate.outputs.skip != 'true'
         shell: bash
-        run: node --test $(find skills -name '*.test.mjs')
+        run: node --test $(find skills .github/scripts -name '*.test.mjs')

@@ -2,6 +2,10 @@
 # workflow). Fill the paths: list from the detected schema + migration folder.
 # Do not add these jobs as required branch-protection checks.
 # Do not run migrations here.
+#
+# `data-map-pr-body` reads the PR body, so `edited` stays for that job only
+# when the body actually changed in a data-map-relevant way. The inventory job
+# skips on body-only edits.
 
 name: Data map
 
@@ -34,7 +38,7 @@ on:
       - 'scripts/lib/data-map.mjs'
 
 concurrency:
-  group: data-map-${{ github.workflow }}-${{ github.ref }}
+  group: data-map-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -44,7 +48,9 @@ permissions:
 jobs:
   data-map:
     name: Data map
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,8 +61,24 @@ jobs:
 
   data-map-pr-body:
     name: Data map PR body
-    if: github.event_name == 'pull_request'
+    if: |
+      github.event_name == 'pull_request' &&
+      (
+        github.event.action != 'edited' ||
+        (
+          github.event.changes.body != null &&
+          (
+            contains(github.event.pull_request.body, 'Database changes') ||
+            contains(github.event.pull_request.body, '## Migration') ||
+            contains(github.event.pull_request.body, 'data-map:') ||
+            contains(github.event.changes.body.from, 'Database changes') ||
+            contains(github.event.changes.body.from, '## Migration') ||
+            contains(github.event.changes.body.from, 'data-map:')
+          )
+        )
+      )
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:

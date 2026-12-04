@@ -49,15 +49,16 @@ Copy `templates/ci.yml` to `.github/workflows/data-map.yml` unless the app alrea
 
 Triggers:
 
-- `pull_request` types: `opened`, `synchronize`, `reopened`, `edited` (so a missing `## Database changes` can be fixed by editing the body).
+- `pull_request` types: `opened`, `synchronize`, `reopened`, `edited`. Keep `edited` only because `data-map-pr-body` reads the PR body; the inventory job skips `edited` (`if: github.event.action != 'edited'`). On `edited`, run the body job only when `github.event.changes.body` is set and the change is data-map-relevant (see `templates/ci.yml`).
 - `push` to the default branch, same paths (catches main-branch drift).
+- `concurrency` with `cancel-in-progress: true` keyed on PR number or ref; `timeout-minutes: 5` on each job.
 
 `paths:` must include the schema files, the migration folder, the data-map directory, and the two scripts. Fill those globs from detection. Do not use a repo-wide `paths` miss that runs this on every frontend-only PR.
 
 Jobs:
 
-1. **`data-map`.** Checkout. `node scripts/check-data-map.mjs`. No Postgres service. No `DATABASE_URL`. No `yarn db:migrate`.
-2. **`data-map-pr-body`.** `if: github.event_name == 'pull_request'`. First: if the PR diff against base does **not** touch schema or migrations, exit 0. Then: `node scripts/check-data-map.mjs --pr-body`. Require a `## Database changes` heading. When the map was updated, the section must include `data-map: updated <domain(s)>`. When the map was not updated (for example index-only), omit the `data-map:` line. PRs with no data changes need nothing.
+1. **`data-map`.** Skip on `edited`. Checkout. `node scripts/check-data-map.mjs`. No Postgres service. No `DATABASE_URL`. No `yarn db:migrate`.
+2. **`data-map-pr-body`.** Only on `pull_request`, and on `edited` only when the body change is data-map-relevant. First: if the PR diff against base does **not** touch schema or migrations, exit 0. Then: `node scripts/check-data-map.mjs --pr-body`. Require a `## Database changes` heading. When the map was updated, the section must include `data-map: updated <domain(s)>`. When the map was not updated (for example index-only), omit the `data-map:` line. PRs with no data changes need nothing.
 
 Permissions: `contents: read`, `pull-requests: read`.
 
