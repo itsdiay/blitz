@@ -38,7 +38,7 @@ Example body (trim to skills actually installed):
 
 Read the listed `SKILL.md` when the task matches — do not load every skill each turn.
 
-- `implement-design` — design zip, handoff folder, `.dc.html`, boards, or UI that must match a spec
+- `implement-design` — design zip, handoff folder, `.dc.html`, boards, or UI that must match a spec (port from source; screenshots only to check)
 - `shot` — PR screenshots with real address bar on `pr-screenshots`
 - `pull-request` — opening or updating a PR (plain summary first; conditional feature-map / state-map / evidence sections)
 - `design-prompt` — designing or rewriting an AI job prompt with the owner

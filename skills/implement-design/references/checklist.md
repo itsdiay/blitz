@@ -1,6 +1,6 @@
 # Design fidelity checklist
 
-Satisfy every item before calling the UI done. **During implementation:** compare each app screenshot against its design board locally at pixel fidelity before marking a row `verified`. **In the PR:** each checked layout item cites which **implemented-app screenshot** proves it. Do not tick boxes without that app shot in the PR. Do not attach design boards or side-by-side compares to the PR.
+Satisfy every item before calling the UI done. **During implementation:** port from source, then compare each app screenshot against its design board locally at pixel fidelity before marking a row `verified`. **In the PR:** each checked layout item cites which **implemented-app screenshot** proves it. Do not tick boxes without that app shot in the PR. Do not attach design boards or side-by-side compares to the PR.
 
 ## Coverage table (working copy)
 
@@ -16,6 +16,17 @@ Rules:
 - One row per board, screen, state, or variant in the handoff.
 - `status` is `verified` or `not done` only.
 - Local board compare proves `verified`; the PR lists only the matching **app** screenshot (see template below).
+
+## Source port (required)
+
+Port from HTML, scripts, components, CSS, tokens, and assets. Screenshots check the result; they are not the source.
+
+- [ ] **Structure** — regions and components come from the source DOM/files, not from a bitmap guess — _list ported pieces; diff vs source: …_
+- [ ] **CSS and tokens** — colors, fonts, radii, gaps, and other values match the source — _list tokens/values; diff vs source: …_
+- [ ] **Animations and transitions** — every `@keyframes`, transition, duration, easing, and delay in scope is ported — _list each; diff vs source: …_
+- [ ] **Icons** — exact source SVGs or asset files (paths, viewBoxes, sizes), not approximations — _list each icon; diff vs source: …_
+
+If a list or diff is missing, the related boards stay `not done`.
 
 ## Layout and stack (evidence per item)
 
@@ -33,12 +44,14 @@ If any item lacks an app shot in the PR, fix the layout, re-compare locally agai
 
 ## Forbidden without an explicit yes
 
+- Implementing from PNGs or screenshots when HTML, scripts, components, or assets are available
+- Skipping or approximating animations, transitions, or icons from the source
 - A permanent ops stub, temporary shell, functional toolbar, or admin table that rearranges regions
 - A new color theme, gradient, radius system, or font stack that diverges from the design
 - A feature change that only adds controls onto a non-design shell when a design file was provided for that surface
 - Treating the design as a feature checklist instead of a layout contract
 - Vanilla JS or standalone HTML as the product UI when a design file was provided
-- Claiming design match without a local board-vs-app compare for that screen in this run
+- Claiming design match without source lists/diffs and a local board-vs-app compare for that screen in this run
 - Design board images, handoff captures, or side-by-side / paired comparison images in the PR
 
 ## Allowed differences
@@ -62,6 +75,13 @@ design fidelity: pixel
 | --- | --- | --- | --- | --- |
 | 1 | … | … | verified / not done | … |
 
+### Source verification
+
+- Structure ported: … (diff vs source: …)
+- CSS / tokens: … (diff vs source: …)
+- Animations / transitions: … (diff vs source: …)
+- Icons: … (diff vs source: …)
+
 ### Implemented screens
 
 One app screenshot per `verified` row. No design boards. No side-by-side or paired images.
@@ -80,6 +100,8 @@ One-line caption: what this shows and what to check.
 
 - Regions: (name) — app shot above
 - Typography: (name) — app shot above
+- Motion: (name) — listed above
+- Icons: (name) — listed above
 - …
 ```
 

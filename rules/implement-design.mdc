@@ -1,0 +1,12 @@
+---
+description: Port Claude Design exports from source HTML, CSS, scripts, and assets — never from screenshots alone.
+alwaysApply: true
+---
+
+# Design exports
+
+When implementing a Claude Design export (`.dc.html`, handoff zip, boards, HTML, scripts, components, assets):
+
+1. Port from the **source** — structure, CSS values, tokens, every animation and transition, exact icons.
+2. Screenshots and PNGs are for **checking** the result only. Never eyeball-match from them.
+3. Follow the `implement-design` skill and its checklist (source, motion, and icons each need a listed verification).

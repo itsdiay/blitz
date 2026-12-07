@@ -3,6 +3,7 @@
 | Rule | Applies |
 | --- | --- |
 | `principles` | every turn. Fix the cause, not the symptom. |
+| `implement-design` | every turn. Port Claude Design exports from source; screenshots only check. Follow the `implement-design` skill. |
 | `code-organization` | `**/*.ts`, `**/*.tsx`. Where code belongs. |
 | `documentation` | `**/*.ts`, `**/*.tsx`, `**/*.md`. Comments and READMEs. |
 | `domain-errors` | `**/*.ts`, `**/*.tsx`. Custom errors extend DomainError. |
