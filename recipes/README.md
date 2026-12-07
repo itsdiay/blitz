@@ -20,4 +20,4 @@ When someone asks to "set up" Slack↔Linear, a design handoff, a relay Worker, 
 | Recipe | Flow |
 | --- | --- |
 | [`grok-linear-slack-agent`](grok-linear-slack-agent/RECIPE.md) | Slack ↔ Grok ↔ Linear: agent Slack app, Cloudflare relay Workers, ticket-from-Slack, Linear pipeline routines, locks, PR review, Slack thread updates |
-| [`grok-claude-design-handoff`](grok-claude-design-handoff/RECIPE.md) | Claude Design → Google Drive handoff ledger → Grok `implement-design`: Drive folders, Claude plugin, agent skill/rule so coding agents pick up updates |
+| [`grok-claude-design-handoff`](grok-claude-design-handoff/RECIPE.md) | Claude Design → Google Drive handoff ledger → Grok `implement-design`: Drive folders, Claude plugin, read-only GitHub clone for triage, agent skill/rule so coding agents pick up updates |
