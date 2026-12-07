@@ -25,7 +25,7 @@ Prerequisites, the Infisical/env pattern (secret **names** only), commands, port
 
 Feature maps are not rules. They live at `.cursor/skills/feature-map/references/features/`.
 Data maps are not rules. They live at `.cursor/skills/data-map/references/domains/`.
-State maps are not rules. They live in one file at `.cursor/skills/state-map/references/states.md`.
+State maps are not rules. They live at `.cursor/skills/state-map/references/states/` (an index plus one file per scope).
 
 ## Optional: `skills-index.mdc`
 

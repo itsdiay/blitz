@@ -24,7 +24,7 @@ There was no create/update PR skill in this plugin before; this is that skill. T
    - **Needs a map update** (adds, changes, or drops a table, column, FK, or JSON meaning). Run `/data-map <scope>` in this same PR against the **target app repo**. Scope is the domain, table, or path. Do not run a full sweep unless the change is cross-cutting. Do not write a map into this plugin. Under `## Database changes`, include `data-map: updated <domain(s)>`.
    - **Does not.** Index-only, comment-only SQL, ledger-table only, or a migration that does not change meaning. Do not touch the map. Still write `## Database changes` with the migration facts a reviewer needs, and omit any `data-map:` line.
    Write `## Database changes` with the migration filename (when a migration is in the diff), tables added/changed/dropped when any exist, the `data-map: updated` line when the map changed, and any diagram lines that changed. Omit bullets that would only say "none". PRs that do not touch schema or migrations get no such section.
-4. **State-map decision.** If this PR changes the living state map (`states.md`, or the path that repo already uses), include `## State map`: one or two sentences, plus a markdown link to that file on the PR branch. The workflow that updates the file is `/state-map`. When this PR fixes a confirmed bug from that map, the test plan names the regression test. If the map was not changed, omit the section. Do not write a map into this plugin.
+4. **State-map decision.** If this PR changes the living state map (`.cursor/skills/state-map/references/states/`, or the path that repo already uses), include `## State map`: one or two sentences, plus a markdown link to every changed file on the PR branch (the index and each scope file). The workflow that updates the files is `/state-map`. When this PR fixes a confirmed bug from that map, the test plan names the regression test. If the map was not changed, omit the section. Do not write a map into this plugin.
 5. **Visual evidence.** If the change is user-visible, start the target app from `.cursor/rules/local-dev.mdc` (path: [repo-rules](../../rules/repo-rules.mdc)). If that rule is missing, follow `/setup-local-dev` first. Capture PNGs of the new or changed feature. For a web app / local build, include the **real browser address bar** (`localhost:...` and the current route)—not a cropped viewport. Upload them to the orphan `pr-screenshots` branch ([Inline screenshots](#inline-screenshots)) and embed each shot in `## Evidence` as the `blob/...?raw=true` image plus a short fallback link line. Caption each shot in one short phrase: what it is of, and what to look out for. Living feature-map screenshots stay committed with the map; they are not this step. If there is no UI to show, omit `## Evidence` entirely. When `/visual-qa` fixed a layout shift, `## Evidence` also lists what changed and why (one line per fix) and links a before video and an after video in that same folder. Responsive fixes are `/shot` stills, before and after. Interaction lag stays in `## Before vs After` from `/web-perf-investigate`.
 6. **Open or update.**
    - Cloud agent: `ManagePullRequest` (`create_pr` / `update_pr`) with `branch_name` and `base_branch`. Do not use `gh pr create` there.
@@ -56,8 +56,9 @@ One or two sentences on what was added, removed, or changed.
 # Omit any bullet that would only say "none". Omit the data-map line when the map was not updated.
 
 ## State map
-One or two sentences on which machines changed.
-- [path/to/states.md](https://github.com/<owner>/<repo>/blob/<branch>/path/to/states.md)
+One or two sentences on which scopes changed.
+- [states/README.md](https://github.com/<owner>/<repo>/blob/<branch>/.cursor/skills/state-map/references/states/README.md)
+- [states/orders.md](https://github.com/<owner>/<repo>/blob/<branch>/.cursor/skills/state-map/references/states/orders.md)
 # Omit when the state map was not changed.
 
 ## Evidence

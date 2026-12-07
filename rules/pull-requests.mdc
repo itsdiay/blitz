@@ -47,7 +47,7 @@ Sections that may appear when relevant (examples, not a required checklist):
 - `## Test plan` — concrete verification steps or a checklist, only when there is something to verify beyond the summary
 - `## Feature map` — only when this PR changes feature-map skill files (see §8)
 - `## Database changes` — only when the diff touches schema or migrations (see §8a); include a Migration bullet only when a migration file is in the diff
-- `## State map` — only when this PR changes the state-map file (see §8b)
+- `## State map` — only when this PR changes state-map files (see §8b)
 - `## Evidence` / screenshots — only when there are user-visible shots on `pr-screenshots` (see §9)
 - `## Design fidelity` — only when UI screens were implemented or matched to a design (see `implement-design`)
 - `## Before vs After` — only when `/web-perf-investigate` ran for this PR
@@ -133,9 +133,9 @@ The CI job that reads `github.event.pull_request.body` may re-run on `edited` wh
 
 ## 8b) State map
 
-When this PR changes the app's living state map, keep `.cursor/skills/state-map/references/states.md` current (or the path that repo already uses). Run `/state-map <scope>` for the machines the change touches. Do not write a State Map of this plugin.
+When this PR changes the app's living state map, keep `.cursor/skills/state-map/references/states/` current (or the path that repo already uses): the index plus the scope files the change touches. Run `/state-map <scope>` for those machines. Do not write a State Map of this plugin.
 
-**Only when this PR changes that file**, include a `## State map` section: one or two sentences on which machines changed, plus a markdown link to the file on the PR branch. When the PR fixes a confirmed bug from the map, the test plan names the regression test. If the state map was not changed, omit the section entirely.
+**Only when this PR changes those files**, include a `## State map` section: one or two sentences on which scopes changed, plus a markdown link to every changed file on the PR branch. When the PR fixes a confirmed bug from the map, the test plan names the regression test. If the state map was not changed, omit the section entirely.
 
 The workflow is the `pull-request` skill.
 
