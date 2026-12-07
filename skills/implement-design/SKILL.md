@@ -16,6 +16,8 @@ A design handoff is a visual spec. Port it into the existing React app. Do not s
 
 **Authority:** the shared handoff folder's top-level `README.md` is the working contract. Read it first. When that README and this skill disagree, follow the README.
 
+**Handoff not set up yet?** Drive folders, the Claude design-sync plugin, connectors, and this agent-side skill/rule are one recipe: [recipes/grok-claude-design-handoff/RECIPE.md](../../recipes/grok-claude-design-handoff/RECIPE.md). This skill is the developer-side consumer of that flow.
+
 ## Two phases
 
 1. **Build from source.** Read the update's `boards/` export — `.dc.html` boards, every dc-imported component, `support.js`, CSS/tokens, and `_blob/<id>` assets. Port the real structure, CSS values and tokens, every animation and transition, and the exact icons from those files. Never invent layout, motion, or icons by eyeballing a bitmap. `previews/` PNGs are for checking only.

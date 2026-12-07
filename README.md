@@ -10,10 +10,11 @@ blitz/
 ├── rules/*.mdc                       # principles every turn; other rules by glob or description
 ├── rules/technologies/**/*.mdc       # technology rules, by glob or description
 ├── skills/<skill-name>/SKILL.md
-└── skills/<skill-name>/references/   # long notes the skill points at
+├── skills/<skill-name>/references/   # long notes the skill points at
+└── recipes/<name>/RECIPE.md          # one-time setup runbooks + templates/
 ```
 
-Cursor discovers those folders on its own. A rule applies on its own. A skill is a workflow the agent follows. The skill name is the slash name. Long reference notes sit next to the skill that uses them, one level deep. Commands are not shipped yet.
+Cursor discovers rules and skills on its own. A rule applies on its own. A skill is a workflow the agent follows. The skill name is the slash name. Long reference notes sit next to the skill that uses them, one level deep. **Recipes** are one-time setup runbooks (not loaded every turn); see [recipes/README.md](recipes/README.md). Commands are not shipped yet.
 
 The rules live in [rules/README.md](rules/README.md).
 
@@ -21,6 +22,7 @@ The rules live in [rules/README.md](rules/README.md).
 
 | Skill | Use it when |
 | --- | --- |
+| `recipes` | setting something up once (Grok Linear↔Slack, Grok↔Claude design handoff, …); opens the recipes index |
 | `agent-efficiency` | installing cloud-agent bootstrap, `verify`, seed/login, `shot`, DB guards, and a secrets wrapper into an app repo |
 | `cloud-agent-env` | wiring `.cursor/environment.json` plus install/start scripts and snapshot notes |
 | `verify` | installing a local typecheck/lint/test/build + PR-body gate so agents do not poll GitHub Actions |
@@ -40,7 +42,7 @@ The rules live in [rules/README.md](rules/README.md).
 | `product-events` | structured logging and Slack notifications for a business/product event |
 | `web-perf-investigate` | investigating UI click/interaction lag with a DEV-only INP/LoAF stack and a before/after `perf:trace` harness |
 | `visual-qa` | layout shift (slow network, cache off, mobile and desktop, including after clicks) and responsive breakage; evidence via `shot` / `pr-screenshots` |
-| `implement-design` | a shared handoff folder update (`README.md` ledger, `prompt.md`, `boards/`, `shots.json`, `previews/`) into the existing React app (build from `boards/`; side-by-side vs `previews/`; pixel fidelity by default) |
+| `implement-design` | a shared handoff folder update (`README.md` ledger, `prompt.md`, `boards/`, `shots.json`, `previews/`) into the existing React app (build from `boards/`; side-by-side vs `previews/`; pixel fidelity by default). Full designer↔Drive↔agent setup: [recipes/grok-claude-design-handoff](recipes/grok-claude-design-handoff/RECIPE.md) |
 | `design-prompt` | interactive walkthrough to design or rewrite an AI job prompt with the owner |
 | `llm-inference-testing` | two-layer testing for AI jobs (mocked CI unit tests + live eval harness) |
 | `setup-infra` | provisioning Cloud SQL, Memorystore, or GKE |
@@ -50,7 +52,11 @@ The rules live in [rules/README.md](rules/README.md).
 
 ## Skills index in app repos
 
-Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `implement-design` — handoff ledger `README.md`, update folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; side-by-side vs `previews/`); `shot` — PR screenshots with real address bar; `design-prompt` / `llm-inference-testing` — AI job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `bro` — a bottom-up explanation; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
+Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff); `implement-design` — handoff ledger `README.md`, update folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; side-by-side vs `previews/`); `shot` — PR screenshots with real address bar; `design-prompt` / `llm-inference-testing` — AI job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `bro` — a bottom-up explanation; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
+
+## Recipes
+
+One-time setup runbooks live under [recipes/](recipes/README.md). Unlike skills, you follow a recipe to stand a system up, then stop. The `recipes` skill only points agents at that index.
 
 ## Add a skill
 

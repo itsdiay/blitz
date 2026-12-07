@@ -2,12 +2,12 @@
   "name": "blitz",
   "displayName": "blitz",
   "version": "0.4.0",
-  "description": "Personal Cursor plugin. Shared engineering conventions live in skills/.",
+  "description": "Personal Cursor plugin. Shared engineering conventions live in skills/; one-time setup runbooks live in recipes/.",
   "author": {
     "name": "diay"
   },
   "homepage": "https://github.com/itsdiay/blitz",
   "repository": "https://github.com/itsdiay/blitz",
-  "keywords": ["blitz", "skills", "commands"],
+  "keywords": ["blitz", "skills", "recipes", "commands"],
   "category": "developer-tools"
 }
