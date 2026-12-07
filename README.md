@@ -40,7 +40,7 @@ The rules live in [rules/README.md](rules/README.md).
 | `product-events` | structured logging and Slack notifications for a business/product event |
 | `web-perf-investigate` | investigating UI click/interaction lag with a DEV-only INP/LoAF stack and a before/after `perf:trace` harness |
 | `visual-qa` | layout shift (slow network, cache off, mobile and desktop, including after clicks) and responsive breakage; evidence via `shot` / `pr-screenshots` |
-| `implement-design` | any design handoff, board, zip, or `.dc.html` into the existing React app (source-first port; pixel fidelity by default) |
+| `implement-design` | any design handoff, board, zip, or `.dc.html` into the existing React app (source-first build; required side-by-side evaluate; pixel fidelity by default) |
 | `design-prompt` | interactive walkthrough to design or rewrite an AI job prompt with the owner |
 | `llm-inference-testing` | two-layer testing for AI jobs (mocked CI unit tests + live eval harness) |
 | `setup-infra` | provisioning Cloud SQL, Memorystore, or GKE |
@@ -50,7 +50,7 @@ The rules live in [rules/README.md](rules/README.md).
 
 ## Skills index in app repos
 
-Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `implement-design` — design zip, handoff folder, `.dc.html`, boards, or UI that must match a spec (port from source; screenshots only to check); `shot` — PR screenshots with real address bar; `design-prompt` / `llm-inference-testing` — AI job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `bro` — a bottom-up explanation; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
+Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `implement-design` — design zip, handoff folder, `.dc.html`, boards, or UI that must match a spec (build from source; side-by-side screenshots to evaluate); `shot` — PR screenshots with real address bar; `design-prompt` / `llm-inference-testing` — AI job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `bro` — a bottom-up explanation; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
 
 ## Add a skill
 
