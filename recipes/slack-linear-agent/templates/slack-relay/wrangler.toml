@@ -1,0 +1,8 @@
+name = "<agent>-slack-relay"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+AGENT_WEBHOOK_URL = "<agent webhook URL>"
+# Secrets (wrangler secret put): AGENT_WEBHOOK_SECRET, SLACK_SIGNING_SECRET, SLACK_BOT_TOKEN
