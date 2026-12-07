@@ -3,7 +3,7 @@
 | Rule | Applies |
 | --- | --- |
 | `principles` | every turn. Fix the cause, not the symptom. |
-| `implement-design` | every turn. Build design exports from source; evaluate with required side-by-side screenshots (not in the PR). Follow the `implement-design` skill. |
+| `implement-design` | every turn. Build handoff updates from `boards/` source; evaluate with required side-by-side screenshots vs `previews/` (not in the PR). Follow the `implement-design` skill. |
 | `code-organization` | `**/*.ts`, `**/*.tsx`. Where code belongs. |
 | `documentation` | `**/*.ts`, `**/*.tsx`, `**/*.md`. Comments and READMEs. |
 | `domain-errors` | `**/*.ts`, `**/*.tsx`. Custom errors extend DomainError. |
