@@ -22,7 +22,7 @@ The rules live in [rules/README.md](rules/README.md).
 
 | Skill | Use it when |
 | --- | --- |
-| `recipes` | setting something up once (Grok Linear↔Slack, Grok↔Claude design handoff, …); opens the recipes index |
+| `recipes` | setting something up once (Grok Linear↔Slack, Grok↔Claude design handoff, Grok GitHub read token, …); opens the recipes index |
 | `agent-efficiency` | installing cloud-agent bootstrap, `verify`, seed/login, `shot`, DB guards, and a secrets wrapper into an app repo |
 | `cloud-agent-env` | wiring `.cursor/environment.json` plus install/start scripts and snapshot notes |
 | `verify` | installing a local typecheck/lint/test/build + PR-body gate so agents do not poll GitHub Actions |
@@ -52,7 +52,7 @@ The rules live in [rules/README.md](rules/README.md).
 
 ## Skills index in app repos
 
-Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff); `implement-design` — handoff ledger `README.md`, update folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; side-by-side vs `previews/`); `shot` — PR screenshots with real address bar; `design-prompt` / `llm-inference-testing` — AI job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `bro` — a bottom-up explanation; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
+Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff, Grok GitHub read token); `implement-design` — handoff ledger `README.md`, update folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; side-by-side vs `previews/`); `shot` — PR screenshots with real address bar; `design-prompt` / `llm-inference-testing` — AI job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `bro` — a bottom-up explanation; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
 
 ## Recipes
 

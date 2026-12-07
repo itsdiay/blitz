@@ -3,8 +3,9 @@ name: recipes
 description: >-
   Find and follow a one-time setup runbook (recipe) for standing up a
   specific flow. Use when the user asks to set up Grok Linear↔Slack,
-  a Claude↔Drive↔Grok design handoff, a relay Worker, or similar
-  one-shot wiring — not for day-to-day coding workflows.
+  a Claude↔Drive↔Grok design handoff, a Grok GitHub read-only clone
+  token, a relay Worker, or similar one-shot wiring — not for
+  day-to-day coding workflows.
 ---
 
 # Recipes

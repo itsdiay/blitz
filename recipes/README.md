@@ -13,7 +13,7 @@ Recipe names describe the flow (who talks to whom), not a single product. Exampl
 3. Follow the ordered steps end to end (infra, product config, agent host, and the skills/rules the agent needs). Do not skip verify.
 4. Use the undo section if you need to tear it down.
 
-When someone asks to "set up" Slack↔Linear, a design handoff, a relay Worker, or similar one-shot wiring, read [skills/recipes/SKILL.md](../skills/recipes/SKILL.md), then this index, then the matching recipe.
+When someone asks to "set up" Slack↔Linear, a design handoff, a GitHub read-only clone, a relay Worker, or similar one-shot wiring, read [skills/recipes/SKILL.md](../skills/recipes/SKILL.md), then this index, then the matching recipe.
 
 ## Index
 
@@ -21,3 +21,4 @@ When someone asks to "set up" Slack↔Linear, a design handoff, a relay Worker, 
 | --- | --- |
 | [`grok-linear-slack-agent`](grok-linear-slack-agent/RECIPE.md) | Slack ↔ Grok ↔ Linear: agent Slack app, Cloudflare relay Workers, ticket-from-Slack, Linear pipeline routines, locks, PR review, Slack thread updates |
 | [`grok-claude-design-handoff`](grok-claude-design-handoff/RECIPE.md) | Claude Design → Google Drive handoff ledger → Grok `implement-design`: Drive folders, Claude plugin, agent skill/rule so coding agents pick up updates |
+| [`grok-github-read-token`](grok-github-read-token/RECIPE.md) | Grok Bot ↔ GitHub read-only: fine-grained PAT, secrets-manager fetch, per-owner credential helper, persistent local clones for `git`/`rg` triage |
