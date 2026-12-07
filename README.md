@@ -30,7 +30,7 @@ The rules live in [rules/README.md](rules/README.md).
 | `secrets-exec` | one secrets-manager login per session (Infisical machine identity or dotenv) |
 | `feature-map` | building or updating a Feature Map of the app you are working in |
 | `data-map` | building or updating a Data Map of the app you are working in (sibling of the feature map) |
-| `state-map` | one living file of explicit and implicit state machines (states, invariants, transitions) next to the feature map and data map |
+| `state-map` | states, invariants, and transitions next to the feature map and data map: one file per domain or feature area, related machines together, plus an index |
 | `pull-request` | opening or updating a PR (title, plain opening summary, conditional Feature map / Database changes / State map / Evidence, inline screenshots on `pr-screenshots`) |
 | `setup-local-dev` | getting an app repo running locally and writing `.cursor/rules/local-dev.mdc` |
 | `settle-review` | settling a review |
