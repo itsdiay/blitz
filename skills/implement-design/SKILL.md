@@ -16,7 +16,7 @@ A design handoff is a visual spec. Port it into the existing React app. Do not s
 
 **Authority:** the shared handoff folder's top-level `README.md` is the working contract. Read it first. When that README and this skill disagree, follow the README.
 
-**Designer side not set up yet?** The Claude plugin that publishes update folders and the README ledger is a one-time setup: follow [recipes/claude-design-plugin/RECIPE.md](../../recipes/claude-design-plugin/RECIPE.md). This skill is the developer-side consumer of that handoff.
+**Handoff not set up yet?** Drive folders, the Claude design-sync plugin, connectors, and this agent-side skill/rule are one recipe: [recipes/grok-claude-design-handoff/RECIPE.md](../../recipes/grok-claude-design-handoff/RECIPE.md). This skill is the developer-side consumer of that flow.
 
 ## Two phases
 

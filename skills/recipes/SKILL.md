@@ -2,9 +2,9 @@
 name: recipes
 description: >-
   Find and follow a one-time setup runbook (recipe) for standing up a
-  specific system. Use when the user asks to set up Slack, Linear, a
-  design handoff plugin, a relay Worker, or similar one-shot wiring —
-  not for day-to-day coding workflows.
+  specific flow. Use when the user asks to set up Grok Linear↔Slack,
+  a Claude↔Drive↔Grok design handoff, a relay Worker, or similar
+  one-shot wiring — not for day-to-day coding workflows.
 ---
 
 # Recipes
