@@ -1,0 +1,12 @@
+---
+description: Build design exports from source; evaluate with required side-by-side screenshots (never in the PR body).
+alwaysApply: true
+---
+
+# Design exports
+
+When implementing a design-tool export (`.dc.html`, handoff zip, boards, HTML, scripts, components, assets):
+
+1. **Build from source** — markup, CSS/tokens, scripts, and assets. Port real structure, every animation and transition, and exact icons. Never invent those from bitmaps.
+2. **Evaluate with screenshots** — for every changed screen/state, capture the running app and compare it side by side to the matching design render. Fix gaps and repeat until they match. Comparison pairs are a working tool; do not put them in the PR body.
+3. Follow the `implement-design` skill and its checklist (source port, motion, icons, and side-by-side compare each need verification).
