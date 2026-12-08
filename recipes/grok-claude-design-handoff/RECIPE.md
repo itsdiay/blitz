@@ -1,16 +1,17 @@
 # Recipe: Grok ↔ Claude design handoff
 
-End-to-end flow: **Claude Design** publishes visual updates into a **Google Drive** handoff folder (README ledger + dated update folders); a **Grok** coding agent (or other Cursor agent with Blitz) watches that ledger and implements each update with `implement-design`. The agent keeps a **local read-only clone** of the app repo so ledger triage uses `git` / `rg` instead of slow, truncated GitHub connector reads.
+End-to-end flow: **Claude Design** edits and publishes canvases; it hands work off to a **Google Drive** handoff folder only when the user says a feature is ready (one numbered sync, one dated folder per app section, README ledger). A **Grok** coding agent (or other Cursor agent with Blitz) watches that ledger and implements each folder with `implement-design`. The agent keeps a **local read-only clone** of the app repo so ledger triage uses `git` / `rg` instead of slow, truncated GitHub connector reads.
 
 This is not “install a Claude plugin” alone. The plugin is one piece. The recipe covers Drive layout, the designer plugin, connectors, read-only GitHub access for the agent host, and the agent-side skill/rule so coding agents actually pick up work.
 
 ```text
 Claude Design canvas
-        │ publish + export
+        │ every message: pull → edit → check → publish
+        │ handoff only when user says ready (Sync <D Mon> #<n>)
         ▼
 Google Drive handoff/
   README.md  (ledger)
-  YYYY-MM-DD-NN-<slug>/  (prompt, boards/, shots.json, previews/)
+  YYYY-MM-DD-NN-<section-slug>/  (prompt, changes.md, optional backend.md, boards/, shots.json, previews/)
         │
         ▼
 Grok / Cursor agent
@@ -23,9 +24,9 @@ Grok / Cursor agent
 
 1. **Read-only GitHub access** on the agent box: fine-grained PAT, secrets-manager fetch, per-owner credential helper, persistent local clone for triage against the app code.
 2. **Google Drive** handoff tree: handoff root with ledger `README.md`, per-canvas snapshot folders under project-latest, and a files-to-delete folder (never trash).
-3. **Claude plugin** `design-sync` so the designer’s Claude follows the canvas → publish → update-folder → ledger loop.
+3. **Claude plugin** `design-sync` so the designer’s Claude follows canvas-only turns, then (on request) sync → section folders → ledger.
 4. **Connectors** so Claude can read/write Drive (and the coding agent can too, or receive a handed-over folder).
-5. **Agent side:** Blitz `implement-design` skill, the always-on `implement-design` rule, and a skills-index line so Grok loads the workflow when a handoff update appears.
+5. **Agent side:** Blitz `implement-design` skill, the always-on `implement-design` rule, and a skills-index line so Grok loads the workflow when a handoff folder appears.
 
 Templates:
 
@@ -121,8 +122,8 @@ Create (or reuse) this tree. Record every folder id for the placeholders table i
 
 Rules:
 
-- **Handoff** holds only the ledger `README.md` and dated update subfolders (plus any legacy flat rows you still list in the ledger).
-- **project-latest** holds optional full-canvas snapshot zips when someone asks — never as part of a normal update.
+- **Handoff** holds only the ledger `README.md` and dated section folders (plus any legacy flat or per-feature rows you still list in the ledger). Folder slug = app section only (e.g. `admin-evals`), never a feature or board name.
+- **project-latest** holds optional full-canvas snapshot zips when someone asks — never as part of a normal handoff.
 - **files-to-delete** is the only place replaced files go. Never trash.
 - Share the parent (or each folder) with every designer Claude account and every coding-agent identity that must read or write it.
 
@@ -135,6 +136,7 @@ Write a short project doc (in Drive or the repo) that lists:
 - Each canvas name, slug, and which product area it owns
 - The Drive folder ids from step B
 - Brand / sample-data rules (synthetic data only; no personal or health data)
+- A **"Waiting for handoff"** list (grouped by app section) that design keeps current between syncs
 
 Point the design-sync skill at that doc as `<project canvas map doc>`.
 
@@ -186,16 +188,16 @@ The coding agent does **not** use the Claude plugin. It consumes the Drive hando
 2. **App repo skills index** (recommended): add an always-on `.cursor/rules/skills-index.mdc` line:
 
    ```markdown
-   - `implement-design` — handoff ledger `README.md`, update folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; side-by-side vs `previews/`)
+   - `implement-design` — handoff ledger `README.md`, section folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; side-by-side vs `previews/`)
    ```
 
 3. **Drive access for the agent:** connect Google Drive (or equivalent) on the agent host so it can read the handoff folder and update the ledger, **or** have an orchestrating agent download one update folder and pass it to a coding agent that has no Drive. The skill allows both; ledger Status / Done / Commit / PR / Dev notes must stay accurate either way.
 4. **How the agent “listens”:** there is no webhook. On a design-implement request (or a routine that polls the ledger), the agent:
    - Opens handoff `README.md` first
    - Triages ❔ rows if needed — against the local clone with `git pull` then `rg` / file reads (not the GitHub connector)
-   - Takes the oldest ⬜ with Depends-on satisfied
-   - Sets 🟡, builds from `boards/`, compares to `previews/`, marks ✅ / ◐
-5. Tell the owner (and designers) the handoff folder URL and that coding work starts from ledger rows, not from chat screenshots alone.
+   - Takes ⬜ rows whose Depends-on are satisfied (same-sync section folders never share pages, so they may run in parallel)
+   - Re-downloads the folder right before starting, sets 🟡, builds from `boards/` (and linked `backend.md` once), re-reads `changes.md` if a newer sync tag appeared, compares to `previews/`, marks ✅ / ◐
+5. Tell the owner (and designers) the handoff folder URL and that coding work starts from ledger rows after an explicit handoff, not from every canvas message or chat screenshots alone.
 
 ### G. Safety rules (keep as-is)
 
@@ -212,9 +214,10 @@ The coding agent does **not** use the Claude plugin. It consumes the Drive hando
 - [ ] Drive tree exists; handoff `README.md` ledger is readable by designer and agent identities.
 - [ ] Claude plugin appears under Customize → Plugins; `/` shows `design-sync`.
 - [ ] Drive connector shows Connected for the designer Claude account.
-- [ ] A small canvas edit → publish → new update folder + ledger ⬜ row appears in Drive.
+- [ ] A canvas edit → publish updates the canvas and the Waiting-for-handoff list only (no Drive folder yet).
+- [ ] An explicit handoff creates a numbered sync, one section folder (with `prompt.md` + `changes.md`), and a ledger ⬜ row whose Design notes start with the sync tag.
 - [ ] Grok/Cursor with Blitz loads `implement-design` (rule or skills-index) when pointed at the handoff.
-- [ ] Agent triages ledger rows against the local clone, then can mark 🟡 → build from `boards/` → ✅ with a Commit / PR note (or ◐ with a Dev note).
+- [ ] Agent triages ledger rows against the local clone, re-downloads the folder, then can mark 🟡 → build from `boards/` → ✅ with a Commit / PR note (or ◐ with a Dev note).
 - [ ] Replacing a file moves the old copy to files-to-delete; exactly one handoff `README.md` remains.
 
 ## How to undo it
