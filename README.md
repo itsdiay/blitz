@@ -42,7 +42,7 @@ The rules live in [rules/README.md](rules/README.md).
 | `product-events` | structured logging and Slack notifications for a business/product event |
 | `web-perf-investigate` | investigating UI click/interaction lag with a DEV-only INP/LoAF stack and a before/after `perf:trace` harness |
 | `visual-qa` | layout shift (slow network, cache off, mobile and desktop, including after clicks) and responsive breakage; evidence via `shot` / `pr-screenshots` |
-| `implement-design` | a shared handoff folder update (`README.md` ledger, `prompt.md`, `boards/`, `shots.json`, `previews/`) into the existing React app (build from `boards/`; side-by-side vs `previews/`; pixel fidelity by default). Full designer↔Drive↔agent setup: [recipes/grok-claude-design-handoff](recipes/grok-claude-design-handoff/RECIPE.md) |
+| `implement-design` | a shared handoff section folder (`README.md` ledger, `prompt.md`, `changes.md`, `boards/`, `shots.json`, `previews/`) into the existing React app (build from `boards/`; side-by-side vs `previews/`; pixel fidelity by default). Full designer↔Drive↔agent setup: [recipes/grok-claude-design-handoff](recipes/grok-claude-design-handoff/RECIPE.md) |
 | `design-prompt` | interactive walkthrough to design or rewrite an AI job prompt with the owner |
 | `llm-inference-testing` | two-layer testing for AI jobs (mocked CI unit tests + live eval harness) |
 | `setup-infra` | provisioning Cloud SQL, Memorystore, or GKE |
@@ -52,7 +52,7 @@ The rules live in [rules/README.md](rules/README.md).
 
 ## Skills index in app repos
 
-Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff); `implement-design` — handoff ledger `README.md`, update folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; side-by-side vs `previews/`); `shot` — PR screenshots with real address bar; `design-prompt` / `llm-inference-testing` — AI job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `bro` — a bottom-up explanation; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
+Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff); `implement-design` — handoff ledger `README.md`, section folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; side-by-side vs `previews/`); `shot` — PR screenshots with real address bar; `design-prompt` / `llm-inference-testing` — AI job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `bro` — a bottom-up explanation; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
 
 ## Recipes
 

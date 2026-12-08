@@ -1,4 +1,4 @@
 {
   "name": "design-sync",
-  "description": "Use when changing a product Claude Design canvas and handing the result off to developers as an update folder in shared storage (for example Google Drive)."
+  "description": "Use when changing a product Claude Design canvas; hand the work off to developers as an update folder in shared storage (for example Google Drive) only when the user says a feature is ready."
 }

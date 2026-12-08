@@ -1,11 +1,11 @@
 ---
 name: implement-design
 description: >-
-  Implement a design handoff update into the existing React app with pixel
-  fidelity. Use when the user points at a shared handoff folder, a ledger
-  README, an update subfolder (prompt.md, boards/, shots.json), a .dc.html
-  board, or asks to build or match a designed screen — not only when they say
-  pixel, to the tee, or match design.
+  Implement a design handoff section folder into the existing React app with
+  pixel fidelity. Use when the user points at a shared handoff folder, a ledger
+  README, a section subfolder (prompt.md, changes.md, boards/, shots.json), a
+  .dc.html board, or asks to build or match a designed screen — not only when
+  they say pixel, to the tee, or match design.
 ---
 
 # Implement a design
@@ -32,8 +32,10 @@ A shared handoff folder (for example in Google Drive) holds:
 ```text
 handoff/
 ├── README.md                          # instructions + ledger (read first)
-└── YYYY-MM-DD-NN-<slug>/              # one folder per design update
+└── YYYY-MM-DD-NN-<section-slug>/      # one folder per app section in a sync
     ├── prompt.md
+    ├── changes.md                     # Id | Sync | Change | Pages | Boards | …
+    ├── backend.md                     # optional; only in the sync's first folder
     ├── shots.json
     ├── fixtures.json                  # synthetic sample data only
     ├── previews/<Board>.png
@@ -44,11 +46,13 @@ handoff/
         └── _blob/<id>/                # assets
 ```
 
-Older projects may still list **legacy** flat files as ledger rows. Treat those rows like any other update: follow the README ledger, then use whatever files that row points at. Prefer the dated subfolder layout above for new work.
+Each handoff is a numbered **sync** (`Sync <D Mon> #<n>`). Design batches feedback into one sync and creates **one folder per app section** (slug = section only, e.g. `admin-evals`), never per feature, message, or board. Folders from the same sync never cover the same pages, so they can be built in parallel. Design may revise a folder in place while Status is still ⬜ To do (and adds a new sync tag to Design notes); it never revises once Status is 🟡, ◐, or ✅.
+
+Older projects may still list **legacy** flat or per-feature files as ledger rows. Treat those rows like any other update: follow the README ledger, then use whatever files that row points at. Prefer the dated section-folder layout above for new work.
 
 ### Ledger (`README.md`)
 
-The top of `README.md` holds working instructions. Below that, a ledger of every design update:
+The top of `README.md` holds working instructions. Below that, a ledger of every design section folder:
 
 | Update | What | Canvas | Status | Done | Commit / PR | Design notes | Dev notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -64,13 +68,19 @@ The top of `README.md` holds working instructions. Below that, a ledger of every
 | ✅ | Done |
 | ⏭ | Superseded |
 
-**Design notes** hold a short summary plus dependency lines: `Depends on`, and `Replaces` / `Changed by <id>` when an update supersedes another.
+**Design notes** start with the sync tag and change ids (C1…), then dependency lines: `Depends on`, and `Replaces` / `Changed by <id>` when a folder supersedes another. A revise-in-place adds a new sync tag (and new change ids) to the same row.
 
-An orchestrating agent with storage access may own ledger edits while a coding agent without access builds one handed-over update folder. Coordinate so Status / Done / Commit / PR / Dev notes stay accurate.
+Neither side rewrites the instructions above the ledger on its own. If the folder layout changes, design gives the user text for the developer side to paste. When replacing `README.md`, keep the other side's formatting; if a stray duplicate can't be moved, merge its rows and ask the user to move it.
+
+An orchestrating agent with storage access may own ledger edits while a coding agent without access builds one handed-over section folder. Coordinate so Status / Done / Commit / PR / Dev notes stay accurate.
 
 ### Update folder files
 
-**`prompt.md`** — header fields: Title, Update, Canvas, Depends on, Replaces. Body sections: What changed, Spec, Do checklist, Removed screens, Screens table, Test IDs, Not decided yet.
+**`prompt.md`** — header fields: Update, Sync, Section, Canvas, Changes, Backend, Depends on, Replaces. Body: What changed (by change id), Spec **by page/tab** with change tags, Do checklist, Removed screens, Screens table, Test IDs, Not decided yet.
+
+**`changes.md`** — table of changes in the folder: Id | Sync | Change | Pages | Boards | Depends on / Replaces. Ids run C1, C2…; revise-in-place continues numbering.
+
+**`backend.md`** — shared backend/data work for the sync, written once in the sync's first folder (alphabetical by slug). Other folders link to it from the prompt header. Build that work once; do not re-implement it per folder.
 
 **`shots.json`** — array of shot specs. Each entry may include: `board`, `preview`, `route`, `role`, `theme`, `viewport`, `flags`, `fixture`, `steps` (click / fill / waitfor by `data-testid`), `capture` (`page` | `modal` | `element:<testid>`), and optional `forcedBy` fixture. Implement and screenshot **only** the screens this file lists. Reuse the boards' `data-testid` values.
 
@@ -86,28 +96,30 @@ An orchestrating agent with storage access may own ledger edits while a coding a
 
 For every ledger row still marked ❔ Not checked:
 
-1. Read that row's **Design notes** first (summary, Depends on, Replaces / Changed by).
+1. Read that row's **Design notes** first (sync tag, change ids, Depends on, Replaces / Changed by).
 2. Check the code against those notes.
 3. Set Status to ✅ Done, ◐ Partly done, ⬜ To do, or ⏭ Superseded, with a short **Dev note**.
 4. Report a triage summary before building anything.
 
 Save `README.md` as soon as each status changes (see [Ledger edits](#ledger-edits)).
 
-### 2. Build the next ⬜ update
+### 2. Build the next ⬜ folder
 
-1. Take the **oldest** ⬜ To do whose `Depends on` updates are done.
-2. Set Status to 🟡 In progress; save the ledger.
-3. Build from that update's `prompt.md` and `boards/` source (structure, CSS, tokens, animations/transitions, exact icons). Follow [Order](#order).
-4. Capture in-app screenshots driven by `shots.json`; compare each against `previews/`; fix until they match.
-5. Set ✅ Done or ◐ Partly done with the date, Commit / PR link, and Dev notes; save the ledger.
+1. Take a ⬜ To do whose `Depends on` folders are done. Prefer oldest first. Same-sync section folders never share pages, so they may run in parallel when Depends on allows it.
+2. **Re-download** that folder (and any linked `backend.md`) right before starting — design may have revised it in place while it was still ⬜.
+3. Set Status to 🟡 In progress; save the ledger. Do this before building so design will not revise the folder under you.
+4. Read `prompt.md`, `changes.md`, and `boards/`. If Design notes or `changes.md` show a newer sync tag than you expected, re-read `changes.md` and `prompt.md` for the added rows, then continue.
+5. Build from `boards/` (structure, CSS, tokens, animations/transitions, exact icons). If the prompt links a `backend.md`, do that shared work **once** for the sync. Follow [Order](#order).
+6. Capture in-app screenshots driven by `shots.json`; compare each against `previews/`; fix until they match.
+7. Set ✅ Done or ◐ Partly done with the date, Commit / PR link, and Dev notes; save the ledger.
 
 ### 3. Ledger edits
 
-In `README.md`, edit **only** Status, Done, Commit / PR, and Dev notes. Never edit update folders. Never reorder or delete ledger rows. Save `README.md` as soon as a status changes.
+In `README.md`, edit **only** Status, Done, Commit / PR, and Dev notes. Never edit section folders. Never reorder or delete ledger rows. Never rewrite the instructions above the ledger unless the user pastes updated text from design. Save `README.md` as soon as a status changes. Keep the other side's formatting when you replace the file.
 
 ### 4. Storage connectors that cannot overwrite
 
-If the storage connector cannot overwrite files: upload a new `README.md`, move the old one into a `files to delete` folder (do not trash it), then confirm exactly one `README.md` remains at the handoff root.
+If the storage connector cannot overwrite files: upload a new `README.md`, move the old one into a `files to delete` folder (do not trash it), then confirm exactly one `README.md` remains at the handoff root. If another copy exists that you cannot move, merge its rows first, then ask the user to move the stray file.
 
 ### 5. Sample data
 
@@ -138,7 +150,7 @@ Every `shots.json` entry is either **verified** or **not done** with a reason. N
 
 ## Order
 
-1. **Read the ledger and the update.** Open the handoff `README.md`, then this update's `prompt.md`, `shots.json`, `fixtures.json`, and everything under `boards/`. Do not stop after the first 100 lines. Note fonts, palette hex values, layout regions, motion (keyframes, transitions, durations, easing), interactive states, test ids, and icon files.
+1. **Read the ledger and the folder.** Open the handoff `README.md`, then this folder's `prompt.md`, `changes.md`, any linked `backend.md`, `shots.json`, `fixtures.json`, and everything under `boards/`. Do not stop after the first 100 lines. Note sync/change ids, fonts, palette hex values, layout regions, motion (keyframes, transitions, durations, easing), interactive states, test ids, and icon files.
 2. **Tokens.** Put the design colors, fonts, radii, and gaps into the app token file (`globals.css` or the equivalent). Match the design hex values. Map the design body font to body text and the display font to headings only when the boards do that.
 3. **Shell.** Build the React layout from the `boards/` structure before live data: chrome, columns, cards, lists, drawers, and modals, with placeholder copy from the design. Keep region geometry, hairline borders, type scale, and control chrome. Port every animation and transition from the source. Use the exact icons from board assets (SVG paths or `_blob` files), not near-lookalikes. Reuse the boards' `data-testid` values. Do not add pills if the design has none.
 4. **Data.** Bind API fields into the designed slots. For local shots, load synthetic sample data from `fixtures.json` only. If the API cannot feed a panel yet, keep that panel in a designed empty or disabled state. Do not delete the panel or move it into a catch-all sidebar.
@@ -157,4 +169,4 @@ When opening or updating a PR that changed UI screens against a design update, a
 - First change: tokens and the layout shell with mocks from `fixtures.json`. It may sit behind auth or a feature gate. Still run coverage for in-scope shots and verify locally what exists.
 - Later changes: bind data into that shell; re-shoot and re-compare side by side locally.
 - Do not merge a divergent stub as the final UI and promise to match the design later, unless the user accepted a scheduled layout change.
-- Prefer one ledger update (one dated folder) per PR when Depends on allows it.
+- Prefer one ledger folder (one dated section folder) per PR when Depends on allows it. Same-sync folders that touch different pages may ship as parallel PRs.

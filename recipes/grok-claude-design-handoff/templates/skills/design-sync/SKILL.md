@@ -1,20 +1,27 @@
 ---
 name: "design-sync"
-description: "Use when changing a product Claude Design canvas and handing the result off to developers as an update folder in shared storage (for example Google Drive)."
+description: "Use when changing a product Claude Design canvas; hand the work off to developers as an update folder in shared storage (for example Google Drive) only when the user says a feature is ready."
 ---
 
 # Design change → canvas → handoff update
 
-The loop for every design change:
+**Every message** that changes a design does steps 1–4 only, and nothing in the handoff storage:
 
 1. Pull the latest canvas.
 2. Edit the boards.
 3. Check them.
-4. Publish.
-5. Build an **update folder** in the handoff storage with the prompt, previews and only the changed screens.
-6. Add a row to the handoff **README ledger**.
+4. Publish to the canvas.
 
-The developer side (a coding agent) works from the README ledger, one update folder at a time, and marks each update done in the ledger. Loose copies of every changed file are **not** synced to a project-latest mirror as part of an update.
+**Handoff** (steps 5–6) happens only when the user says the work is ready, e.g. "hand this off", "sync it", "send it to the coding agent", "ready to go". Each handoff is one numbered **sync** ("Sync 7 Dec #1", "Sync 7 Dec #2"):
+
+5. Build **one folder per app section** the sync touches (e.g. `admin-evals`), never one per feature, per message or per board. Each folder holds the prompt, a list of changes, previews and only the changed screens.
+6. Add one row per section folder to the handoff **README ledger**, tagged with the sync.
+
+Why: one storage update per message made each turn slow and produced many small prompts in one round. Design rounds are batched: several messages of feedback on one feature become **one** update at the end. Never hand off on your own, not even at the end of a long round. If a feature looks finished, say in one line that it is ready to hand off when the user wants.
+
+The developer side (a coding agent) works from the README ledger, one folder at a time, and marks each one done in the ledger. Folders from the same sync never cover the same pages, so it can build them in parallel without two agents editing the same screens. Loose copies of every changed file are **not** synced to a project-latest mirror as part of an update.
+
+Older projects may still have **legacy per-feature folders**. Treat those as section folders for the section they touch. While they are ⬜ To do, a new change for that section may fold them under "Depends on" in a new section folder, or merge them into it (then mark them ⏭ Superseded) when the user asks.
 
 Fill every placeholder in **Fixed references** before first use. See the parent recipe for how.
 
@@ -32,7 +39,7 @@ Add one row per canvas. Use each canvas's live title from `get_artifact` as `art
 
 - **Drive (or equivalent shared storage):**
   - **Handoff folder** (updates): `<handoff folder id>`.
-    - It holds `README.md` (instructions for the developer side, plus the ledger) and one subfolder per update.
+    - It holds `README.md` (instructions for the developer side, plus the ledger) and one subfolder per section folder.
     - Older projects may list legacy flat `.md` / `.shots.json` / `.fixtures.json` files at the handoff top level. They are listed in the ledger as legacy rows.
   - project-latest: `<project-latest folder id>`. Per-canvas snapshots only (`<product>-<canvas>-latest.zip`), rebuilt when the user asks, never as part of an update.
   - Optional asset folders inside project-latest: `<asset folder id>` (for example logos).
@@ -76,6 +83,7 @@ Other sessions and the user edit the canvases too. Work on the canvas that owns 
   - A `style` attribute must be a single binding or plain CSS.
 - Add `data-testid` to everything a user clicks or types into, and use the same names in `shots.json`. Interactive boards put the same testid on the board element, so the board and the app share names.
 - `canvas.json` holds `boards {x,y,w,h,title,page}`, `order`, `notes` and `pages`. Update board titles when content changes.
+- Every board's `boards` entry needs `"is_interactive": true`. Without it the board can't be played (Play) on the canvas.
 - **The canvas holds 512 files at most.** Remove retired boards (via `remove`) before adding many. Put images in assets with `upload_asset`; assets don't count.
 - **Concepts:** remove rejected concepts before handing off. Only chosen designs go into an update.
 - **Brand and product copy:** follow the project doc. Sample data is synthetic only. Never real personal or health data.
@@ -101,27 +109,44 @@ Call `publish_files` with these arguments:
 
 Only send files you changed. On HTTP 409, check the `changed` list. If none of your files are in it, retry with `base_version` = live. Otherwise re-read those files and merge first. After publishing, update the sha cache.
 
-## 5. Build the update folder
+## Between handoffs: keep a pending list
 
-### 5a. New update or revision?
+After each publish, keep the project doc's **"Waiting for handoff"** list current. Group it by **app section** (the folder each change will go to). Under each section, use one line per feature: the feature, its canvas section, the boards that are new or changed, and the decisions made this round. Note any backend work a feature needs, and which other sections it also shows in. Edit the line for that feature rather than adding a new one each message. That list is what the next handoff (in this chat or another) builds from. When a feature is handed off, remove its line.
 
-- **New update** (the normal case): the change gets its own folder.
-- **Revise in place** only when the update's ledger status is still ⬜ To do *and* it was written in this same chat.
-- **Never** change the files of an update whose status is 🟡 In progress, ◐ Partly done or ✅ Done. Write a new update instead. Its prompt starts with "Replaces: <update id> (<which part>)" and describes the change from what was built.
+## 5. Build the sync (only when the user asks to hand off)
+
+### 5a. Sync number, sections, new or revised?
+
+- **Sync tag:** `Sync <D Mon> #<n>`, e.g. "Sync 7 Dec #1". The date is the project's timezone. n counts that day's syncs: read the ledger's Design notes for today's tags and take the next number. Several syncs in one day are normal.
+- **One folder per app section.** A section is one item of the app's nav, with every page, tab, modal and phone layout under it. Examples of section slugs: `admin-evals`, `admin-users`, `app-home`, `create-flow`, `patient-web`. A section is **not** a whole canvas (one canvas may hold many unrelated sections) and **not** a board. If unsure, pick the level a developer would build as one piece of work, usually one nav item.
+- **Group** every change waiting for handoff by the section whose screens show it. Most syncs touch 1 or 2 sections.
+- **A change that shows in more than one section** gets a line in each folder's `changes.md`. Each folder specifies only its own screens.
+- **Backend or data work** (storage, an API, a migration, a job) is written **once**, in `backend.md` in the sync's first folder (alphabetical by slug). Other folders link to it ("Backend: see `<folder>/backend.md`, section <name>"). Never describe the same backend work in two folders.
+- **Revise in place:** if the section already has a folder whose ledger status is still ⬜ To do, add this sync's changes to that folder instead of making a new one:
+  - rewrite `prompt.md` so it describes the section's final state;
+  - append the new changes to `changes.md`, tagged with this sync;
+  - replace previews and boards;
+  - move replaced files to "files to delete";
+  - add the new sync tag to the row's Design notes.
+- **Never** change a folder whose status is 🟡 In progress, ◐ Partly done or ✅ Done. Make a new folder for that section. Its prompt starts with "Replaces: <folder id> (<which part>)" and describes the change from what was built.
+- If more design changes are made after a handoff and the folder is still ⬜ To do, don't touch the handoff storage until the user asks to hand off again.
+- **Legacy per-feature folders:** while they are ⬜ To do, a new change for that section may either be folded into a new section-slug folder that lists them under "Depends on", or, if the user asks, merged into it (then mark them ⏭ Superseded).
 
 ### 5b. Pick the id
 
 The id is `YYYY-MM-DD-NN-<slug>` (date in the project's timezone).
 
 - NN runs per day across all canvases and chats. Right before creating the folder, list the handoff folder (subfolders and legacy files) and the README ledger, and take the next free number for today.
-- The slug is short and lowercase, e.g. `evals-runs-compare`.
+- The slug is the **section only**, short and lowercase: `admin-evals`, `create-flow`, `patient-web`. Never put the list of changes in the name; it goes in `changes.md`.
 
 ### 5c. Assemble it locally
 
 Assemble under a local handoff work dir `<local handoff root>/<id>/`:
 
 ```
-prompt.md
+prompt.md                         the section's spec: what to build, organised by page
+changes.md                        the list of changes in this folder (C1, C2…), by sync
+backend.md                        only in the sync's first folder, and only when there is shared backend work
 shots.json
 fixtures.json
 previews/<Board>.png
@@ -131,7 +156,7 @@ boards/support.js
 boards/_blob/<id>                 only the blob ids these files reference
 ```
 
-- **Which boards:** every board that is new or looks different because of this update. A component change shows on many boards; include the boards that show the change, not every board that imports the component.
+- **Which boards:** every board in this section that is new or looks different because of any change in the folder. List each board once, even when several changes show on it. A component change shows on many boards; include the boards that show the change, not every board that imports the component.
 - **Components:** walk `dc-import name="…"` recursively from the chosen boards and copy every component reached. Include an unchanged component too, because the boards can't render without it.
 - **Blobs:** grep the copied files for `/_blob/([0-9a-f]{32})` and fetch those ids only. Name each file by its bare id, with no extension.
 - **Previews:**
@@ -146,22 +171,39 @@ boards/_blob/<id>                 only the blob ids these files reference
 The prompt must stand alone: a developer or another agent can build from it without this chat. Start with this header:
 
 ```
-# <Title>
+# <Section>: <short summary>
 Update: <id>
-Canvas: <canvas> · page <page> · section "<section title>"
-Depends on: <update ids that must be built first, or "none">
-Replaces: <update ids and which part, or "none">
+Sync: <sync tag(s), e.g. "Sync 7 Dec #1", later "Sync 7 Dec #1, Sync 8 Dec #2">
+Section: <app section> · pages: <pages and tabs this folder touches>
+Canvas: <canvas> · page <page> · canvas sections "<title>", "<title>"
+Changes: C1–C<n> (see changes.md)
+Backend: <"see <folder>/backend.md" or "none">
+Depends on: <folder ids that must be built first, or "none">
+Replaces: <folder ids and which part, or "none">
 ```
 
 Then these sections:
 
-- **What changed:** in plain words.
-- **Spec:** colours, sizes, geometry, copy, states and behaviour.
+- **What changed:** one short paragraph per change, each starting with its id from `changes.md` ("C2 · Label on Compare: …").
+- **Spec:** organised **by page and tab**, not by change, so each screen's final state is described once even when several changes touch it. Colours, sizes, geometry, copy, states and behaviour. Tag each part with the change ids it comes from ("(C1, C3)").
 - **Do:** a checklist for the developers.
 - **Removed screens:** screens or concepts this update takes away, if any.
 - **Screens:** one row per board: board file, preview file, route, role, theme, viewport. Each row matches its `shots.json` entry.
 - **Test IDs:** every `data-testid` with the element it belongs to.
 - **Not decided yet:** open questions.
+
+Then write `changes.md`: a table with one row per change in the folder:
+
+```
+| Id | Sync | Change | Pages | Boards | Depends on / Replaces |
+```
+
+- Ids run C1, C2… per folder. When revising in place, continue the numbering and never renumber.
+- Sync is the tag the change arrived in. Rows run oldest first.
+- Change is one line, in plain words.
+- Boards lists the board files that show it.
+
+When the sync has shared backend work, write `backend.md` in its first folder: one heading per piece of work (data to store, API, migration, job), what it is for, which sections and change ids need it, and the exact fields.
 
 ### 5e. Write shots.json and fixtures.json
 
@@ -209,7 +251,7 @@ Rules:
 
 1. Create the folder `<id>` in the handoff folder (`create_file`, mimeType `application/vnd.google-apps.folder`). Inside it, create `previews/` and `boards/`, and `boards/_blob/` if there are blobs.
 2. Upload every file into its folder.
-3. List the update folder and check the counts and sizes against the local copy, including `support.js` with a size above zero.
+3. List the section folder and check the counts and sizes against the local copy, including `support.js` with a size above zero.
 4. When revising in place (5a), move each replaced file to "files to delete" after uploading its new copy, and remove any preview or board the revision dropped the same way.
 
 ## 6. Update the README ledger
@@ -223,23 +265,25 @@ Rules:
 **The developer side edits this file too**: it owns Status, Done, Commit / PR and Dev notes. So:
 
 1. **Read first.** Download the current README right before editing. Never start from a local copy.
-2. **Add the row.** Append one row per new update at the bottom:
+2. **Add the rows.** Append one row per new section folder at the bottom:
    - **Update:** `<id>` without the slug.
-   - **What:** `[Title](<folder>/prompt.md)`.
+   - **What:** `[<Section>: <short summary>](<folder>/prompt.md)`.
    - **Canvas.**
    - **Status:** ⬜ To do.
    - **Done** and **Commit / PR:** empty.
-   - **Design notes:** a one-line summary, plus "Depends on" and "Replaces".
+   - **Design notes:** start with the sync tag, then the changes by id, then "Depends on" and "Replaces". For example: "Sync 7 Dec #1 · C1 errors banner, C2 label on Compare, C3 cached costs · Backend: admin-evals/backend.md · Depends on: 2026-12-07-06."
    - **Dev notes:** empty.
+   - **Revised in place:** add the new sync tag and the new change ids to the existing row's Design notes. Change nothing else in the row.
 3. **Earlier rows** this update replaces:
    - Add "Changed by <id>" to their Design notes.
    - Set ⏭ Superseded only if the whole earlier update is replaced *and* its status is ⬜ To do or ❔ Not checked.
    - Never change Status, Done, Commit / PR or Dev notes otherwise.
 4. **Leave the rest alone.** Never delete or reorder rows, and never rewrite the instructions above the ledger unless the user asks.
 5. **Replace the file.**
-   - Read the README again; if it changed since step 1, merge your rows into the new text.
+   - Read the README again; if it changed since step 1, merge your rows into the new text. Keep the developer side's formatting (it may pad the table).
    - Upload the new `README.md`, then move the old one to "files to delete".
-   - Check that exactly one `README.md` is left in the handoff folder.
+   - Check that exactly one `README.md` is left in the handoff folder. If another copy exists that the connector can't move (one the developer side made with its own tool), merge its rows first, then ask the user to move it to "files to delete" by hand.
+6. **Keep the instructions current.** The README's "Folder layout" and "How to build" sections must match this skill. If the layout changes, give the user the new text for the developer side to paste in place, rather than rewriting the instructions yourself while the developer side may be editing the file.
 
 ## 7. Snapshots (only when asked)
 
@@ -247,10 +291,12 @@ If the user asks for a full copy of a canvas, rebuild `<product>-<canvas>-latest
 
 ## 8. Report back
 
-Keep the report short:
+After a canvas-only message, report what changed on the canvas, open decisions, and whether the feature looks ready to hand off. Say nothing about the handoff storage.
+
+After a handoff, keep the report short:
 
 - What changed on the canvas.
-- The update id and its folder, with the number of previews, boards and blobs.
-- The ledger row that was added, and any earlier rows marked as changed or superseded.
+- The sync tag, and each section folder: its id, folder path, change ids, and the number of previews, boards and blobs. Say which folders were new and which were revised in place.
+- The ledger rows that were added or tagged, and any earlier rows marked as changed or superseded.
 - Anything that couldn't be rendered or exported.
 - Open decisions for the user.
