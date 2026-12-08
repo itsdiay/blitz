@@ -6,7 +6,7 @@ Satisfy every item before calling a handoff update done.
 
 **In the PR:** each checked layout item cites which **implemented-app screenshot** proves it. Do not tick boxes without that app shot in the PR. Do not attach preview PNGs or side-by-side comparison pairs to the PR — those are a working tool only.
 
-**Ledger:** before and after the build, keep the handoff root `README.md` Status / Done / Commit / PR / Dev notes current. Edit only those columns. Never edit section folders; never reorder or delete ledger rows. Re-download the folder right before starting; set 🟡 before building; re-read `changes.md` if a newer sync tag appeared; build linked `backend.md` once.
+**Ledger:** before and after the build, keep `.design/handoff/updates/README.md` Status / Done / Commit / PR / Dev notes current. Edit only those columns. Never edit section folders; never reorder or delete ledger rows. Pull `main` right before starting; set 🟡 before building; re-read `changes.md` if a newer sync tag appeared; build linked `backend.md` once.
 
 ## Coverage table (working copy)
 
@@ -63,13 +63,13 @@ If any item lacks an app shot in the PR, fix the layout, re-compare side by side
 
 ## Ledger hygiene
 
-- [ ] Handoff `README.md` read first; its instructions override this skill on conflict
+- [ ] `.design/handoff/updates/README.md` on `main` read first; its instructions override this skill on conflict
 - [ ] First-run triage of ❔ rows done (or not applicable) before building
-- [ ] Folder re-downloaded right before start; Design notes / `changes.md` checked for newer sync tags
-- [ ] This folder was a ⬜ whose Depends on were done (parallel same-sync folders OK when pages do not overlap); Status moved 🟡 → ✅ / ◐ with date
+- [ ] `main` pulled right before start; Design notes / `changes.md` checked for newer sync tags
+- [ ] This folder was a ⬜ whose Depends on were done (parallel same-sync folders OK when pages do not overlap); Status moved 🟡 → ✅ / ◐ with date (status edits in the build PR; 🟡 may go straight to `main`)
 - [ ] Linked `backend.md` built once for the sync (or N/A)
 - [ ] Only Status, Done, Commit / PR, and Dev notes were edited in the ledger
-- [ ] `README.md` saved as soon as Status changed; formatting of the other side kept; if overwrite failed, new README uploaded, old moved to `files to delete`, exactly one root `README.md` remains
+- [ ] `README.md` saved in git as soon as Status changed; formatting of the other side kept; no Drive upload / files-to-delete write path
 
 ## Forbidden without an explicit yes
 
@@ -96,7 +96,7 @@ If any item lacks an app shot in the PR, fix the layout, re-compare side by side
 
 ## Design fidelity PR body
 
-Add this section to the PR description only when UI screens were matched to a design update (after the plain opening summary from `/pull-request`). Replace placeholders. **Screenshots below are implemented app only** — same files as `## Evidence` when you reuse them. Side-by-side pairs and `previews/` stay out of the body.
+Add this section to the PR description only for Claude Design update PRs that matched UI screens to a design update (after the plain opening summary from `/pull-request`). Replace placeholders. **Screenshots below are implemented app only** — same files as `## Evidence` when you reuse them. Side-by-side pairs and `previews/` stay out of the body.
 
 ```markdown
 ## Design fidelity

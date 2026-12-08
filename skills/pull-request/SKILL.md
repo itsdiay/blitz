@@ -68,7 +68,7 @@ One or two sentences on which scopes changed.
 # One line per fix: what changed and why.
 
 ## Design fidelity
-# only when implement-design ran / UI screens were matched to a design
+# Claude Design update PRs — only when implement-design ran / UI screens were matched to a design
 # ../implement-design/references/checklist.md
 
 ## Before vs After

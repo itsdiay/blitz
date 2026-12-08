@@ -4,7 +4,7 @@ A **recipe** is a one-time setup runbook for a specific **flow** (not just a tec
 
 Each recipe lives at `recipes/<name>/RECIPE.md`. Templates it deploys sit next to that file under `templates/`.
 
-Recipe names describe the flow (who talks to whom), not a single product. Example: `grok-claude-design-handoff` is Claude Design → Google Drive → Grok coding agent, not “install a Claude plugin” alone.
+Recipe names describe the flow (who talks to whom), not a single product. Example: `grok-claude-design-handoff` is Claude Design → app-repo `.design/handoff/updates/` → Grok coding agent, not “install a Claude plugin” alone.
 
 ## How to use a recipe
 
@@ -20,4 +20,4 @@ When someone asks to "set up" Slack↔Linear, a design handoff, a relay Worker, 
 | Recipe | Flow |
 | --- | --- |
 | [`grok-linear-slack-agent`](grok-linear-slack-agent/RECIPE.md) | Slack ↔ Grok ↔ Linear: agent Slack app, Cloudflare relay Workers, ticket-from-Slack, Linear pipeline routines, locks, PR review, Slack thread updates |
-| [`grok-claude-design-handoff`](grok-claude-design-handoff/RECIPE.md) | Claude Design → (on request) Drive sync/section folders + ledger → Grok `implement-design`: Drive folders, Claude plugin, read-only GitHub clone for triage, agent skill/rule so coding agents pick up updates |
+| [`grok-claude-design-handoff`](grok-claude-design-handoff/RECIPE.md) | Claude Design → (on request) in-repo `.design/handoff/updates/` sync/section folders + ledger (branch + docs-only PR) → Grok `implement-design`: Claude plugin, repo access for design sync PRs, local clone for triage, agent skill/rule so coding agents pick up updates |
