@@ -123,7 +123,7 @@ The coding agent needs a local clone so ledger triage can check the app with `gi
    └── README.md               (seed from templates/handoff-README.md)
    ```
 
-2. Ensure Checks skip design assets so sync PRs stay docs-only and green. In the app’s pull-request workflow, add `.design/**` under `paths-ignore` for both `push` and `pull_request` (see Blitz `skills/add-app/references/ci-checks.md`). Do not ignore paths that cover a required check elsewhere.
+2. Ensure Checks skip design assets so sync PRs stay docs-only and green. In the app’s pull-request workflow, add `.design/**` under `paths-ignore` for both `push` and `pull_request` (see Blitz `recipes/yarn-monorepo-scaffold/add-app/references/ci-checks.md`). Do not ignore paths that cover a required check elsewhere.
 
 3. If the app has a PR template Design fidelity comment that says “Only for Drive Claude Design update PRs”, change it to “Claude Design update PRs”.
 

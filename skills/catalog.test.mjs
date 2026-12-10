@@ -4,8 +4,10 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-const skillsDir = path.dirname(fileURLToPath(import.meta.url));
-const readme = fs.readFileSync(path.join(skillsDir, "..", "README.md"), "utf8");
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const skillsDir = path.join(repoRoot, "skills");
+const readme = fs.readFileSync(path.join(repoRoot, "README.md"), "utf8");
+const recipesReadme = fs.readFileSync(path.join(repoRoot, "recipes", "README.md"), "utf8");
 
 function skillNames() {
   return fs
@@ -16,12 +18,36 @@ function skillNames() {
     .sort();
 }
 
+function recipeNames() {
+  const recipesDir = path.join(repoRoot, "recipes");
+  return fs
+    .readdirSync(recipesDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .filter((name) => fs.existsSync(path.join(recipesDir, name, "RECIPE.md")))
+    .sort();
+}
+
 test("every skill is named in the README table and its frontmatter", () => {
   const names = skillNames();
-  assert.ok(names.length >= 21);
+  assert.ok(names.length >= 16);
+  const skillsSection = readme.split("## Skills index")[0];
+  const tableNames = [...skillsSection.matchAll(/^\| `([^`]+)` \|/gm)].map((match) => match[1]).sort();
+  assert.deepEqual(tableNames, names);
   for (const name of names) {
     const body = fs.readFileSync(path.join(skillsDir, name, "SKILL.md"), "utf8");
     assert.match(body, new RegExp(`^name: ${name}$`, "m"), `${name} frontmatter`);
-    assert.match(readme, new RegExp(`^\\| \`${name}\` \\|`, "m"), `${name} README row`);
+  }
+});
+
+test("every recipe is named in both indexes", () => {
+  const names = recipeNames();
+  assert.ok(names.includes("yarn-monorepo-scaffold"));
+  assert.ok(names.includes("gcp-gke-infra"));
+  assert.ok(names.includes("railway-infra"));
+  assert.ok(names.includes("grok-cloud-agent-toolkit"));
+  for (const name of names) {
+    assert.match(recipesReadme, new RegExp(`\\[\\\`${name}\\\`\\]\\(${name}/RECIPE\\.md\\)`), `${name} recipes index`);
+    assert.match(readme, new RegExp(`recipes/${name}/RECIPE\\.md`), `${name} README`);
   }
 });

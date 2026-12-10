@@ -45,4 +45,4 @@ createClient({ apiUrl: process.env.API_URL ?? "" })
 
 Before merging: `rg 'process\.env' packages/` should return no matches in runtime source (comments that mention `process.env` are fine; code is not).
 
-When adding a package, follow [yarn workspaces](../skills/scaffold-monorepo/references/yarn-workspaces.md).
+When adding a package, follow [yarn workspaces](../recipes/yarn-monorepo-scaffold/scaffold-monorepo/references/yarn-workspaces.md).

@@ -23,7 +23,7 @@ Read the session for these, and quote the evidence (the user's correction, the c
 1. Corrections the user gave.
 2. Quirks you had to discover by trying.
 3. Context that was already in the repo, a tool, or a skill, and that you fetched late or never.
-4. Checks you skipped, or ran on a substitute instead of the real artifact (a cropped shot, a mock, a typecheck that missed the file). `/verify`, `/shot`, and `/pull-request` evidence are the usual misses.
+4. Checks you skipped, or ran on a substitute instead of the real artifact (a cropped shot, a mock, a typecheck that missed the file). The app's installed `verify` and `shot` (`.cursor/skills/verify`, `.cursor/skills/shot`; [grok-cloud-agent-toolkit](../../recipes/grok-cloud-agent-toolkit/RECIPE.md) if they are not installed yet) and `/pull-request` evidence are the usual misses.
 5. Skills that matched the task and were not opened. Descriptions live on `/visual-qa`, `/state-map`, `/web-perf-investigate`, `/go-deeper`, `/bro`, `/feature-map`, `/data-map`, `/pull-request`, `/setup-local-dev`.
 
 ## Keep or drop
@@ -39,7 +39,7 @@ Walk this list from the top. Stop at the first level that removes the mistake. I
 1. **Restructure.** One owner, one supported path, hide the internals, one source of truth, delete the copyable dead pattern. The old path is gone.
 2. **Types.** The bad state does not typecheck. Show that on the real mistake.
 3. **Lint or CI.** The error names the right alternative. The check fails on a fixture cut from the real mistake (the real diff or a minimal copy of that code), and passes after the fix.
-4. **Behavior test.** Fails on the old behavior, passes after. Same bar as `/state-map`: run the failing side before you fix. Use the repo's runner. In an app, `/verify` when it exists. In this plugin, `node --test`.
+4. **Behavior test.** Fails on the old behavior, passes after. Same bar as `/state-map`: run the failing side before you fix. Use the repo's runner. In an app, `yarn verify` when `.cursor/skills/verify` exists ([grok-cloud-agent-toolkit](../../recipes/grok-cloud-agent-toolkit/RECIPE.md) if it does not). In this plugin, `node --test`.
 5. **Cursor rule.** An always-on or glob rule, only when the code cannot express it. App quirk: `.cursor/rules/<name>.mdc` in that app ([repo-rules](../../rules/repo-rules.mdc)). A convention every Blitz app hits: `rules/*.mdc` in this plugin.
 6. **Skill or doc.** A `SKILL.md` change, including a description tuned so the skill fires next time, or a README line. Last.
 

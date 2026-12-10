@@ -14,7 +14,7 @@ description: >-
 
 Check the **app you are working in** for layout shift and for layouts that break across widths. Fix the cause. Prove each fix with before and after evidence on the orphan `pr-screenshots` branch.
 
-This skill ships in Blitz. It does **not** QA Blitz. Do not copy this `SKILL.md` into the app. Do not install a second Playwright, a visual-QA framework, or a CI job. Use the Playwright the repo already has (`/shot` loads it). Scratch captures go to `planning/scratch/visual-qa/` when that tree exists, otherwise `.cursor/scratch/visual-qa/` (gitignored).
+This skill ships in Blitz. It does **not** QA Blitz. Do not copy this `SKILL.md` into the app. Do not install a second Playwright, a visual-QA framework, or a CI job. Use the Playwright the repo already has (the app's installed `shot` at `.cursor/skills/shot` loads it). If `shot` is not installed yet, follow [grok-cloud-agent-toolkit](../../recipes/grok-cloud-agent-toolkit/RECIPE.md) first. Scratch captures go to `planning/scratch/visual-qa/` when that tree exists, otherwise `.cursor/scratch/visual-qa/` (gitignored).
 
 A control that is slow to respond, with nothing moving, is `/web-perf-investigate`. Do not copy the INP/LoAF stack, `perf:trace`, or the Before vs After table into this skill. If a page both shifts and lags, fix the shift here and point the lag at that skill.
 
@@ -29,11 +29,11 @@ Reruns overwrite the same artifact name. Do not create `foo-2`.
 ## Order
 
 1. **Stop if this is Blitz.** If the current workspace is this plugin (no product app), stop.
-2. **Start from local-dev.** If `.cursor/rules/local-dev.mdc` exists, follow it (path: [repo-rules](../../rules/repo-rules.mdc)). If it is missing, follow `/setup-local-dev` first. Cloud agent: tmux. Desktop: the user's terminal when the long-running-dev-servers rule applies. One listener per port. Wait until the UI is usable. Auth is the seed-login storage state `/shot` already uses. Do not add a preview login.
+2. **Start from local-dev.** If `.cursor/rules/local-dev.mdc` exists, follow it (path: [repo-rules](../../rules/repo-rules.mdc)). If it is missing, follow `/setup-local-dev` first. Cloud agent: tmux. Desktop: the user's terminal when the long-running-dev-servers rule applies. One listener per port. Wait until the UI is usable. Auth is the seed-login storage state the app's installed `shot` already uses (`.cursor/skills/shot`). If that skill is not installed yet, follow [grok-cloud-agent-toolkit](../../recipes/grok-cloud-agent-toolkit/RECIPE.md). Do not add a preview login.
 3. **Pages.** Prefer the feature map's routes and driving steps (`/feature-map`). If the map has no file for this scope, use the routes you can open. Dynamic routes wait for a concrete fixture.
-4. **Drive.** Playwright already in the repo, cache off, Slow 3G, the widths for this mode. If Playwright is missing, install `/shot` first; that brings the same dependency. Do not add a second copy. Attach the shift observer before navigation. Click the main flow after load on layout-shift. Write findings to scratch. Do not commit scratch.
+4. **Drive.** Playwright already in the repo, cache off, Slow 3G, the widths for this mode. If Playwright is missing, install `shot` from [grok-cloud-agent-toolkit](../../recipes/grok-cloud-agent-toolkit/RECIPE.md) first; that brings the same dependency. Do not add a second copy. Attach the shift observer before navigation. Click the main flow after load on layout-shift. Write findings to scratch. Do not commit scratch.
 5. **Fix the cause.** Reserve the box. See [Causes](#causes). Leave a sub-pixel twitch that moves no control, and say so in the report.
-6. **Evidence.** Layout-shift: a before video and an after video of every fix, plus a list of what changed and why. Responsive: a before screenshot and an after screenshot of every fix, plus a short summary. Stills go through `/shot` (real address bar). Videos use the `/pull-request` orphan-branch upload and are linked, not inlined. See [Evidence](#evidence).
+6. **Evidence.** Layout-shift: a before video and an after video of every fix, plus a list of what changed and why. Responsive: a before screenshot and an after screenshot of every fix, plus a short summary. Stills go through the app's installed `shot` (`yarn shot`, `.cursor/skills/shot`, real address bar). If it is not installed yet, follow [grok-cloud-agent-toolkit](../../recipes/grok-cloud-agent-toolkit/RECIPE.md). Videos use the `/pull-request` orphan-branch upload and are linked, not inlined. See [Evidence](#evidence).
 7. **PR.** Follow `/pull-request`. A fix that does not add, change, or remove a feature skips `/feature-map`. `## Evidence` is required when a fix shipped. Omit it when you found nothing to fix.
 8. **Report.** Pages opened, shifts fixed, widths fixed, evidence names, and every skip with the blocker.
 
@@ -56,7 +56,7 @@ Block service workers (`serviceWorkers: "block"`) so a worker does not serve a w
 
 Widths:
 
-- **layout-shift:** mobile `390×844` (`hasTouch: true`, `isMobile: true`) and desktop `1440×900`. Those match `/shot` defaults.
+- **layout-shift:** mobile `390×844` (`hasTouch: true`, `isMobile: true`) and desktop `1440×900`. Those match the installed `shot` defaults.
 - **responsive:** the breakpoints the stylesheet actually uses, plus 390 and 1440 when they are missing. Touch on widths below the app's first desktop breakpoint (else below 768). Do not invent a width the CSS never mentions beyond those two anchors.
 
 ## What to record

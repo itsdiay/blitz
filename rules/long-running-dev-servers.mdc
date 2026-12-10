@@ -22,4 +22,4 @@ Do **not** start, restart, or kill slot ports unless the user **explicitly** ask
 - Kill duplicates first. Restart without teardown → two servers → slow queries / lock fights.
 - If the user already has yarn in their terminals, tell them to Ctrl+C extras — do **not** stack agent starts.
 
-Local Infisical inject is `scripts/infisical-dev.sh` after `yarn infisical:login` (`infisical login`). Detail: `skills/add-app/references/infisical.md`.
+Local Infisical inject is `scripts/infisical-dev.sh` after `yarn infisical:login` (`infisical login`). Detail: `recipes/yarn-monorepo-scaffold/add-app/references/infisical.md`.

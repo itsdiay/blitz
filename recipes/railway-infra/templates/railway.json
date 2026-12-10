@@ -1,0 +1,22 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "RAILPACK",
+    "buildCommand": "yarn workspace @<scope>/<app> build"
+  },
+  "deploy": {
+    "preDeployCommand": ["yarn workspace @<scope>/<app> migrate"],
+    "startCommand": "yarn workspace @<scope>/<app> start",
+    "healthcheckPath": "/health",
+    "healthcheckTimeout": 300,
+    "restartPolicyType": "ON_FAILURE",
+    "restartPolicyMaxRetries": 5
+  },
+  "environments": {
+    "pr": {
+      "deploy": {
+        "startCommand": "yarn workspace @<scope>/<app> start"
+      }
+    }
+  }
+}

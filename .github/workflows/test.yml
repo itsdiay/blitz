@@ -69,4 +69,4 @@ jobs:
       - name: Run skill tests
         if: needs.ci-gate.outputs.skip != 'true'
         shell: bash
-        run: node --test $(find skills .github/scripts -name '*.test.mjs')
+        run: node --test $(find skills recipes .github/scripts -name '*.test.mjs')
