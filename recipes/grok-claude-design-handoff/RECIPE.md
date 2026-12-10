@@ -1,6 +1,6 @@
 # Recipe: Grok ↔ Claude design handoff
 
-End-to-end flow: **Claude Design** edits and publishes canvases; it hands work off into the **app repo** under `.design/handoff/updates/` only when the user says a feature is ready (one numbered sync, one dated folder per app section, README ledger, branch + docs-only PR). A **Grok** coding agent (or other Cursor agent with Blitz) watches that ledger on `main` and implements each folder with `implement-design`. The agent keeps a **local clone** of the app repo so ledger triage uses `git` / `rg` instead of slow, truncated GitHub connector reads.
+End-to-end flow: **Claude Design** edits and publishes canvases; it hands work off into the **app repo** under `.design/handoff/updates/` only when the user says a feature is ready (one numbered sync, one dated folder per app section, README ledger, branch + docs-only PR). While that sync PR is still unmerged, a later sync for the same batch is another commit on the same branch. After it merges, the next sync is a new folder unless the user explicitly says to update that merged batch — and even then, a folder marked 🟡, ◐, or ✅ is left alone. A **Grok** coding agent (or other Cursor agent with Blitz) watches that ledger on `main` and implements each folder with `implement-design`. The agent keeps a **local clone** of the app repo so ledger triage uses `git` / `rg` instead of slow, truncated GitHub connector reads.
 
 This is not “install a Claude plugin” alone. The plugin is one piece. The recipe covers the in-repo handoff tree, the designer plugin, repo write access for design sync PRs, and the agent-side skill/rule so coding agents actually pick up work.
 
@@ -13,6 +13,9 @@ App repo .design/handoff/updates/
   README.md  (ledger)
   YYYY-MM-DD-NN-<section-slug>/  (prompt, changes.md, optional backend.md, boards/, shots.json, previews/)
   via branch design/sync-<d>-<mon>-<n> → docs-only PR (CI skips .design/**)
+  unmerged: later syncs commit onto that same branch (no second PR)
+  merged: next sync is a new folder, unless the user names that batch
+         (never edit a folder marked 🟡, ◐, or ✅)
         │ merge to main
         ▼
 Grok / Cursor agent
@@ -75,6 +78,8 @@ The coding agent needs a local clone so ledger triage can check the app with `gi
 
 3. **Design-side write access:** grant the designer’s Claude (or its GitHub identity) **Contents: Read and write** and **Pull requests: Read and write** on the app repo (fine-grained token, GitHub App, or Claude Code login). That identity pushes `design/sync-<d>-<mon>-<n>` and opens the docs-only PR. It does not need Drive write access for handoffs.
 
+   Claude attaches the repo with `add_repo owner=<owner> repo=<repo> access=push`, then shallow-clones it: `git clone --depth 1 https://github.com/<owner>/<repo> <design clone dir>`. Never clone into `<design workspace>`. If the clone already exists, `git fetch --depth=50 origin main` and branch from `origin/main`. Push with `git -c push.negotiate=true push -u origin <branch>`. Open the PR with the REST API, `gh api repos/<owner>/<repo>/pulls -f title=… -f head=… -f base=main -F body=@<file>`, because `gh pr create` uses GraphQL, which is blocked in Claude's environment. The PR body says what each folder covers and what it supersedes. One commit per sync (ledger edit in that same commit, sync tag in the subject). While the PR is unmerged, a later sync pushes another commit on that branch instead of a second PR. Once it is merged, the next sync is a new folder unless the user explicitly says to update that batch, and a 🟡 / ◐ / ✅ folder is never edited. Before each commit, file counts and sizes must match the local copy, and `support.js` must be present and non-empty. The next folder `NN`, and today's sync number `n`, must be free on `origin/main`, in the ledger, and on open `design/sync-*` branches: `git ls-remote origin 'refs/heads/design/sync-*'`, then read each branch's handoff folders so an `NN` that exists only on an unmerged PR is not reused.
+
 4. **Store the coding-agent token** in the team secrets manager (do not paste into chat). Example Infisical shared infra project: folder `/github`, name `GITHUB_TOKEN_<OWNER>`. Alternative: the bot’s masked secret request, then write once to a mode-`600` file and skip the Infisical fetch below.
 
 5. **Fetch onto the agent box without printing.** Copy [`templates/infisical_get.sh`](templates/infisical_get.sh). It logs in with an Infisical machine identity (universal-auth; client id/secret from env), `GET`s `/api/v3/secrets/raw/<NAME>`, writes `.secret.secretValue` to the outfile under `umask 077`, and prints only `ok` plus byte count — or `not found`.
@@ -128,13 +133,16 @@ The coding agent needs a local clone so ledger triage can check the app with `gi
 
 Write a short project doc (in the repo) that lists:
 
-- Each canvas name, slug, and which product area it owns
-- The handoff path (`.design/handoff/updates/`) and sync branch/PR rules
+- Each canvas name, slug, URL (`<canvas url>`), and which product area it owns
+- The handoff path (`.design/handoff/updates/`) and sync branch/PR rules (revise in place only while the sync PR is unmerged; after merge, a new folder unless the user explicitly names that batch; never edit a 🟡 / ◐ / ✅ folder)
 - Brand / sample-data rules (synthetic data only; no personal or health data)
 - A **"Waiting for handoff"** list (grouped by app section) that design keeps current between syncs
+- When a canvas has one page per nav section, the page ids, so new boards land on their section's page
 - Optional: archive location for older Drive rows / project-latest snapshots
 
 Point the design-sync skill at that doc as `<project canvas map doc>`.
+
+Optional second doc `<project handoff channel doc>`: when the project has one, the skill reads it too, and it wins over the canvas map's Drive/handoff section. Leave that placeholder out of the filled skill when there is no such doc.
 
 ### D. Fill the Claude plugin template
 
@@ -144,10 +152,14 @@ Point the design-sync skill at that doc as `<project canvas map doc>`.
    | Placeholder | Fill with |
    | --- | --- |
    | `<project canvas map doc>` | Title/path of the canvas map doc |
-   | `<canvas name>` / `<canvas slug>` | One table row per canvas |
+   | `<project handoff channel doc>` | Optional second project doc. When both exist, it wins over the canvas map's Drive/handoff section. Remove that sentence from the filled skill if the project has no such doc. |
+   | `<canvas name>` / `<canvas slug>` / `<canvas url>` | One table row per canvas. `<canvas url>` is the live canvas link used for `#artboard-`, `#page-`, and `#play-` deep links |
    | `<handoff path>` | Usually `.design/handoff/updates/` |
+   | `<owner>` / `<repo>` | GitHub owner and repo for `add_repo` and `gh api` |
+   | `<design clone dir>` | Where Claude shallow-clones the app repo |
+   | `<design workspace>` | The design workspace. Never clone the app repo here |
    | `<product>` | Short slug for optional snapshot zip names |
-   | `<local handoff root>` | Local path Claude uses while assembling an update |
+   | `<local handoff root>` | Local path Claude uses while assembling an update (not the clone) |
 
 3. Keep `plugin.json` name/`description` aligned with the skill (or rename both together for a product-specific package).
 
@@ -190,6 +202,7 @@ The coding agent does **not** use the Claude plugin. It consumes `.design/handof
    - Triages ❔ rows if needed — against the local clone with `git pull` then `rg` / file reads (not the GitHub connector)
    - Takes ⬜ rows whose Depends-on are satisfied (same-sync section folders never share pages, so they may run in parallel)
    - Pulls `main` right before starting, sets 🟡, builds from `boards/` (and linked `backend.md` once), re-reads `changes.md` if a newer sync tag appeared, compares to `previews/`, marks ✅ / ◐
+   - Expects design to revise a folder in place only while its sync PR is unmerged (another commit on that branch). After merge, the next sync is a new folder unless the user explicitly asked to update that batch. A 🟡 / ◐ / ✅ folder is never edited in place.
 5. Tell the owner (and designers) that coding work starts from ledger rows on `main` after an explicit handoff sync PR merges, not from every canvas message or chat screenshots alone.
 
 ### G. Safety rules (keep as-is)
@@ -208,7 +221,9 @@ The coding agent does **not** use the Claude plugin. It consumes `.design/handof
 - [ ] `.design/handoff/updates/README.md` exists on `main`; Checks ignore `.design/**`.
 - [ ] Claude plugin appears under Customize → Plugins; `/` shows `design-sync`.
 - [ ] A canvas edit → publish updates the canvas and the Waiting-for-handoff list only (no sync PR yet).
-- [ ] An explicit handoff creates branch `design/sync-<d>-<mon>-<n>`, one section folder (with `prompt.md` + `changes.md`), a ledger ⬜ row whose Design notes start with the sync tag, and a docs-only PR touching only the handoff folder.
+- [ ] An explicit handoff shallow-clones into `<design clone dir>` (never `<design workspace>`), branches `design/sync-<d>-<mon>-<n>` from a fresh `origin/main`, and lands one section folder (with `prompt.md` + `changes.md`) plus the ledger row in one commit whose subject contains the sync tag. The ledger row is ⬜ and its Design notes start with the sync tag. The docs-only PR is opened with `gh api repos/<owner>/<repo>/pulls` (not `gh pr create`), and its body says what each folder covers and what it supersedes. The PR touches only the handoff folder (and a pointer README only if its pointer changes). The next `NN` for today is free on `origin/main`, in the ledger, and on open `design/sync-*` branches (`git ls-remote origin 'refs/heads/design/sync-*'`, then that branch's handoff folders).
+- [ ] A later handoff while that PR is still unmerged pushes another commit with the new sync tag onto the same branch and does not open a second PR. After the PR is merged, the next handoff is a new folder unless the user explicitly asks to update that merged batch. A folder marked 🟡, ◐, or ✅ is never edited in place.
+- [ ] A canvas reply links each change's name to the board that shows it (`<canvas url>#artboard-<path>`, `<path>` = filename without `.dc.html`, non-alphanumeric characters replaced by `-`), and can link the page (`#page-<page id>`) or play mode (`#play-<path>`). A change on many boards links one example board and its page.
 - [ ] After that PR merges, Grok/Cursor with Blitz loads `implement-design` (rule or skills-index) when pointed at the handoff on `main`.
 - [ ] Agent triages ledger rows against the local clone, pulls `main`, then can mark 🟡 → build from `boards/` → ✅ with a Commit / PR note (or ◐ with a Dev note).
 - [ ] Ledger edits happen in git (no Drive upload / files-to-delete write path).

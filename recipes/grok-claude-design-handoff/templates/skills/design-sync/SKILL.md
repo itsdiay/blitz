@@ -15,7 +15,7 @@ description: "Use when changing a product Claude Design canvas; hand the work of
 **Handoff** (steps 5–6) happens only when the user says the work is ready, e.g. "hand this off", "sync it", "send it to the coding agent", "ready to go". Each handoff is one numbered **sync** ("Sync 7 Dec #1", "Sync 7 Dec #2"):
 
 5. Build **one folder per app section** the sync touches (e.g. `admin-evals`), never one per feature, per message or per board. Each folder holds the prompt, a list of changes, previews and only the changed screens.
-6. Commit those folders plus ledger rows on a branch `design/sync-<d>-<mon>-<n>` and open a docs-only PR touching only `.design/handoff/updates/`.
+6. Commit those folders plus ledger rows — one commit per sync, sync tag in the subject — on a branch `design/sync-<d>-<mon>-<n>` and open a docs-only PR touching only `<handoff path>` (and a pointer README, if the repo has one, only when its pointer changes). While that PR is not merged to `main`, a later sync for the same batch pushes another commit on that same branch instead of opening a second PR.
 
 Why: one handoff per message made each turn slow and produced many small prompts in one round. Design rounds are batched: several messages of feedback on one feature become **one** update at the end. Never hand off on your own, not even at the end of a long round. If a feature looks finished, say in one line that it is ready to hand off when the user wants.
 
@@ -27,20 +27,23 @@ Fill every placeholder in **Fixed references** before first use. See the parent 
 
 ## Fixed references
 
-Start by reading the project doc that lists canvases (`<project canvas map doc>`). It is the source of truth for the canvas list and handoff paths; if it disagrees with this skill, follow the doc.
+Start by reading the project doc that lists canvases (`<project canvas map doc>`). If the project also has `<project handoff channel doc>`, read that too. They are the source of truth for the canvas list, the repo, and any archive folders; if they disagree with this skill, follow the docs. When both exist, `<project handoff channel doc>` wins over the canvas map's Drive/handoff section.
 
 - **Canvases** (split across one or more; read mode is `public` unless `get_artifact` says otherwise):
 
-| Canvas | Slug | Notes |
-|---|---|---|
-| `<canvas name>` | `<canvas slug>` | `<optional snapshot note>` |
+| Canvas | Slug | URL | Notes |
+|---|---|---|---|
+| `<canvas name>` | `<canvas slug>` | `<canvas url>` | `<optional snapshot note>` |
 
-Add one row per canvas. Use each canvas's live title from `get_artifact` as `artifact_title` when publishing.
+Add one row per canvas. Use each canvas's live title from `get_artifact` as `artifact_title` when publishing. Use `<canvas url>` when linking a board or page in a reply (see Report back).
 
 - **App repo handoff (live):**
   - Path: `<handoff path>` (default `.design/handoff/updates/`).
   - It holds `README.md` (instructions for the developer side, plus the ledger) and one subfolder per section folder.
-  - Edit only via git: branch `design/sync-<d>-<mon>-<n>`, one commit, docs-only PR touching that folder. CI should skip `.design/**`.
+  - Attach the repo with `add_repo owner=<owner> repo=<repo> access=push`, then clone with `git clone --depth 1 https://github.com/<owner>/<repo> <design clone dir>`. Never clone into `<design workspace>` (that is the design workspace). If the clone already exists, run `git fetch --depth=50 origin main` and branch from `origin/main`.
+  - Open PRs with `gh api repos/<owner>/<repo>/pulls -f title=… -f head=… -f base=main -F body=@<file>`. `gh pr create` uses GraphQL, which is blocked in Claude's environment.
+  - Touch nothing outside `<handoff path>` (and a pointer README, if the repo has one, only if the pointer changes). The developer side owns the rest of the repo, including its `implement-design` skill.
+  - One commit per sync, on branch `design/sync-<d>-<mon>-<n>`, docs-only PR. CI should skip `.design/**`.
   - Developers build only from `main` after the sync PR merges.
 - **Optional Drive (or other shared storage) archive:** if a Drive handoff folder was used before, keep it read-only for older ledger rows. Do not upload handoff files there any more. Optional project-latest snapshot zips (`<product>-<canvas>-latest.zip`) may still live outside the repo when the user asks — never as part of a normal sync.
 - **Repo access:** this skill needs write access to the app repo (push the sync branch and open the PR). It does not need Drive write access for handoffs.
@@ -74,6 +77,7 @@ Other sessions and the user edit the canvases too. Work on the canvas that owns 
   - A `style` attribute must be a single binding or plain CSS.
 - Add `data-testid` to everything a user clicks or types into, and use the same names in `shots.json`. Interactive boards put the same testid on the board element, so the board and the app share names.
 - `canvas.json` holds `boards {x,y,w,h,title,page}`, `order`, `notes` and `pages`. Update board titles when content changes.
+- When a canvas has one page per nav section, put new boards on their section's page. Page ids live in `<project canvas map doc>` or `<project handoff channel doc>`.
 - Every board's `boards` entry needs `"is_interactive": true`. Without it the board can't be played (Play) on the canvas.
 - **The canvas holds 512 files at most.** Remove retired boards (via `remove`) before adding many. Put images in assets with `upload_asset`; assets don't count.
 - **Concepts:** remove rejected concepts before handing off. Only chosen designs go into an update.
@@ -81,7 +85,7 @@ Other sessions and the user edit the canvases too. Work on the canvas that owns 
 
 ## 3. Check before publishing
 
-- Run a syntax check and a render check on every changed component and board.
+- Run a syntax check and a render check on every changed component and board. Reuse the check scripts already in the design workspace when they exist — for example `jscheck.py` (syntax) and `smoke.py` (render values: `SHOW='[expr]' python3 smoke.py File.dc.html '{props}'`). Rebuild them if this session is new.
 - For SVG and logo work, render with a converter, or headless Chrome when CSS variables are involved.
 - Render the changed boards (Playwright with a local Chrome, served from a local folder with `support.js` next to the boards) and look at them.
 - Validate `shots.json`: it is valid JSON, every changed board has an entry, and every testid used in a step exists in that board's markup.
@@ -108,26 +112,28 @@ After each publish, keep the project doc's **"Waiting for handoff"** list curren
 
 ### 5a. Sync number, sections, new or revised?
 
-- **Sync tag:** `Sync <D Mon> #<n>`, e.g. "Sync 7 Dec #1". The date is the project's timezone. n counts that day's syncs: read the ledger's Design notes for today's tags and take the next number. Several syncs in one day are normal.
+- **Sync tag:** `Sync <D Mon> #<n>`, e.g. "Sync 7 Dec #1". The date is the project's timezone. n counts that day's syncs: read the ledger's Design notes for today's tags and the open `design/sync-<d>-<mon>-*` branches (5b), then take the next number. A tag already used on an unmerged sync PR is not free. Several syncs in one day are normal.
 - **Branch name:** `design/sync-<d>-<mon>-<n>` (lowercase month abbreviation), e.g. `design/sync-7-dec-1`.
 - **One folder per app section.** A section is one item of the app's nav, with every page, tab, modal and phone layout under it. Examples of section slugs: `admin-evals`, `admin-users`, `app-home`, `create-flow`, `patient-web`. A section is **not** a whole canvas (one canvas may hold many unrelated sections) and **not** a board. If unsure, pick the level a developer would build as one piece of work, usually one nav item.
 - **Group** every change waiting for handoff by the section whose screens show it. Most syncs touch 1 or 2 sections.
 - **A change that shows in more than one section** gets a line in each folder's `changes.md`. Each folder specifies only its own screens.
 - **Backend or data work** (storage, an API, a migration, a job) is written **once**, in `backend.md` in the sync's first folder (alphabetical by slug). Other folders link to it ("Backend: see `<folder>/backend.md`, section <name>"). Never describe the same backend work in two folders.
-- **Revise in place:** if the section already has a folder whose ledger status is still ⬜ To do, add this sync's changes to that folder instead of making a new one:
+- **Revise in place only while the sync PR is unmerged.** A ⬜ status on `main` is not enough. If this section's folder lives on a sync PR that has **not** been merged to `main`, add this sync's changes to that folder on **that same branch** (a new commit with the new sync tag) instead of opening a second PR:
   - rewrite `prompt.md` so it describes the section's final state;
-  - append the new changes to `changes.md`, tagged with this sync;
-  - replace previews and boards in the same paths;
-  - add the new sync tag to the row's Design notes.
-- **Never** change a folder whose status is 🟡 In progress, ◐ Partly done or ✅ Done. Make a new folder for that section. Its prompt starts with "Replaces: <folder id> (<which part>)" and describes the change from what was built.
-- If more design changes are made after a handoff and the folder is still ⬜ To do, don't touch the handoff folder until the user asks to hand off again.
+  - append the new changes to `changes.md`, tagged with this sync (continue C-numbers; never renumber);
+  - replace previews and boards (`git rm` any the revision drops);
+  - add the new sync tag and the new change ids to the row's Design notes. Change nothing else in the row.
+- **Once that sync PR is merged to `main`, do not revise the folder in place.** Create a new folder for the new sync. Its prompt starts with "Replaces: <folder id> (<which part>)" and describes the change from what was built.
+- **Explicit exception:** put the update into a batch that is already merged to `main` only when the user explicitly says to. Apply the same folder edits as an unmerged revise (rewrite `prompt.md`, append `changes.md`, `git rm` dropped files, tag the existing Design notes). Land that edit as a new branch and docs-only PR from current `origin/main` (the earlier PR is already merged). Even then, **never** change a folder whose ledger status is 🟡 In progress, ◐ Partly done, or ✅ Done — make a new folder for that section instead.
+- **Never** change a folder whose status is 🟡 In progress, ◐ Partly done, or ✅ Done, merged or not.
+- If more design changes are made after a handoff, don't touch the handoff folder until the user asks to hand off again.
 - **Legacy per-feature folders:** while they are ⬜ To do, a new change for that section may either be folded into a new section-slug folder that lists them under "Depends on", or, if the user asks, merged into it (then mark them ⏭ Superseded).
 
 ### 5b. Pick the id
 
 The id is `YYYY-MM-DD-NN-<slug>` (date in the project's timezone).
 
-- NN runs per day across all canvases and chats. Right before creating the folder, list `<handoff path>` on `main` (subfolders and any legacy files) and the README ledger, and take the next free number for today.
+- NN runs per day across all canvases and chats. Right before creating the folder, fetch `origin/main`, list `<handoff path>` on `origin/main` (subfolders and any legacy files), and read the ledger in `<handoff path>/README.md`. Also list open sync branches with `git ls-remote origin 'refs/heads/design/sync-*'`. For each of those branches, fetch it and list its `<handoff path>` folder ids and Design notes. Take the next free `NN` for today. A number already used on `origin/main`, in the ledger, or on an unmerged sync PR is not free. Use the same pass for today's sync number `n`: a `design/sync-<d>-<mon>-<n>` ref, or that tag in an open branch's Design notes, is not free.
 - The slug is the **section only**, short and lowercase: `admin-evals`, `create-flow`, `patient-web`. Never put the list of changes in the name; it goes in `changes.md`.
 
 ### 5c. Assemble it locally
@@ -240,10 +246,15 @@ Rules:
 
 ### 5f. Commit on a sync branch
 
-1. Checkout `main`, pull, then create `design/sync-<d>-<mon>-<n>` from it.
-2. Copy each assembled `<id>/` tree into `<handoff path>/<id>/` (create `previews/`, `boards/`, and `boards/_blob/` as needed).
-3. When revising in place (5a), overwrite the existing folder paths in the same commit; drop any preview or board the revision no longer ships.
-4. Check counts and sizes against the local copy, including `support.js` with a size above zero.
+Work in `<design clone dir>` (see Fixed references). Never commit from `<design workspace>`.
+
+1. If the clone does not exist yet, shallow-clone it as in Fixed references. If it does, run `git fetch --depth=50 origin main`.
+2. For a new sync, create `design/sync-<d>-<mon>-<n>` from that fresh `origin/main`. When revising a sync whose PR is not merged yet (5a), fetch that branch and check it out instead of creating a new one.
+3. Copy each assembled `<id>/` tree into `<handoff path>/<id>/` (create `previews/`, `boards/`, and `boards/_blob/` as needed). When revising in place, replace the folder's contents and `git rm` any preview or board the revision drops.
+4. Before committing, check file counts and sizes against the local assembled copy. `support.js` must be present and non-empty (size above zero). Do not commit a folder that fails this check.
+5. Edit the ledger (step 6) in the **same commit** as the folders. One commit per sync.
+6. Commit with the sync tag in the subject, plus any attribution lines the environment's system reminder asks for. Push with `git -c push.negotiate=true push -u origin <branch>`.
+7. Open a docs-only PR with `gh api repos/<owner>/<repo>/pulls -f title=… -f head=… -f base=main -F body=@<file>`. Do not use `gh pr create`: it uses GraphQL, which is blocked in Claude's environment. The body says what each folder covers and what it supersedes, and calls out any edit to the README instruction sections. When this sync revises an unmerged PR, the new commit is the update — do not open a second PR. Give the user the PR link; they merge it, and the developer side builds from `main`.
 
 ## 6. Update the README ledger
 
@@ -255,7 +266,7 @@ Rules:
 
 **The developer side edits this file too**: it owns Status, Done, Commit / PR and Dev notes. So:
 
-1. **Read first.** Open the current README from `main` (or rebase onto `main`) right before editing. Never start from a stale local copy.
+1. **Read first.** Fetch `origin/main` right before editing, and edit the README from that (or from the unmerged sync branch when revising it). Never start from a stale local copy.
 2. **Add the rows.** Append one row per new section folder at the bottom:
    - **Update:** `<id>` without the slug.
    - **What:** `[<Section>: <short summary>](<folder>/prompt.md)`.
@@ -264,17 +275,18 @@ Rules:
    - **Done** and **Commit / PR:** empty.
    - **Design notes:** start with the sync tag, then the changes by id, then "Depends on" and "Replaces". For example: "Sync 7 Dec #1 · C1 errors banner, C2 label on Compare, C3 cached costs · Backend: admin-evals/backend.md · Depends on: 2026-12-07-06."
    - **Dev notes:** empty.
-   - **Revised in place:** add the new sync tag and the new change ids to the existing row's Design notes. Change nothing else in the row.
+   - **Revised in place:** add the new sync tag and the new change ids to the existing row's Design notes. Change nothing else in the row. This is allowed while that sync PR is unmerged, and after merge only when the user explicitly says to put the update into that merged batch (5a). Still never touch a row whose status is 🟡, ◐, or ✅.
 3. **Earlier rows** this update replaces:
    - Add "Changed by <id>" to their Design notes.
    - Set ⏭ Superseded only if the whole earlier update is replaced *and* its status is ⬜ To do or ❔ Not checked.
    - Never change Status, Done, Commit / PR or Dev notes otherwise.
-4. **Leave the rest alone.** Never delete or reorder rows, and never rewrite the instructions above the ledger unless the user asks.
-5. **One commit, one PR.**
+4. **Leave the ledger alone otherwise.** Never delete or reorder rows. On a normal sync, do not rewrite the instructions above the ledger.
+5. **Same commit as the folders.**
+   - The ledger edit is in the same commit as the section folders (see 5f): one commit per sync, sync tag in the subject. While the sync PR is unmerged, a later sync adds another commit on that branch instead of a second PR.
    - If the README changed on `main` since you branched, rebase and keep both sides' cells (each row is one line, so a conflict is one row).
    - Keep the developer side's formatting (it may pad the table).
-   - Commit only files under `<handoff path>`. Open a docs-only PR for the sync branch. Do not touch app code in that PR.
-6. **Keep the instructions current.** The README's "Folder layout" and "How to build" sections must match this skill. If the layout changes, give the user the new text for the developer side to paste in place, rather than rewriting the instructions yourself while the developer side may be editing the file.
+   - Commit only files under `<handoff path>`, plus a pointer README if the repo has one and only when its pointer changes. Do not touch app code.
+6. **Keep the instructions current.** The README's "How updates arrive", "Folder layout", "Status marks", and "Updating the ledger" sections must match this skill. On a normal sync, leave them alone. If the handoff layout or workflow changes, edit those sections in the sync PR, say so in the PR body, and give the user a short note for the developer side to update its `implement-design` skill.
 
 ## 7. Snapshots (only when asked)
 
@@ -282,12 +294,22 @@ If the user asks for a full copy of a canvas, rebuild `<product>-<canvas>-latest
 
 ## 8. Report back
 
-After a canvas-only message, report what changed on the canvas, open decisions, and whether the feature looks ready to hand off. Say nothing about the handoff folder.
+**Link every change to the board that shows it.** Make the name of each change in the reply a link to that board, rather than listing the changes and adding one link to the whole canvas at the end.
+
+- **Board:** `<canvas url>#artboard-<path>`. `<path>` is the filename without `.dc.html`, with every non-alphanumeric character replaced by `-`. Example: `[the detail panel](<canvas url>#artboard-Example-Detail-Dark)`.
+- **Page:** `<canvas url>#page-<page id>`.
+- **Play mode:** `<canvas url>#play-<path>` (same `<path>` as a board link).
+- A change that shows on many boards: link one clear example board and its page.
+- When a canvas has one page per nav section, put new boards on their section's page.
+
+After a canvas-only message, report what changed on the canvas (each change name linked to its board), open decisions, and whether the feature looks ready to hand off. Say nothing about the handoff folder.
 
 After a handoff, keep the report short:
 
-- What changed on the canvas.
+- What changed on the canvas, with each change name linked to its board.
 - The sync tag, branch name, PR link, and each section folder: its id, path under `<handoff path>`, change ids, and the number of previews, boards and blobs. Say which folders were new and which were revised in place.
 - The ledger rows that were added or tagged, and any earlier rows marked as changed or superseded.
 - Anything that couldn't be rendered or exported.
 - Open decisions for the user.
+
+Send downloadable bundles (for example a zip of SVGs) with `SendUserFile`.

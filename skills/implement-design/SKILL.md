@@ -46,7 +46,7 @@ Live handoffs live in the app repo:
         └── _blob/<id>/                # assets
 ```
 
-Each handoff is a numbered **sync** (`Sync <D Mon> #<n>`). Design batches feedback into one sync and creates **one folder per app section** (slug = section only, e.g. `admin-evals`), never per feature, message, or board. Delivery is a branch `design/sync-<d>-<mon>-<n>` with one commit and a docs-only PR touching only `.design/handoff/updates/` (CI should skip `.design/**`). **Build only from `main` after that sync PR merges.** Folders from the same sync never cover the same pages, so they can be built in parallel. Design may revise a folder in place while Status is still ⬜ To do (in a later sync PR; adds a new sync tag to Design notes); it never revises once Status is 🟡, ◐, or ✅ — those changes arrive as a new update with "Replaces:".
+Each handoff is a numbered **sync** (`Sync <D Mon> #<n>`). Design batches feedback into one sync and creates **one folder per app section** (slug = section only, e.g. `admin-evals`), never per feature, message, or board. Delivery is one commit per sync (sync tag in the subject, ledger edit in that commit) on a branch `design/sync-<d>-<mon>-<n>` and a docs-only PR touching only `.design/handoff/updates/` (CI should skip `.design/**`). **Build only from `main` after that sync PR merges.** Folders from the same sync never cover the same pages, so they can be built in parallel. Design revises a folder in place only while its sync PR is still unmerged (another commit on that same branch, new sync tag on the row). After the PR is merged, the next sync is a new folder with "Replaces:", unless the user explicitly asked design to update that merged batch. Design never revises a folder once Status is 🟡, ◐, or ✅.
 
 If a former Drive (or other shared-storage) handoff folder exists, treat it as a **read-only archive** for older ledger rows that still link there. Do not write to it. Prefer the in-repo dated section-folder layout above for new work.
 
@@ -68,11 +68,11 @@ The top of `README.md` holds working instructions. Below that, a ledger of every
 | ✅ | Done |
 | ⏭ | Superseded |
 
-**Design notes** start with the sync tag and change ids (C1…), then dependency lines: `Depends on`, and `Replaces` / `Changed by <id>` when a folder supersedes another. A revise-in-place adds a new sync tag (and new change ids) to the same row.
+**Design notes** start with the sync tag and change ids (C1…), then dependency lines: `Depends on`, and `Replaces` / `Changed by <id>` when a folder supersedes another. A revise-in-place adds a new sync tag (and new change ids) to the same row. That happens on an unmerged sync PR, or on a merged batch only when the user explicitly asked design to update it.
 
 **Ownership:** development owns Status, Done, Commit / PR, and Dev notes. Design appends rows and edits Update, What, Canvas, and Design notes; it may set ⏭ Superseded on ⬜ / ❔ rows. Status edits ride in the build PR; 🟡 may go in that PR or straight to `main`. Each row is one line — on conflict, rebase on `main` and keep both sides' cells.
 
-Neither side rewrites the instructions above the ledger on its own. If the folder layout changes, design gives the user text for the developer side to paste. Edit `README.md` in git only.
+On a normal sync, leave the instructions above the ledger alone. When the handoff layout or workflow changes, design may edit "How updates arrive", "Folder layout", "Status marks", and "Updating the ledger" in the sync PR, say so in the PR body, and ask the user to update this skill. Do not rewrite those sections yourself unless the user asks. Edit `README.md` in git only.
 
 Any agent with the repo can read the ledger and the folders. Orchestrating agents do not need Drive access.
 
@@ -108,8 +108,8 @@ Save `README.md` as soon as each status changes (see [Ledger edits](#ledger-edit
 ### 2. Build the next ⬜ folder
 
 1. Take a ⬜ To do whose `Depends on` folders are done. Prefer oldest first. Same-sync section folders never share pages, so they may run in parallel when Depends on allows it.
-2. **Pull `main`** right before starting — design may have revised the folder in place while it was still ⬜.
-3. Set Status to 🟡 In progress; save the ledger (in the build PR, or straight to `main` when branch rules allow). Do this before building so design will not revise the folder under you.
+2. **Pull `main`** right before starting. After a sync PR merges, design does not revise that folder again unless the user explicitly asked for the update to land in that merged batch, and only while the row is not 🟡, ◐, or ✅. If Design notes or `changes.md` show a newer sync tag than you expected, re-read them.
+3. Set Status to 🟡 In progress; save the ledger (in the build PR, or straight to `main` when branch rules allow). Do this before building so an explicit revise cannot land under you.
 4. Read `prompt.md`, `changes.md`, and `boards/`. If Design notes or `changes.md` show a newer sync tag than you expected, re-read `changes.md` and `prompt.md` for the added rows, then continue.
 5. Build from `boards/` (structure, CSS, tokens, animations/transitions, exact icons). If the prompt links a `backend.md`, do that shared work **once** for the sync. Follow [Order](#order).
 6. Capture in-app screenshots driven by `shots.json`; compare each against `previews/`; fix until they match.
@@ -117,7 +117,7 @@ Save `README.md` as soon as each status changes (see [Ledger edits](#ledger-edit
 
 ### 3. Ledger edits
 
-In `README.md`, edit **only** Status, Done, Commit / PR, and Dev notes. Never edit section folders. Never reorder or delete ledger rows. Never rewrite the instructions above the ledger unless the user pastes updated text from design. Save `README.md` as soon as a status changes. Keep the other side's formatting. Edit in git; do not use a Drive upload / files-to-delete write path.
+In `README.md`, edit **only** Status, Done, Commit / PR, and Dev notes. Never edit section folders. Never reorder or delete ledger rows. Do not rewrite the instructions above the ledger yourself. Design may update those sections in a sync PR when the layout or workflow changes (called out in that PR); follow that text, and update this skill when the user passes on design's note. Save `README.md` as soon as a status changes. Keep the other side's formatting. Edit in git; do not use a Drive upload / files-to-delete write path.
 
 ### 4. Sample data
 

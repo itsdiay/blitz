@@ -79,7 +79,7 @@ If any item lacks an app shot in the PR, fix the layout, re-compare side by side
 - Skipping or approximating animations, transitions, or icons from `boards/`
 - Inventing sample data instead of using `fixtures.json` (synthetic sample data only)
 - Editing section folders, or reordering / deleting ledger rows
-- Rewriting the README instructions above the ledger without user-pasted text from design
+- Rewriting the README instructions above the ledger on your own (design may update them in a sync PR when the layout or workflow changes; follow that text)
 - A permanent ops stub, temporary shell, functional toolbar, or admin table that rearranges regions
 - A new color theme, gradient, radius system, or font stack that diverges from the design
 - A feature change that only adds controls onto a non-design shell when a design update was provided for that surface
