@@ -1,43 +1,46 @@
 ---
 name: pull-request
 description: >-
-  Commit, push, and create or update a pull request. Covers typecheck before
-  push, branch and PR-state safety, conventional titles with an emoji prefix,
-  a plain opening summary, conditional Feature map / Database changes / State
-  map sections, and visual evidence for user-visible UI. Use when committing
-  or pushing to a PR, for /pull-request, or when opening or updating a PR.
+  Commit, push, and create or update a pull request without waiting on local
+  typecheck or lint. After the PR is up, run typecheck, lint, and CI; if a
+  check fails, fix it and push a fixup commit. Also covers branch and PR-state
+  safety, conventional titles with an emoji prefix, a plain opening summary,
+  conditional Feature map / Database changes / State map sections, and visual
+  evidence for user-visible UI. Use when committing or pushing to a PR, for
+  /pull-request, or when opening or updating a PR.
 ---
 
 # Commit, push, and open or update a pull request
 
 This is the workflow for committing, pushing, and opening or updating a PR. Follow it whenever you do that work, not only when the user types `/pull-request`.
 
-Always-on invariants are also in [rules/pull-requests.mdc](../../rules/pull-requests.mdc): never push directly to `main` without explicit confirmation, never merge without an explicit ask in that turn, and run `yarn typecheck` before pushing or opening or updating a PR. The steps below are the full procedure.
+Always-on invariants are also in [rules/pull-requests.mdc](../../rules/pull-requests.mdc): never push directly to `main` without explicit confirmation, never merge without an explicit ask in that turn, and do not block the push or the PR on local typecheck or lint. The steps below are the full procedure.
 
 ## Order
 
 1. **PR state.** Before any push, check the branch's PR. See [Branch and PR state](#branch-and-pr-state).
 2. **Map gates.** Apply [Feature map](#feature-map), [Data map](#data-map), and [State map](#state-map). Omit each section when that gate does not apply.
 3. **Visual evidence.** When the change is user-visible, read [references/visual-evidence.md](references/visual-evidence.md) and follow it: start the app, capture headed-browser shots, upload to the orphan `pr-screenshots` branch, and embed them. When there is no UI change, omit `## Evidence`.
-4. **Typecheck.** Run `yarn typecheck` and fix errors until it is clean. See [Typecheck](#typecheck).
-5. **Stage, commit, and push.** See [Stage, commit, and push](#stage-commit-and-push).
-6. **Title and description.** See [Title](#title) and [Description](#description). Include both unless the user explicitly asks to skip one.
-7. **Open or update.** See [Open or update](#open-or-update).
-8. **Reply.** After a commit is pushed, include a clickable PR link whose label is `<repo> -> <PR title> #<PR number>`.
+4. **Stage, commit, and push.** Do this as soon as the change is committed. Do not wait for typecheck or lint. See [Stage, commit, and push](#stage-commit-and-push).
+5. **Title and description.** See [Title](#title) and [Description](#description). Include both unless the user explicitly asks to skip one.
+6. **Open or update.** Do this immediately after the push so CI starts. See [Open or update](#open-or-update).
+7. **Reply.** After a commit is pushed, include a clickable PR link whose label is `<repo> -> <PR title> #<PR number>`.
+8. **Checks.** After the push and the PR create or update, run typecheck, lint, and watch CI. If a check fails, fix it and push a fixup commit. See [Checks after the push](#checks-after-the-push).
 
 Never merge a PR unless the user explicitly asks to merge in that turn. See [Merge](#merge).
 
-## Typecheck
+## Checks after the push
 
-Before `git push`, `gh pr create`, or an update to an open PR:
+Push and open or update the PR before local typecheck or lint. Do not hold the branch or the PR for those commands. CI should start as soon as the PR exists.
 
-1. Run `yarn typecheck` in the repo being pushed. If the README names an equivalent, run that.
-2. If it fails, fix the errors and re-run until clean.
-3. Do not push or open or update a PR with known type errors unless the user explicitly asks to skip checks.
+Right after the push and the PR create or update:
 
-This applies even when only tests or small follow-ups changed. CI TypeChecks includes those files.
+1. Start `yarn typecheck` in the repo that was pushed. If the README names an equivalent, run that. Start the repo's lint command in the same pass (`yarn lint`, or `yarn lint:errors` when that is the script the repo uses).
+2. Run those locally in the background, or monitor CI on the PR branch, or both. Do not delay the push, the PR, or the reply until they finish.
+3. If a local check or a CI check fails, fix the errors and push a fixup commit to the same PR branch (`git push -u origin HEAD`). Repeat until the checks are clean.
+4. This still applies when the diff is only tests or a small follow-up. CI TypeChecks includes those files.
 
-This plugin has no `package.json`. When the repo being pushed is this plugin, skip typecheck and say so.
+This plugin has no `package.json`. When the repo being pushed is this plugin, skip local typecheck and lint and say so. The check that applies here is the repo's test workflow.
 
 ## Branch and PR state
 
@@ -59,7 +62,7 @@ gh pr view --json state,headRefName,url,title
 
 ## Stage, commit, and push
 
-Only after the PR state is **OPEN** or there is no PR yet, and after typecheck is clean (or skipped as above):
+Only after the PR state is **OPEN** or there is no PR yet. Do not run typecheck or lint before this push.
 
 ```bash
 git add <paths>

@@ -19,6 +19,9 @@ test("pull-request skill owns the workflow and the rule is a stub", () => {
   assert.match(skill, /committing\s+or pushing to a PR/i);
   assert.match(skill, /references\/visual-evidence\.md/);
   assert.match(skill, /yarn typecheck/);
+  assert.match(skill, /Push and open or update the PR before local typecheck or lint/);
+  assert.match(skill, /fixup commit/);
+  assert.doesNotMatch(skill, /Before `git push`, `gh pr create`/);
   assert.match(skill, /gh pr view --json state,headRefName,url,title/);
   assert.match(skill, /git push -u origin HEAD/);
   assert.match(skill, /ManagePullRequest/);
@@ -49,6 +52,8 @@ test("pull-request skill owns the workflow and the rule is a stub", () => {
   assert.ok(ruleLines <= 16, `stub is ${ruleLines} lines`);
   assert.match(rule, /skills\/pull-request\/SKILL\.md/);
   assert.match(rule, /yarn typecheck/);
+  assert.match(rule, /Push and open or update the PR first/);
+  assert.doesNotMatch(rule, /Before `git push` or opening or updating a PR, run `yarn typecheck`/);
   assert.match(rule, /Never push directly to `main`/);
   assert.match(rule, /explicitly asks to merge in that turn/);
   assert.doesNotMatch(rule, /§\d/);

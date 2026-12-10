@@ -26,7 +26,7 @@ The rules live in [rules/README.md](rules/README.md).
 | `feature-map` | building or updating a Feature Map of the app you are working in |
 | `data-map` | building or updating a Data Map of the app you are working in (sibling of the feature map) |
 | `state-map` | states, invariants, and transitions next to the feature map and data map: one file per domain or feature area, related machines together, plus an index |
-| `pull-request` | committing, pushing, and opening or updating a PR (typecheck, branch safety, emoji title, plain opening summary, conditional Feature map / Database changes / State map / Evidence; screenshots in `references/visual-evidence.md`) |
+| `pull-request` | committing, pushing, and opening or updating a PR right away (branch safety, emoji title, plain opening summary, conditional Feature map / Database changes / State map / Evidence; typecheck, lint, and CI after the push; screenshots in `references/visual-evidence.md`) |
 | `setup-local-dev` | getting an app repo running locally and writing `.cursor/rules/local-dev.mdc` |
 | `settle-review` | settling a review |
 | `product-events` | structured logging and Slack notifications for a business/product event |

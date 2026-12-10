@@ -1,10 +1,10 @@
 ---
-description: "Never push to main or merge without an explicit ask. Typecheck before every push or PR. The pull-request skill is the full workflow."
+description: "Never push to main or merge without an explicit ask. Push the PR first; fix if checks fail. The pull-request skill is the full workflow."
 ---
 
 # Pull requests
 
 - Never push directly to `main` without explicit confirmation in this turn.
 - Never merge a PR (`gh pr merge`, an API merge, or a merge commit into `main`) unless the user explicitly asks to merge in that turn. Opening a PR, pushing, waiting for CI, or fixing review comments is not permission. An earlier "merge when green" is not standing authorization.
-- Before `git push` or opening or updating a PR, run `yarn typecheck` in the repo being pushed and fix errors until it is clean. Do not push with known type errors unless the user explicitly asks to skip checks.
-- Commit, push, PR title and description, map gates, visual evidence, and the PR link format: [skills/pull-request/SKILL.md](../skills/pull-request/SKILL.md).
+- Do not wait on local typecheck or lint before `git push` or opening or updating a PR. Push and open or update the PR first. If `yarn typecheck`, lint, or CI then fails, fix the errors and push a fixup commit to that PR branch.
+- Commit, push, PR title and description, map gates, visual evidence, checks after the push, and the PR link format: [skills/pull-request/SKILL.md](../skills/pull-request/SKILL.md).
