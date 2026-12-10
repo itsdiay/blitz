@@ -185,7 +185,15 @@ envFrom:
 
 The process entry is `apps/<app>/start.sh`: universal-auth `infisical login`, then `infisical run`. The migrate Job command is `/app/apps/<app>/migrate.sh` with the same bootstrap Secret. Script steps, flags, and the five bootstrap key names: [infisical.md](../../yarn-monorepo-scaffold/add-app/references/infisical.md).
 
-Set `DATABASE_URL` and `REDIS_URL` in Infisical (`infisical secrets set`, value in a `0600` file, `--projectId`, `--env prod`, `--path /`, `--silent`). Same page. Do not put those URLs in the bootstrap Secret.
+## What the bootstrap Secret is not
+
+The Secret named `<app>-infisical-bootstrap` has exactly these keys: `INFISICAL_SITE_URL`, `INFISICAL_CLIENT_ID`, `INFISICAL_CLIENT_SECRET`, `INFISICAL_PROJECT_ID`, `INFISICAL_ENVIRONMENT`. Same five names as a Railway service ([railway-infra](../../railway-infra/RECIPE.md)). On GKE they live in this gitignored Secret (or in Terraform `kubernetes_secret_v1` fed from gitignored tfvars). On Railway they live as dashboard variables with `preserve()`.
+
+Do not add any other key to that Secret. Do not put `DATABASE_URL`, `REDIS_URL`, a JWT, or an API key in it, in a second Secret, in a ConfigMap, or on the Deployment as `env.value`. Inline `env:` is only `PROCESS_ROLE`, `PORT`, and `USE_INTERNAL_NETWORK`.
+
+`INFISICAL_ENVIRONMENT` is the Infisical slug for this cluster. Confirm it. A dev or staging slug on a production pod injects the wrong database.
+
+Set `DATABASE_URL` and `REDIS_URL` in Infisical (`infisical secrets set`, value in a `0600` file, `--projectId`, `--env prod`, `--path /`, `--silent`). Same page. The pod receives them from `infisical run`, not from Kubernetes.
 
 ## Private service URLs
 

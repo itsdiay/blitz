@@ -54,7 +54,7 @@ One-time setup runbooks live under [recipes/](recipes/README.md). A recipe is a 
 | [`grok-cloud-agent-toolkit`](recipes/grok-cloud-agent-toolkit/RECIPE.md) | installing cloud-agent bootstrap, `verify`, seed/login, `shot`, DB guards, and a secrets wrapper into an app repo |
 | [`yarn-monorepo-scaffold`](recipes/yarn-monorepo-scaffold/RECIPE.md) | creating a Yarn 4 workspace, then adding an app or a package |
 | [`gcp-gke-infra`](recipes/gcp-gke-infra/RECIPE.md) | provisioning GCP Terraform, Cloud SQL, Memorystore, GKE, and the deploy workflow |
-| [`railway-infra`](recipes/railway-infra/RECIPE.md) | Railway `staging` / `production`, web and worker services, Postgres, Redis/Valkey, private networking, domains, and PR previews |
+| [`railway-infra`](recipes/railway-infra/RECIPE.md) | Railway from GitHub, Infisical bootstrap (five vars only), private networking, and custom domains |
 
 ## Add a skill
 

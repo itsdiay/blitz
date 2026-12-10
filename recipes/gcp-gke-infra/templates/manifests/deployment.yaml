@@ -38,6 +38,8 @@ spec:
           ports:
             - name: http
               containerPort: <container-port>
+          # Inline env is only these flags. App secrets come from Infisical
+          # after start.sh, not from another key on this list.
           env:
             - name: PROCESS_ROLE
               value: <process-role>

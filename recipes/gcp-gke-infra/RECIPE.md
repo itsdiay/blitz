@@ -31,6 +31,24 @@ infra/gcp/k8s/                namespace, migrate Job, Deployments, Ingress
 
 Copy the modules and manifests. Do not write a new Postgres, Redis, or Kubernetes design.
 
+## The bootstrap rule
+
+**App secrets never go in the cluster.** Not in the bootstrap Secret, not in any other Kubernetes Secret or ConfigMap, and not as inline `env:` values on a Deployment.
+
+The bootstrap Secret has exactly five keys. They are the same five Railway stores as dashboard variables ([railway-infra](../railway-infra/RECIPE.md)). Only the home of those five changes.
+
+| Key | What it is |
+| --- | --- |
+| `INFISICAL_SITE_URL` | Infisical instance |
+| `INFISICAL_CLIENT_ID` | Universal-auth machine identity |
+| `INFISICAL_CLIENT_SECRET` | That identity's secret |
+| `INFISICAL_PROJECT_ID` | That app's Infisical project (`.infisical.json` `workspaceId`) |
+| `INFISICAL_ENVIRONMENT` | Infisical env slug for this cluster. Confirm the slug. A dev or staging slug on a production pod injects the wrong database |
+
+`start.sh` reads those five, logs in, and `infisical run` injects the rest. `DATABASE_URL`, `REDIS_URL`, JWT or session secrets, and API keys live in Infisical. Pods with `USE_INTERNAL_NETWORK=true` then select the private URLs Infisical already holds.
+
+Inline `env:` on a Deployment is only non-secret runtime flags: `PROCESS_ROLE`, `PORT`, `USE_INTERNAL_NETWORK`. Nothing else.
+
 Canonical source, named once: the canonical reference repo, tree `infra/gcp/`. If the target repo already has an infra root, keep that root and its resource names. Do not rename them onto the canonical names, and do not add workloads the repo does not have.
 
 Details:
@@ -66,7 +84,7 @@ Never print values. Never commit `terraform.tfvars` passwords, `backend.hcl`, PE
 | --- | --- | --- |
 | `DATABASE_URL` / `DATABASE_PUBLIC_URL` | Infisical | Pods (private) and laptops (public) |
 | `REDIS_URL` / `REDIS_PUBLIC_URL` | Infisical | Pods (private) and laptops (stunnel) |
-| Infisical bootstrap keys (five names in [infisical.md](../yarn-monorepo-scaffold/add-app/references/infisical.md)) | Gitignored Kubernetes Secret, or Terraform when the target already creates it | `start.sh` / `migrate.sh` at pod start |
+| The five `INFISICAL_*` bootstrap keys, and only those | Gitignored Kubernetes Secret (`<app>-infisical-bootstrap`), or Terraform when the target already creates it | `start.sh` / `migrate.sh` at pod start |
 | `WIF_PROVIDER`, `DEPLOY_CI_SA_EMAIL` | GitHub Actions secrets (`gh secret set`) | Deploy workflow |
 | `GCP_PROJECT_ID`, `PROD_DEPLOY_ENABLED` | GitHub Actions variables (`gh variable set`) | Deploy workflow |
 | Origin cert PEMs | Outside git; Terraform variables only | Ingress pre-shared cert |
@@ -154,7 +172,8 @@ Keep the target's existing choices. Do not rename them onto the canonical tree, 
 
 - [ ] `terraform init` uses the bootstrap bucket. No `backend.hcl` or filled tfvars is committed. `prevent_destroy` is set on the state bucket.
 - [ ] VPC, NAT, and private services exist before Cloud SQL and Memorystore.
-- [ ] `module.sql_app[0]` and Memorystore outputs are in Infisical as private and public URLs. Nothing from those outputs is in git.
+- [ ] `module.sql_app[0]` and Memorystore outputs are in Infisical as private and public URLs. Nothing from those outputs is in git, in the bootstrap Secret, in a ConfigMap, or in a Deployment `env:` list.
+- [ ] The bootstrap Secret has the five `INFISICAL_*` keys and no other keys. `INFISICAL_ENVIRONMENT` is the production slug.
 - [ ] A pod with `USE_INTERNAL_NETWORK=true` reaches private `DATABASE_URL` and `REDIS_URL`. A laptop with `false` uses the public URLs.
 - [ ] Image pull works (`roles/artifactregistry.reader` on the node service account). The running image tag matches the Artifact Registry tag the workflow pushed.
 - [ ] Migrate Job completes. Deployments become Ready. Ingress annotations match `terraform output` ([custom-domains](references/custom-domains.md)).
@@ -174,6 +193,7 @@ Keep the target's existing choices. Do not rename them onto the canonical tree, 
 - A second Redis (a hand-rolled VM, a Helm chart, or Memorystore without AUTH) beside `modules/memorystore_redis` and `modules/redis_public_proxy`.
 - A simpler Postgres (public IP only, SSL optional, no private services peering).
 - Secrets in git, or secrets baked into images.
+- `DATABASE_URL`, `REDIS_URL`, an API key, or any other app env var in the bootstrap Secret, in another Kubernetes Secret or ConfigMap, or as an inline Deployment `env:` entry. Inline env is `PROCESS_ROLE`, `PORT`, and `USE_INTERNAL_NETWORK` only.
 - Recreating a deleted state bucket.
 - Copying a Cloud Run module. The runtime is GKE Autopilot.
 - Adding deploy jobs to the pull-request check workflow.

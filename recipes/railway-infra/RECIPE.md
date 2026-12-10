@@ -1,261 +1,215 @@
 # Recipe: Railway infra
 
-End-to-end setup for an app from [yarn-monorepo-scaffold](../yarn-monorepo-scaffold/RECIPE.md), or a standalone service: a **Railway** project, `staging` and `production` environments, web and worker services, managed Postgres and Redis/Valkey, secrets, private networking, health checks, custom domains, and PR preview environments. The GCP/GKE alternative is [gcp-gke-infra](../gcp-gke-infra/RECIPE.md).
+End-to-end setup for an app from [yarn-monorepo-scaffold](../yarn-monorepo-scaffold/RECIPE.md) (or a standalone service that already has a Dockerfile): a **Railway** project, GitHub deploys, and **Infisical** as the only store for app secrets. The GKE alternative is [gcp-gke-infra](../gcp-gke-infra/RECIPE.md). The five bootstrap variables are the same list on both. Only where they live changes: Railway dashboard service variables here, a gitignored Kubernetes Secret on GKE.
 
 ```text
-Railway project
-  production                         staging          (duplicate of production)
-    web        worker                   web    worker
-    postgres   redis/valkey             postgres  redis/valkey
-        │ private DNS *.railway.internal
+GitHub main
+        │ push deploys the image. It does not apply .railway/railway.ts
         ▼
-GitHub auto-deploy  or  optional Actions workflow
-PR preview environments (ephemeral) when prDeploys is on
+Railway service
+  five INFISICAL_* bootstrap vars (dashboard, preserve() in railway.ts)
+  non-secret flags only (PROCESS_ROLE, PORT, REDIS_FAMILY, public origins)
+        │ start.sh: universal-auth, then infisical run
+        ▼
+Infisical project for that app (.infisical.json workspaceId)
+  DATABASE_URL, REDIS_URL, JWT, S3, third-party API keys
 ```
 
-Pick one config model. A TypeScript repo (the monorepo recipe is one) uses [`.railway/railway.ts`](templates/railway.ts). A repo with no TypeScript uses [`railway.json`](templates/railway.json). Do not manage the same service with both. If the repo already has `railway.toml`, keep that file and do not add `railway.json` beside it. `railway.toml` uses the same `build` / `deploy` keys.
+## The bootstrap rule
+
+**App secrets never go on the Railway service.** Not as variables, not as `preserve()` leftovers, not as `${{Postgres.DATABASE_URL}}` references.
+
+Exactly five bootstrap variables live on each service. Enter them in the Railway dashboard. Declare each with `preserve()` in [`.railway/railway.ts`](templates/railway.ts) so `railway config apply` keeps the dashboard value and does not wipe it.
+
+| Name | What it is |
+| --- | --- |
+| `INFISICAL_SITE_URL` | Infisical instance (`https://app.infisical.com` or the self-hosted origin) |
+| `INFISICAL_CLIENT_ID` | Universal-auth machine identity |
+| `INFISICAL_CLIENT_SECRET` | That identity's secret |
+| `INFISICAL_PROJECT_ID` | That app's Infisical project. Same value as the committed `.infisical.json` `workspaceId`. Each app has its own project |
+| `INFISICAL_ENVIRONMENT` | Infisical env slug for this Railway environment (production slug on the production service). Read the slug in Infisical before you type it. A dev or staging slug on a production service injects the wrong database |
+
+`start.sh` exits 1 if any of the five is empty, logs in, then `exec infisical run`. The process sees Infisical's secrets. It does not see a copy of them stored on Railway.
+
+**Also allowed on the Railway service, and only these:** non-secret platform and role flags.
+
+- `PROCESS_ROLE` (`api`, `worker`, `sockets`, `all`) or `RUN_WORKERS`
+- `PORT`, `NODE_OPTIONS`
+- `REDIS_FAMILY=0` (dual-stack). Railway private DNS can resolve IPv6-only on older environments. IPv4-only (`REDIS_FAMILY=4`) fails there
+- Internal upstreams: `http://<service>.railway.internal:<port>`. A public API URL from another service on the same project loops through the edge
+- Host-owned public origins: `API_PUBLIC_URL`, `CORS_ALLOWED_ORIGINS`, and the same kind of public URL
+
+**Do not put these on Railway:** `DATABASE_URL`, `REDIS_URL`, JWT or session secrets, S3 keys, third-party API keys, or any other app secret or connection string. Those live in Infisical. `infisical run` injects them at start.
+
+`infisical run` overwrites a host variable when Infisical has the same name. Keep host-owned public URLs out of Infisical, or save the host value and export it again inside the injected command (the `VITE_API_URL` build pattern below).
+
+Do not declare Railway `postgres()`. App databases are external (Neon, Supabase, Cloud SQL). The URL is an Infisical secret. Declare Railway `redis()` only when this project already uses Railway Redis. Railway's managed database is Redis. Managed Redis HA is not a Valkey fork (a self-managed Valkey image would be a different service, and this recipe does not use one).
 
 ## What it sets up
 
-1. **Project** linked to this repo, with environments `production` and `staging`.
-2. **Web service** and **worker service**. Monorepos keep the repo root as the build context so `packages/*` stay visible. Standalone services may set a root directory.
-3. **Managed Postgres** and **managed Redis** (Redis-protocol; Railway's image may be Valkey). Apps reference `${{Postgres.DATABASE_URL}}` and `${{Redis.REDIS_URL}}`.
-4. **Secrets** as Railway service variables. Optional Infisical: only the bootstrap machine-identity names live on Railway; `start.sh` still pulls the rest.
-5. **Private networking** for service-to-service and service-to-database traffic (`*.railway.internal`).
-6. **Health check** on the web process, a **custom domain** when you have one, and **PR preview environments**.
-7. **Deploys** from the connected GitHub repo, or from the optional Actions workflow. Not both on the same branch.
+1. **Project** linked to the repo. GitHub source `github("<owner>/<repo>", { branch: "main" })`. A push builds and deploys that source. It does not apply IaC.
+2. **`.railway/railway.ts`** applied by hand: `railway config plan`, owner review, `railway config apply`.
+3. **API and worker** from one Dockerfile at `apps/<app>/Dockerfile`. Build context is the repo root (`rootDirectory: "/"`) so Yarn workspaces resolve. The worker has no public domain.
+4. **Five Infisical bootstrap variables** per service, plus the non-secret flags above.
+5. **`start.sh` / `migrate.sh`** in the image. Migrations are a pre-deploy command or a one-shot service, both running `migrate.sh` so the database URL comes from Infisical.
+6. **Private networking** between services (`*.railway.internal`) and a custom domain attached with `railway domain` before it is listed in the TypeScript file (`port: 0` follows `PORT`).
+
+`railway.json` and `railway.toml` are legacy per-service config. Railway deprecated them. Existing files stop being read on 2027-01-01. Do not add one. New services use `.railway/railway.ts`.
 
 Templates:
 
 | Path | Purpose |
 | --- | --- |
-| [`templates/railway.ts`](templates/railway.ts) | Project IaC for a TypeScript repo. Copy to `.railway/railway.ts` |
-| [`templates/railway.json`](templates/railway.json) | One service's build and deploy settings when the repo has no TypeScript |
-| [`templates/Dockerfile`](templates/Dockerfile) | Starter image when Railpack is not enough. Context is the repo root |
-| [`templates/deploy-railway.yml`](templates/deploy-railway.yml) | Optional GitHub Actions deploy. Skip it when Railway's GitHub integration is connected |
+| [`templates/railway.ts`](templates/railway.ts) | Copy to `.railway/railway.ts`. Bootstrap `preserve()`, Dockerfile build, worker drain |
+| [`templates/Dockerfile`](templates/Dockerfile) | `node:24-bookworm-slim`, pinned Infisical CLI tarball, `start.sh` as the command |
+| [`templates/start.sh`](templates/start.sh) | Copy to `apps/<app>/start.sh` |
+| [`templates/migrate.sh`](templates/migrate.sh) | Copy to `apps/<app>/migrate.sh` |
+
+Login and inject flags also live in [infisical.md](../yarn-monorepo-scaffold/add-app/references/infisical.md). The five names match the GKE bootstrap Secret in [gcp-gke-infra](../gcp-gke-infra/RECIPE.md).
 
 ## Prerequisites
 
-- Railway CLI (`railway`) and a Railway account. Owner approval before creating a project, database, domain, or token.
-- The app listens on `0.0.0.0` and `process.env.PORT`. Railway sets `PORT`. A browser app cannot call `*.railway.internal`; only other Railway services can.
-- For a monorepo: Yarn workspace names (`@<scope>/<app>`) from [yarn-monorepo-scaffold](../yarn-monorepo-scaffold/RECIPE.md).
-- For a custom domain: DNS you can edit.
-- For Actions deploys: a project token stored as GitHub secret `RAILWAY_TOKEN`. Never print it.
+- Railway CLI (`railway`) and a Railway account. Owner approval before `railway config apply`, a domain, or a new Redis.
+- The app listens on `0.0.0.0` and `process.env.PORT`.
+- One Infisical project per app. `.infisical.json` `workspaceId` is `INFISICAL_PROJECT_ID`.
+- A machine identity (universal auth) whose client id and secret you can paste into the Railway dashboard once. Never commit them.
+- Yarn workspace names (`@<scope>/<app>`) when this repo is the monorepo.
 
 ## Secrets and where they live (names only)
 
-Never commit values in `railway.json`, `railway.toml`, `.railway/railway.ts`, or workflow files. `preserve()` in the TypeScript config keeps an existing secret Railway could not print.
+Never print values. Never commit the five bootstrap values. `preserve()` stores no value in git.
 
-| Secret name | Lives in | Used by |
+| Name | Lives in | Used by |
 | --- | --- | --- |
-| `DATABASE_URL` | Railway variable reference `${{Postgres.DATABASE_URL}}` | Web and worker, private network |
-| `REDIS_URL` | Railway variable reference `${{Redis.REDIS_URL}}` | Web and worker, private network |
-| App secrets (API keys, and the rest) | Railway service variables (`railway variable set` from stdin) | That service |
-| `INFISICAL_CLIENT_ID` / `INFISICAL_CLIENT_SECRET` / `INFISICAL_SITE_URL` | Railway variables, only if you keep Infisical | `start.sh` universal-auth |
-| `RAILWAY_TOKEN` | GitHub Actions secret, only if you use the workflow | `railway up` |
-
-Service names inside `${{…}}` are case-sensitive and must match the service you created (`Postgres`, `Redis`, or whatever `railway service list` shows).
-
-Infisical flag and overlay detail, when you use it: [infisical.md](../yarn-monorepo-scaffold/add-app/references/infisical.md). Do not copy every app secret into both Infisical and Railway. One source of truth.
+| The five `INFISICAL_*` bootstrap vars | Railway dashboard service variables. `preserve()` in `.railway/railway.ts` | `start.sh` / `migrate.sh` |
+| `DATABASE_URL`, `REDIS_URL`, JWT, S3, API keys | That app's Infisical project, env slug = `INFISICAL_ENVIRONMENT` | The process after `infisical run` |
+| `PROCESS_ROLE`, `PORT`, `NODE_OPTIONS`, `REDIS_FAMILY`, `API_PUBLIC_URL`, `CORS_ALLOWED_ORIGINS`, `http://<service>.railway.internal:<port>` | Railway service variables (plain strings, not secrets) | The process, and Vite/Next only when a public URL must win over Infisical at image build |
 
 ## Ordered steps
 
-### A. Project and environments
+### A. Project and the TypeScript file
 
-1. From the repo root, create and link a project (or link one that already exists):
+1. Link the project from the repo root:
 
    ```bash
-   railway init --name <project>
    railway link --project <project>
    railway status --json
    ```
 
-2. Railway starts you in `production`. Create `staging` by cloning that environment after the services in step B exist (duplicating copies service config and variables):
+2. Copy [`templates/railway.ts`](templates/railway.ts) to `.railway/railway.ts`. Fill `<owner>/<repo>`, service names, and domains. Spread `infisicalBootstrap()` on every service. Do not add `DATABASE_URL` or `REDIS_URL` to `env`.
+3. If the project **already** has Railway Redis or a volume, declare that `redis()` and `volume()` in the file before the first apply. Leaving them out deletes them. A new project that does not use Railway Redis leaves them out.
+4. Plan, then apply only after the owner accepts that plan:
 
    ```bash
-   railway environment new staging --duplicate production
-   railway environment list --json
+   railway config plan
+   railway config apply
    ```
 
-3. Later commands that must hit one environment pass `--environment production` or `--environment staging`. `railway environment link <environment>` switches the directory default.
+   A later `git push` rebuilds services whose `watchPatterns` match. It does not re-apply `.railway/railway.ts`.
 
-### B. Web and worker services
+### B. Image, start, and the five bootstrap vars
 
-Shared monorepo (apps import `packages/*`): do **not** set `source.rootDirectory` to `apps/<app>`. The build needs the workspace root. Scope with commands and watch paths:
+1. Copy [`templates/Dockerfile`](templates/Dockerfile) to `apps/<app>/Dockerfile`. Copy [`templates/start.sh`](templates/start.sh) and [`templates/migrate.sh`](templates/migrate.sh) next to it and `chmod +x` them. The Dockerfile path in `railway.ts` is `apps/<app>/Dockerfile`. Root directory stays `/`.
+2. `watchPatterns` cover `apps/<app>/**`, `packages/**`, `package.json`, `yarn.lock`, `.yarnrc.yml`, and `tsconfig.base.json`, plus the Dockerfile.
+3. `start` is `./apps/<app>/start.sh`. Railway runs that path with no shell, so the file must be executable. `PROCESS_ROLE` (`api`, `worker`, `sockets`, `all`) or `RUN_WORKERS` selects the process inside the app. The worker service sets `PROCESS_ROLE=worker` and has no `domains`.
+4. Health check is `/health` or `/api/health`, `healthcheckTimeout: 300`. Restart is `ON_FAILURE` with 10 retries. The worker sets `overlapSeconds` and `drainingSeconds` so the previous replica drains on SIGTERM instead of dying mid-job.
+5. In the Railway dashboard, set the five bootstrap variables on **each** service (api and worker each have their own). `INFISICAL_PROJECT_ID` matches that app's `.infisical.json`. `INFISICAL_ENVIRONMENT` is the slug for this Railway environment. Confirm the slug. Do not point production at `dev` or `staging`.
+6. Re-apply after the `preserve()` keys exist so the file and the dashboard agree. Apply keeps the dashboard values. It does not copy them into git.
 
-```bash
-railway add --service web --json
-railway add --service worker --json
+`start.sh` copies the client id and secret into `INFISICAL_UNIVERSAL_AUTH_CLIENT_ID` and `INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET`, logs in without those values on argv, checks the token is non-empty, unsets the client id and secret, then `exec infisical run`.
 
-railway environment edit --service-config web \
-  build.buildCommand "yarn workspace @<scope>/<app> build"
-railway environment edit --service-config web \
-  deploy.startCommand "yarn workspace @<scope>/<app> start"
-railway environment edit --service-config web \
-  build.watchPatterns '["apps/<app>/**","packages/**","yarn.lock","package.json"]'
+### C. Migrations
 
-railway environment edit --service-config worker \
-  build.buildCommand "yarn workspace @<scope>/<worker> build"
-railway environment edit --service-config worker \
-  deploy.startCommand "yarn workspace @<scope>/<worker> start"
-railway environment edit --service-config worker \
-  build.watchPatterns '["apps/<worker>/**","packages/**","yarn.lock","package.json"]'
-```
+Pick one. Both run `migrate.sh`, which is the same login as `start.sh` and then the app migrate command under `infisical run`.
 
-`yarn workspace` filters on the `name` field in `package.json`, not the directory name.
+- **Pre-deploy** on the API service only: `preDeployCommand` `./apps/<app>/migrate.sh`. The worker does not migrate.
+- **One-shot service:** same image, `start` `./apps/<app>/migrate.sh`, `restartPolicyType: "NEVER"`, no public domain, same five bootstrap variables.
 
-Standalone service, or an app that does not import workspace packages: set a root directory instead of workspace filters.
+Do not point a migration at a Railway `DATABASE_URL` variable. The URL is in Infisical.
 
-```bash
-railway environment edit --service-config <service> source.rootDirectory "/apps/<app>"
-```
+### D. Private networking and Redis
 
-**Builder.** Railpack is the default. Pin Node to the monorepo `.nvmrc` with service variable `RAILPACK_NODE_VERSION=24`. When the app already has a Dockerfile from the monorepo recipe, point at it and keep the context at the repo root so `COPY` of workspace `package.json` files still works:
-
-```bash
-railway environment edit --service-config web build.builder DOCKERFILE
-railway environment edit --service-config web build.dockerfilePath "apps/<app>/Dockerfile"
-```
-
-If there is no Dockerfile yet, start from [`templates/Dockerfile`](templates/Dockerfile) or stay on Railpack. Do not use NIXPACKS.
-
-**Worker** gets no public domain. It reaches Postgres, Redis, and the web service on the private network (step D).
-
-**Migrations.** When the app has a migrate script, set a pre-deploy command so it runs against that environment's private `DATABASE_URL` before the new process starts:
-
-```bash
-railway environment edit --service-config web \
-  deploy.preDeployCommand "yarn workspace @<scope>/<app> migrate"
-```
-
-TypeScript repos: copy [`templates/railway.ts`](templates/railway.ts) to `.railway/railway.ts`, fill placeholders, then `railway config plan`. Apply only after the owner approves that plan. Do not pass `--yes` or `--confirm-destructive` until they do.
-
-### C. Postgres and Redis/Valkey
-
-List services first so a retry does not create a second database.
-
-```bash
-railway service list --json
-railway add --database postgres --json
-railway add --database redis --json
-```
-
-`--database` is cumulative: one flag per command. The Redis service is the Redis-protocol store (Railway may run Valkey). Wire the private URLs. Match the service names from `railway service list`:
-
-```bash
-railway variable set 'DATABASE_URL=${{Postgres.DATABASE_URL}}' --service web
-railway variable set 'REDIS_URL=${{Redis.REDIS_URL}}' --service web
-railway variable set 'DATABASE_URL=${{Postgres.DATABASE_URL}}' --service worker
-railway variable set 'REDIS_URL=${{Redis.REDIS_URL}}' --service worker
-```
-
-Repeat with `--environment staging` after staging exists. Do not point production at the staging database.
-
-`DATABASE_URL` from the Postgres service is the private URL. `${{Postgres.DATABASE_PUBLIC_URL}}` needs a TCP proxy and exposes the database. Use it only for a laptop that cannot join the private network, and not for production app servers. Browsers cannot use the private URL. The web service talks to Postgres; the user's browser talks to the web service's public domain.
-
-### D. Private networking
-
-Private hostnames look like `<service>.railway.internal`. Railway also sets `RAILWAY_PRIVATE_DOMAIN` on every service. Reference another service instead of hardcoding the host:
+Service-to-service HTTP uses the private hostname:
 
 ```text
-WEB_HOST=http://${{web.RAILWAY_PRIVATE_DOMAIN}}:${{web.PORT}}
+http://<service>.railway.internal:<port>
 ```
 
-```bash
-railway variable set 'WEB_HOST=http://${{web.RAILWAY_PRIVATE_DOMAIN}}:${{web.PORT}}' --service worker
-railway private-network status --service web --json
+Put that on the caller as a plain variable (`API_UPSTREAM` or the name the app already reads). Do not send that hop through the public domain.
+
+`REDIS_FAMILY=0` on every service that opens Redis. The Redis URL itself still comes from Infisical, whether the server is Railway Redis or an external one.
+
+Browsers cannot resolve `*.railway.internal`. The browser uses `API_PUBLIC_URL`.
+
+### E. Custom domains
+
+1. Attach the hostname first:
+
+   ```bash
+   railway domain <domain> --service <api> --json
+   ```
+
+2. Add the DNS records the CLI prints.
+3. Then list it in `.railway/railway.ts` as `{ domain: "<domain>", port: 0 }` and apply. `port: 0` follows `PORT`. Listing a domain that `railway domain` has not created yet does not register it.
+
+### F. Web images that inline env at build time
+
+Vite and Next bake public env into the client bundle at `docker build`. Railway passes a service variable into the build only when the Dockerfile declares it as `ARG`.
+
+Declare the five bootstrap names as `ARG`. Do not also set them as `ENV`. `ENV` keeps the client id and secret in an image layer. The build stage runs the same login as `start.sh`, then `infisical run` around the web build.
+
+`infisical run` overwrites a same-named host variable. When the host must win (a Railway `VITE_API_URL` that is not the value stored in Infisical), capture it and export it again inside the injected command:
+
+```sh
+host_vite_api_url="${VITE_API_URL-}"
+exec infisical run \
+  --token "$INFISICAL_TOKEN" \
+  --projectId "$INFISICAL_PROJECT_ID" \
+  --env "$INFISICAL_ENVIRONMENT" \
+  --recursive \
+  -- sh -c 'if [ -n "$1" ]; then export VITE_API_URL="$1"; fi; exec yarn workspace @<scope>/<app> build' \
+  sh "$host_vite_api_url"
 ```
 
-`railway private-network update <prefix>` takes the label without `.railway.internal`.
+An empty host value leaves Infisical's value. Do not pass `NEXT_PUBLIC_*` or `VITE_*` secrets as `ENV` in the runtime stage.
 
-| Traffic | Use |
-| --- | --- |
-| Browser → web | Public domain |
-| Worker → web, web → worker | `RAILWAY_PRIVATE_DOMAIN` |
-| Service → Postgres / Redis | Private `DATABASE_URL` / `REDIS_URL` |
+### G. Staging
 
-### E. Secrets
-
-Railway variables are the default. Stdin so the value is not in shell history:
-
-```bash
-printf "%s" "$SECRET_VALUE" | railway variable set API_KEY --stdin --service web --environment production
-```
-
-Variable changes redeploy unless you pass `--skip-deploys`.
-
-**Optional Infisical.** If `start.sh` already logs in and runs `infisical run`, set only the bootstrap names on the Railway service (`INFISICAL_CLIENT_ID`, `INFISICAL_CLIENT_SECRET`, `INFISICAL_SITE_URL` or `INFISICAL_PROJECT_ID`, matching [infisical.md](../yarn-monorepo-scaffold/add-app/references/infisical.md)). Do not also paste `DATABASE_URL` into Infisical and into Railway unless one of them is a reference to the other. Staging and production are different Infisical environments (`--env staging` vs `--env prod`) when you use that path.
-
-### F. Health checks
-
-The web process must answer on the Railway `PORT` before the timeout. Set the path the app already serves (often `/health`):
-
-```bash
-railway environment edit --service-config web deploy.healthcheckPath "/health"
-railway environment edit --service-config web deploy.healthcheckTimeout 300
-```
-
-[`templates/railway.json`](templates/railway.json) has the same keys for the non-TypeScript fallback. A worker with no HTTP port does not get a healthcheck path.
-
-### G. Custom domains
-
-Generate the Railway domain first, then add the name you own. The CLI prints the DNS records. Add the routing record and the ownership TXT exactly as returned.
-
-```bash
-railway domain --service web --environment production --json
-railway domain <domain> --service web --environment production --json
-railway domain status <domain> --service web --json
-```
-
-One Railway-provided domain per service. Several custom domains are fine. Requests can 404 until the TXT check passes. Use staging's own hostname, not the production name. `railway domain certificate retry <domain>` when issuance fails.
-
-### H. PR preview environments
-
-Turn on PR deploys for the project (this is a project setting, not a service variable). From the Railway dashboard, or the GraphQL helper in the Railway CLI docs: `projectUpdate` with `prDeploys: true`.
-
-Ephemeral environments show up as:
-
-```bash
-railway environment list --ephemeral --json
-```
-
-In `railway.json`, `environments.pr` overrides only the PR environment (see the template). Previews get their own database only if you wire that on purpose. Do not point a preview at production `DATABASE_URL`.
-
-### I. Deploy
-
-**Default:** connect the GitHub repo to the service (production tracks `main`, staging tracks the branch you set). Pushes deploy. You do not need a workflow.
-
-**Optional Actions path:** copy [`templates/deploy-railway.yml`](templates/deploy-railway.yml) to `.github/workflows/deploy-railway.yml` and set secret `RAILWAY_TOKEN`. Do not also enable Railway's GitHub auto-deploy on that same branch.
-
-A detached `railway up --detach` only means the build is queued. In CI, `--ci` waits and its exit code is the result. Confirm with:
-
-```bash
-railway deployment list --service web --environment production --json
-railway logs --service web --environment production --lines 100 --json
-```
-
-Success is status `SUCCESS`. `FAILED` / `CRASHED` is not a deploy.
+A `staging` Railway environment is a second copy of the services, not a second Infisical project, unless the app already has one project per environment. Set `INFISICAL_ENVIRONMENT` on the staging services to the staging slug. Read the slug. Do not reuse the production slug. Do not share the production database by pointing staging at the production Infisical env.
 
 ## How to verify it works
 
-- [ ] `railway status --json` shows the linked project. `railway environment list` includes `production` and `staging`.
-- [ ] Web and worker build from the repo root (or an intentional root directory). A monorepo app that imports `packages/*` is not built with `rootDirectory` set to `apps/<app>`.
-- [ ] `DATABASE_URL` and `REDIS_URL` on web and worker are variable references, not pasted URLs. Production and staging do not share a database.
-- [ ] The worker reaches the web service at `<service>.railway.internal` (via `RAILWAY_PRIVATE_DOMAIN`). A browser uses the public domain only.
-- [ ] Web deploy reaches `SUCCESS` and the healthcheck path returns success on `PORT`.
-- [ ] Custom domain `railway domain status` is verified, and HTTPS is issued.
-- [ ] A pull request opens an ephemeral environment when `prDeploys` is on, and that environment does not use the production database URL.
-- [ ] No token or database URL is in git. Infisical, if used, is the only secret store besides the Railway bootstrap variables.
+- [ ] `.railway/railway.ts` has `preserve()` for the five bootstrap names on every service, and no `DATABASE_URL`, `REDIS_URL`, or API key.
+- [ ] `railway config plan` shows no delete of an existing Redis or volume. Apply ran only after that plan was accepted.
+- [ ] A push to `main` deploys the GitHub source. It does not change service variables.
+- [ ] The dashboard on each service has the five bootstrap vars and only non-secret flags besides those. `INFISICAL_ENVIRONMENT` is the slug you meant.
+- [ ] `start.sh` fails closed when any bootstrap var is empty, and a healthy deploy answers `/health` or `/api/health`.
+- [ ] The worker has no public domain. Another service calls it, or it calls the API, at `http://<service>.railway.internal:<port>`.
+- [ ] `REDIS_FAMILY` is `0` wherever the app opens Redis.
+- [ ] Migrations ran through `migrate.sh` (pre-deploy or a `NEVER` service), and the database URL was not a Railway variable.
+- [ ] A custom domain was created with `railway domain` before it appeared in `railway.ts`, with `port: 0`.
+- [ ] No `railway.json` or `railway.toml` was added. No GitHub Actions workflow deploys Railway.
 
 ## How to undo it
 
-1. If nothing was deployed: unlink the directory and delete the local `.railway/` or `railway.json` you added.
-2. Delete a service only after the owner confirms the name and environment:
+1. If nothing was applied: delete `.railway/railway.ts` and unlink the directory.
+2. Delete a service only after the owner names it:
 
    ```bash
    railway service delete --service <service> --environment <environment> --yes --json
    ```
 
-3. Remove custom domains with `railway domain delete <domain> --service <service> --yes` after the same confirmation.
-4. Delete the GitHub Actions secret `RAILWAY_TOKEN` and the workflow file when you added them. Disconnect the GitHub integration if the project should stop deploying.
-5. Delete the Railway project from the dashboard when the whole project should go. Deleting the project deletes its databases. Do that only with explicit approval.
+3. Remove the custom domain with `railway domain delete` after the same confirmation.
+4. Do not delete a Railway Redis or its volume by dropping them from `.railway/railway.ts` unless the owner wants that data gone. Apply deletes omitted resources.
+5. Leave the Infisical project until the owner asks. The services still need it.
+
+## Anti-patterns
+
+- `DATABASE_URL`, `REDIS_URL`, or any app secret as a Railway variable or as a non-`preserve` value in `.railway/railway.ts`.
+- `postgres()` for an app database that already lives in Neon, Supabase, or Cloud SQL.
+- Dropping an existing `redis()` or `volume()` from the file and applying.
+- A new `railway.json` or `railway.toml`.
+- A GitHub Actions workflow that runs `railway up`. Deploys come from the GitHub source on the service.
+- Proxying service-to-service traffic through the public hostname.
+- `INFISICAL_ENVIRONMENT` set to the wrong slug.
+- The five bootstrap vars as `ENV` in a web image build. `ARG` only, for that stage's `RUN`.

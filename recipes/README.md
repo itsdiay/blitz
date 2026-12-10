@@ -29,4 +29,4 @@ When someone asks to "set up" Slack↔Linear, a design handoff, a relay Worker, 
 | [`grok-cloud-agent-toolkit`](grok-cloud-agent-toolkit/RECIPE.md) | Install cloud-agent bootstrap, `verify`, seed/login, `shot`, DB guards, and a secrets wrapper into an app repo (`.cursor/environment.json`, `.cursor/skills/`, `.cursor/rules/cloud-agent.mdc`) |
 | [`yarn-monorepo-scaffold`](yarn-monorepo-scaffold/RECIPE.md) | Yarn 4 workspace: repo root, then apps under `apps/` and libraries under `packages/` |
 | [`gcp-gke-infra`](gcp-gke-infra/RECIPE.md) | GCP Terraform, Cloud SQL, Memorystore, GKE Autopilot, Infisical, and the GitHub Actions deploy |
-| [`railway-infra`](railway-infra/RECIPE.md) | Railway project with `staging` / `production`, web and worker services, managed Postgres and Redis/Valkey, private networking, domains, and PR previews |
+| [`railway-infra`](railway-infra/RECIPE.md) | Railway from GitHub plus `.railway/railway.ts`. App secrets stay in Infisical. Only the five bootstrap vars and non-secret flags sit on the service |

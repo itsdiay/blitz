@@ -212,7 +212,7 @@ Copy the sibling's `start.sh` and `migrate.sh` when you add an app. Point `INFIS
 
 ## How CI deploy relates
 
-The GKE workflow builds and pushes the image. It does not export app secrets, Infisical client credentials, or `NEXT_PUBLIC_*` into the image or into workflow env. At pod start, `start.sh` logs in with the bootstrap env and pulls the rest. The GKE workflow shape is [gcp-gke-infra CI](../../../gcp-gke-infra/references/ci.md). A Railway service uses Railway variables or the same injector; see [railway-infra](../../../railway-infra/RECIPE.md). This file is the injector.
+The GKE workflow builds and pushes the image. It does not export app secrets, Infisical client credentials, or `NEXT_PUBLIC_*` into the image or into workflow env. At pod start, `start.sh` logs in with the bootstrap env and pulls the rest. The GKE workflow shape is [gcp-gke-infra CI](../../../gcp-gke-infra/references/ci.md). A Railway service uses the same five bootstrap names and the same injector. App secrets stay in Infisical on both platforms. See [railway-infra](../../../railway-infra/RECIPE.md). This file is the injector.
 
 ## When this repo already differs
 
