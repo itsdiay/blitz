@@ -13,19 +13,19 @@ Run the **app in this workspace** until it is actually up, then write how to do 
 
 This skill does not run against Blitz. Blitz is the plugin. If the workspace is this plugin, stop.
 
-For cloud-agent bootstrap (`environment.json`, `verify`, seed/login, headed screenshots, DB guards), use `/agent-efficiency` instead of reinventing those scripts here.
+For cloud-agent bootstrap (`.cursor/environment.json`, verify, seed/login, headed screenshots, DB guards), follow [grok-cloud-agent-toolkit](../../recipes/grok-cloud-agent-toolkit/RECIPE.md) instead of reinventing those scripts here. After it is installed, use the app's `.cursor/skills/verify`, `.cursor/skills/shot`, and the other skills that recipe wrote.
 
-The rule path is [repo-rules](../../rules/repo-rules.mdc): `.cursor/rules/local-dev.mdc`. Infisical detail is [infisical.md](../add-app/references/infisical.md) (local inject, overlay order, and cloud-agent machine identity). Do not duplicate those steps here.
+The rule path is [repo-rules](../../rules/repo-rules.mdc): `.cursor/rules/local-dev.mdc`. Infisical detail is [infisical.md](../../recipes/yarn-monorepo-scaffold/add-app/references/infisical.md) (local inject, overlay order, and cloud-agent machine identity). Do not duplicate those steps here.
 
 ## Order
 
 1. **Existing rule.** If `.cursor/rules/local-dev.mdc` exists, follow it. Only keep going through the later steps when it is missing, stale, or the commands in it fail.
-2. **How this repo starts.** Read README, `package.json` scripts, Makefile, docker-compose, `.infisical.json`, and sibling `.cursor/rules`. Note the dev command, ports, seed data, and extra services. Use that repo's commands. Do not invent a second injector; apps copied from the canonical reference repo use `scripts/infisical-dev.sh` as in [infisical.md](../add-app/references/infisical.md).
+2. **How this repo starts.** Read README, `package.json` scripts, Makefile, docker-compose, `.infisical.json`, and sibling `.cursor/rules`. Note the dev command, ports, seed data, and extra services. Use that repo's commands. Do not invent a second injector; apps copied from the canonical reference repo use `scripts/infisical-dev.sh` as in [infisical.md](../../recipes/yarn-monorepo-scaffold/add-app/references/infisical.md).
 3. **Infisical on a cloud agent.** Derive `<APP>` from the git repo name (or the directory name) in SCREAMING_SNAKE_CASE (`acme` → `ACME`, `my-app` → `MY_APP`). Require these environment variables, names only:
    - `<APP>_INFISICAL_CLIENT_ID`
    - `<APP>_INFISICAL_CLIENT_SECRET`
    - `<APP>_INFISICAL_SITE_URL`
-   If any is missing in a non-interactive cloud agent, **stop**. Ask the user to create a machine identity and set the three secrets. Point them at the **Cloud agent machine identity** section of [infisical.md](../add-app/references/infisical.md). Do not guess values. Do not write placeholders into `.env.local`.
+   If any is missing in a non-interactive cloud agent, **stop**. Ask the user to create a machine identity and set the three secrets. Point them at the **Cloud agent machine identity** section of [infisical.md](../../recipes/yarn-monorepo-scaffold/add-app/references/infisical.md). Do not guess values. Do not write placeholders into `.env.local`.
    On a laptop with a TTY, `yarn infisical:login` / `infisical login` is enough; the three `<APP>_` vars are not required there.
 4. **Start the app.** Use tmux on a cloud agent. On a desktop agent shell, prefer the user's interactive terminal ([long-running-dev-servers](../../rules/long-running-dev-servers.mdc)). One listener per port. Wait until the UI or health endpoint is actually usable. Map the three `<APP>_` vars onto the session-only names the wrapper already understands (`INFISICAL_CLIENT_ID`, `INFISICAL_CLIENT_SECRET`, `INFISICAL_SITE_URL` / `INFISICAL_API_URL`) when using universal-auth. Never echo secrets. Never commit them.
 5. **Blocked.** If something else stops you (Docker down, empty database, missing `.env.local` keys, a port fight, Infisical 403), say exactly what failed, what you tried, and what the user must do. Work with them. Do not skip to a fake "running" state.

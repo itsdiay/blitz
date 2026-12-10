@@ -1,0 +1,107 @@
+# Public HTTP Deployment. Copy one directory per workload this repo runs.
+# Replace resource numbers and the health path from the table in kubernetes.md
+# when this process is web-shaped or internal. Image pull uses the node identity,
+# not this ServiceAccount.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: <deployment>
+  namespace: <namespace>
+  labels:
+    app: <deployment>
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  # Hold Available until GCE NEG health checks have had time to pass.
+  # Public traffic is BackendConfig/NEG (not kube-proxy Endpoints).
+  minReadySeconds: 30
+  progressDeadlineSeconds: 900
+  selector:
+    matchLabels:
+      app: <deployment>
+  template:
+    metadata:
+      labels:
+        app: <deployment>
+    spec:
+      serviceAccountName: <service-account>
+      # preStop sleep matches drainingTimeoutSec (60s); leftover is app close.
+      terminationGracePeriodSeconds: 90
+      containers:
+        - name: <deployment>
+          image: us-docker.pkg.dev/<project>/<repository_id>/<image>:<sha>
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: <container-port>
+          # Inline env is only these flags. App secrets come from Infisical
+          # after start.sh, not from another key on this list.
+          env:
+            - name: PROCESS_ROLE
+              value: <process-role>
+            - name: PORT
+              value: "<container-port>"
+            - name: USE_INTERNAL_NETWORK
+              value: "true"
+          envFrom:
+            - secretRef:
+                name: <infisical-bootstrap-secret>
+          resources:
+            requests:
+              cpu: "1000m"
+              memory: 2560Mi
+            limits:
+              cpu: "2"
+              memory: 5Gi
+          # Hold SIGTERM until GCE connection draining finishes (drainingTimeoutSec: 60).
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 60"]
+          # Infisical login + listen. HTTP health matches the BackendConfig.
+          # TCP Ready is true before the process binds.
+          startupProbe:
+            httpGet:
+              path: <health-path>
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: <health-path>
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: <health-path>
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: <deployment>
+  namespace: <namespace>
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: <deployment>
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

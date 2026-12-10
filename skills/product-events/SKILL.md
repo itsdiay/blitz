@@ -83,7 +83,7 @@ Log these points in a flow:
 
 Product events use a Slack Bot (`SLACK_TOKEN`, `xoxb-...`) with `chat:write`. Do not overload an error-alert incoming webhook (`SLACK_WEBHOOK_URL`).
 
-**Yarn workspace.** Thin `@slack/web-api` `WebClient` wrapper in `packages/slack`. Rate-limit retry. 4,000-character sanitization. **The package never reads `process.env`.** The app injects `token` and `logger` at startup. Follow [add-package](../add-package/SKILL.md) and [packages-no-process-env](../../rules/packages-no-process-env.mdc). Copy `packages/slack` from this repo if it exists. If this repo has no slack package yet, the canonical source is the canonical reference repo: copy `packages/slack` only, not that repo's full package list. Keep this repo's npm scope (`@<scope>/slack`).
+**Yarn workspace.** Thin `@slack/web-api` `WebClient` wrapper in `packages/slack`. Rate-limit retry. 4,000-character sanitization. **The package never reads `process.env`.** The app injects `token` and `logger` at startup. Follow [add-package](../../recipes/yarn-monorepo-scaffold/add-package/SKILL.md) and [packages-no-process-env](../../rules/packages-no-process-env.mdc). Copy `packages/slack` from this repo if it exists. If this repo has no slack package yet, the canonical source is the canonical reference repo: copy `packages/slack` only, not that repo's full package list. Keep this repo's npm scope (`@<scope>/slack`).
 
 App wiring:
 
@@ -116,7 +116,7 @@ If the repo already has a Slack client, keep it. Do not add a second one.
 | `SLACK_<EVENT>_CHANNEL_ID` | Per-event channel, e.g. `SLACK_USERS_CHANNEL_ID`, `SLACK_ORDERS_CHANNEL_ID`, `SLACK_DEPOSITS_CHANNEL_ID`. |
 | `SLACK_SEND_SYNC` | Optional. `true` sends in-process for test/dev when a queue worker exists. |
 
-Document every name in `apps/<app>/.env.example` (or the stage `*.example` this app already ships). Values live in Infisical. Channel ids in examples are placeholders. Never commit `xoxb-`. Infisical inject and `infisical secrets set`: [../add-app/references/infisical.md](../add-app/references/infisical.md). Do not use the Infisical website.
+Document every name in `apps/<app>/.env.example` (or the stage `*.example` this app already ships). Values live in Infisical. Channel ids in examples are placeholders. Never commit `xoxb-`. Infisical inject and `infisical secrets set`: [infisical.md](../../recipes/yarn-monorepo-scaffold/add-app/references/infisical.md). Do not use the Infisical website.
 
 `env.ts` treats these as optional. Missing token or channel must not fail boot.
 

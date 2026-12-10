@@ -11,7 +11,7 @@ blitz/
 ├── rules/technologies/**/*.mdc       # technology rules, by glob or description
 ├── skills/<skill-name>/SKILL.md
 ├── skills/<skill-name>/references/   # long notes the skill points at
-└── recipes/<name>/RECIPE.md          # one-time setup runbooks + templates/
+└── recipes/<name>/RECIPE.md          # one-time setup: flows and stack setups + templates/
 ```
 
 Cursor discovers rules and skills on its own. A rule applies on its own. A skill is a workflow the agent follows. The skill name is the slash name. Long reference notes sit next to the skill that uses them, one level deep. **Recipes** are one-time setup runbooks (not loaded every turn); see [recipes/README.md](recipes/README.md). Commands are not shipped yet.
@@ -22,41 +22,39 @@ The rules live in [rules/README.md](rules/README.md).
 
 | Skill | Use it when |
 | --- | --- |
-| `recipes` | setting something up once (Grok Linear↔Slack, Grok↔Claude design handoff, …); opens the recipes index |
-| `agent-efficiency` | installing cloud-agent bootstrap, `verify`, seed/login, `shot`, DB guards, and a secrets wrapper into an app repo |
-| `cloud-agent-env` | wiring `.cursor/environment.json` plus install/start scripts and snapshot notes |
-| `verify` | installing a local typecheck/lint/test/build + PR-body gate so agents do not poll GitHub Actions |
-| `seed-login` | installing one local user per role and `login --as <role>` |
-| `shot` | installing headed-browser PR screenshots (real address bar, orphan `pr-screenshots` branch) |
-| `db-safety` | refusing production DB writes; `db:readonly` for SELECT-only hosted queries |
-| `secrets-exec` | one secrets-manager login per session (Infisical machine identity or dotenv) |
+| `recipes` | setting something up once (Grok Linear↔Slack, Grok↔Claude design handoff, Yarn monorepo, GCP/GKE, Railway, cloud-agent toolkit, …); opens the recipes index |
 | `feature-map` | building or updating a Feature Map of the app you are working in |
 | `data-map` | building or updating a Data Map of the app you are working in (sibling of the feature map) |
 | `state-map` | states, invariants, and transitions next to the feature map and data map: one file per domain or feature area, related machines together, plus an index |
 | `pull-request` | opening or updating a PR (title, plain opening summary, conditional Feature map / Database changes / State map / Evidence, inline screenshots on `pr-screenshots`) |
 | `setup-local-dev` | getting an app repo running locally and writing `.cursor/rules/local-dev.mdc` |
 | `settle-review` | settling a review |
-| `scaffold-monorepo` | creating a Yarn 4 workspace monorepo |
-| `add-app` | adding an app under `apps/` |
-| `add-package` | adding a shared library under `packages/` |
 | `product-events` | structured logging and Slack notifications for a business/product event |
 | `web-perf-investigate` | investigating UI click/interaction lag with a DEV-only INP/LoAF stack and a before/after `perf:trace` harness |
 | `visual-qa` | layout shift (slow network, cache off, mobile and desktop, including after clicks) and responsive breakage; evidence via `shot` / `pr-screenshots` |
 | `implement-design` | a `.design/handoff/updates/` section folder (`README.md` ledger, `prompt.md`, `changes.md`, `boards/`, `shots.json`, `previews/`) into the existing React app (build from `boards/`; side-by-side vs `previews/`; pixel fidelity by default). Full designer↔repo↔agent setup: [recipes/grok-claude-design-handoff](recipes/grok-claude-design-handoff/RECIPE.md) |
 | `design-prompt` | interactive walkthrough to design or rewrite an AI job prompt with the owner |
 | `llm-inference-testing` | two-layer testing for AI jobs (mocked CI unit tests + live eval harness) |
-| `setup-infra` | provisioning Cloud SQL, Memorystore, or GKE |
 | `bro` | explaining anything bottom-up in plain English so it lands in one read |
 | `reflect` | after a session, picking a durable fix (structure, types, lint, test, then a rule or skill) and waiting for approval |
 | `go-deeper` | raising a task's standard of evidence before doing it, then waiting for the rewritten prompt to be accepted |
 
 ## Skills index in app repos
 
-Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff); `implement-design` — `.design/handoff/updates/README.md` ledger, section folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; side-by-side vs `previews/`); `shot` — PR screenshots with real address bar; `design-prompt` / `llm-inference-testing` — AI job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `bro` — a bottom-up explanation; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
+Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff, Yarn monorepo, GCP/GKE, Railway, cloud-agent toolkit); `implement-design` — `.design/handoff/updates/README.md` ledger, section folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; side-by-side vs `previews/`); `shot` — the app's installed screenshot skill from `grok-cloud-agent-toolkit` (PR screenshots with a real address bar); `design-prompt` / `llm-inference-testing` — AI job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `bro` — a bottom-up explanation; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
 
 ## Recipes
 
-One-time setup runbooks live under [recipes/](recipes/README.md). Unlike skills, you follow a recipe to stand a system up, then stop. The `recipes` skill only points agents at that index.
+One-time setup runbooks live under [recipes/](recipes/README.md). A recipe is a multi-tool flow or a stack setup. Unlike skills, you follow a recipe to stand a system up, then stop. The `recipes` skill only points agents at that index.
+
+| Recipe | Use it when |
+| --- | --- |
+| [`grok-linear-slack-agent`](recipes/grok-linear-slack-agent/RECIPE.md) | Slack ↔ Grok ↔ Linear (relay Workers, ticket pipeline, Slack thread updates) |
+| [`grok-claude-design-handoff`](recipes/grok-claude-design-handoff/RECIPE.md) | Claude Design → in-repo handoff folders → Grok `implement-design` |
+| [`grok-cloud-agent-toolkit`](recipes/grok-cloud-agent-toolkit/RECIPE.md) | installing cloud-agent bootstrap, `verify`, seed/login, `shot`, DB guards, and a secrets wrapper into an app repo |
+| [`yarn-monorepo-scaffold`](recipes/yarn-monorepo-scaffold/RECIPE.md) | creating a Yarn 4 workspace, then adding an app or a package |
+| [`gcp-gke-infra`](recipes/gcp-gke-infra/RECIPE.md) | provisioning GCP Terraform, Cloud SQL, Memorystore, GKE, and the deploy workflow |
+| [`railway-infra`](recipes/railway-infra/RECIPE.md) | Railway from GitHub, Infisical bootstrap (five vars only), private networking, and custom domains |
 
 ## Add a skill
 
@@ -95,5 +93,5 @@ Restart Cursor or reload plugins after adding a skill or command if it does not 
 Skill scripts use Node's test runner (no package.json in this plugin):
 
 ```bash
-node --test $(find skills -name '*.test.mjs')
+node --test $(find skills recipes .github/scripts -name '*.test.mjs')
 ```
