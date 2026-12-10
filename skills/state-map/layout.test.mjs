@@ -29,9 +29,11 @@ test("state map is a directory of scope files plus an index", () => {
   assert.doesNotMatch(repoRules, /states\.md/);
   assert.doesNotMatch(repoRules, /one file at/);
 
-  for (const rel of ["rules/pull-requests.mdc", "skills/pull-request/SKILL.md"]) {
-    const body = read(rel);
-    assert.match(body, /references\/states\//, rel);
-    assert.doesNotMatch(body, /states\.md/, rel);
-  }
+  const prSkill = read("skills/pull-request/SKILL.md");
+  assert.match(prSkill, /references\/states\//);
+  assert.doesNotMatch(prSkill, /states\.md/);
+
+  const prRule = read("rules/pull-requests.mdc");
+  assert.match(prRule, /skills\/pull-request\/SKILL\.md/);
+  assert.doesNotMatch(prRule, /states\.md/);
 });

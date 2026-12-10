@@ -33,7 +33,7 @@ Reruns overwrite the same artifact name. Do not create `foo-2`.
 3. **Pages.** Prefer the feature map's routes and driving steps (`/feature-map`). If the map has no file for this scope, use the routes you can open. Dynamic routes wait for a concrete fixture.
 4. **Drive.** Playwright already in the repo, cache off, Slow 3G, the widths for this mode. If Playwright is missing, install `shot` from [grok-cloud-agent-toolkit](../../recipes/grok-cloud-agent-toolkit/RECIPE.md) first; that brings the same dependency. Do not add a second copy. Attach the shift observer before navigation. Click the main flow after load on layout-shift. Write findings to scratch. Do not commit scratch.
 5. **Fix the cause.** Reserve the box. See [Causes](#causes). Leave a sub-pixel twitch that moves no control, and say so in the report.
-6. **Evidence.** Layout-shift: a before video and an after video of every fix, plus a list of what changed and why. Responsive: a before screenshot and an after screenshot of every fix, plus a short summary. Stills go through the app's installed `shot` (`yarn shot`, `.cursor/skills/shot`, real address bar). If it is not installed yet, follow [grok-cloud-agent-toolkit](../../recipes/grok-cloud-agent-toolkit/RECIPE.md). Videos use the `/pull-request` orphan-branch upload and are linked, not inlined. See [Evidence](#evidence).
+6. **Evidence.** Layout-shift: a before video and an after video of every fix, plus a list of what changed and why. Responsive: a before screenshot and an after screenshot of every fix, plus a short summary. Stills go through the app's installed `shot` (`yarn shot`, `.cursor/skills/shot`, real address bar). If it is not installed yet, follow [grok-cloud-agent-toolkit](../../recipes/grok-cloud-agent-toolkit/RECIPE.md). Videos use the orphan-branch upload in [visual evidence](../pull-request/references/visual-evidence.md) and are linked, not inlined. See [Evidence](#evidence).
 7. **PR.** Follow `/pull-request`. A fix that does not add, change, or remove a feature skips `/feature-map`. `## Evidence` is required when a fix shipped. Omit it when you found nothing to fix.
 8. **Report.** Pages opened, shifts fixed, widths fixed, evidence names, and every skip with the blocker.
 
@@ -101,12 +101,12 @@ Fixes on the same page and the same flow may share one before and one after when
 
 | Mode | Required proof | How it is captured |
 | --- | --- | --- |
-| layout-shift | Before video, after video, and one line per fix: what changed and why | Playwright `recordVideo` into scratch, then the `/pull-request` upload onto `pr-screenshots/<folder>/`. Link the file. GitHub will not play it inline. |
+| layout-shift | Before video, after video, and one line per fix: what changed and why | Playwright `recordVideo` into scratch, then the [visual evidence](../pull-request/references/visual-evidence.md) upload onto `pr-screenshots/<folder>/`. Link the file. GitHub will not play it inline. |
 | responsive | Before screenshot, after screenshot, and a short summary | `yarn shot` (`--mobile` on a phone width) so the address bar is real |
 
 Name files `<slug>-layout-shift-before.webm` and `<slug>-responsive-before.png` (and `-after`). Copy a file to `/opt/cursor/artifacts/` when that directory exists so the `[Cursor]` fallback has a real URL. Do not use an artifact path as an `![](...)` src. Do not push videos through `shot`'s PNG-only pusher. Do not ship a headless `page.screenshot()` as the PR still.
 
-Caption contract is `/pull-request`: what it is of, and what to look out for, in one short line.
+Caption contract is [visual evidence](../pull-request/references/visual-evidence.md): what it is of, and what to look out for, in one short line.
 
 ## Do not
 

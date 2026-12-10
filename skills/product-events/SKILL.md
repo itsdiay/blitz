@@ -196,7 +196,7 @@ Matching `mrkdwn` in Vitest is not proof the notification works. Every new or ch
 
 1. Start the target app from `.cursor/rules/local-dev.mdc` (path: [repo-rules](../../rules/repo-rules.mdc)). Use the local DB and Infisical/dev secrets (`SLACK_TOKEN`, `SLACK_<EVENT>_CHANNEL_ID`). If a queue worker exists, set `SLACK_SEND_SYNC=true` so the post happens in-process. Do not mock Slack for this step.
 2. Drive the real flow (signup, place order, deposit, cancel). Confirm the parent appears in `#<product>-<event-plural>` and the `*… Details*` thread reply appears when the event has one.
-3. Screenshot what Slack actually rendered: the parent message, and the expanded thread if there is one. Capture Slack itself (desktop app or `slack.com`), not a mock, not the `mrkdwn` source. PNG only. The `/pull-request` address-bar rule applies to web-app / local-build shots of the product UI, not to Slack.
+3. Screenshot what Slack actually rendered: the parent message, and the expanded thread if there is one. Capture Slack itself (desktop app or `slack.com`), not a mock, not the `mrkdwn` source. PNG only. The address-bar rule in [visual evidence](../pull-request/references/visual-evidence.md) applies to web-app / local-build shots of the product UI, not to Slack.
 4. Put that screenshot in **both** places — they are not interchangeable. The same capture is two files: one committed with the map, one uploaded to `pr-screenshots`.
 
 ### Feature map (living)
@@ -205,33 +205,9 @@ Commit the shot with the map on the PR branch so reviewers and future agents can
 
 ### PR description (ephemeral)
 
-Follow `/pull-request` [Inline screenshots](../pull-request/SKILL.md#inline-screenshots) exactly. Copy the Slack PNG onto `pr-screenshots` for the PR embed. The living map shot stays committed with the map; do not use that path as the `![](...)` src.
+Follow [visual evidence](../pull-request/references/visual-evidence.md). Copy the Slack PNG onto the orphan `pr-screenshots` branch and embed it under `## Evidence`. The living map shot stays committed with the map; do not use that path as the `![](...)` src. The same capture is two files: one in each tree.
 
-Ephemeral PR verification shots live on an **orphan** `pr-screenshots` branch in the **same** GitHub repo. GitHub web renders the `?raw=true` image with the viewer's repo permissions, public or private. GitHub Mobile and some PR viewers (including Cursor's) often do not; each image therefore has a short fallback link line immediately under it.
-
-Feature-map screenshots are separate. They stay committed with the code under the target repo's `.cursor/skills/feature-map/references/features/screenshots/` (see `/feature-map`). Do not put those on `pr-screenshots`. Do not put PR verification shots into the feature-map tree. That separation is where each *file* lives: copy the same Slack PNG into both trees. Do not use the feature-map path as the PR `![](...)` src.
-
-Each shot is two lines. Always keep the inline image. Always add `[GitHub](...)` on the next line (blob URL, no `?raw=true` — that page is clickable in GitHub Mobile). Link text is the host name only; do not write "view in GitHub" or similar. Embed in `## Evidence`:
-
-```markdown
-![caption](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png?raw=true)
-[GitHub](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png)
-```
-
-Blitz users may not be using Cursor. Add a host link **only** when this run actually has a hosted screenshot/artifact URL:
-
-- Cursor, with an artifact URL (cloud agents: copy the PNG to `/opt/cursor/artifacts/` so the PR tool can rewrite a cited path): `[Cursor](<artifact-url>) · [GitHub](...)`
-- Another agent/interface with its own hosted viewer: `[<Host>](<url>) · [GitHub](...)` using that host's short name
-- No hosted viewer: `[GitHub](...)` only. Do not invent a `[Cursor]` link.
-
-```markdown
-![caption](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png?raw=true)
-[Cursor](<artifact-url>) · [GitHub](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png)
-```
-
-`<folder>` is the PR number (`pr-12`) when the PR already exists, otherwise the current branch slug (`/` → `-`). `<name>` is a short kebab file stem (`slack-new-user.png`). PNG only for inline evidence.
-
-Upload procedure, worktree sequence, and the `Do not` list: [pull-request Inline screenshots](../pull-request/SKILL.md#inline-screenshots). Copy the PNG into a `pr-screenshots` worktree; do not add it in the PR worktree. **Do not** use a Cursor/artifact URL or `/opt/cursor/artifacts/` path as the `![](...)` image src. GitHub's camo proxy cannot fetch those, so the inline image breaks. They are fine as the `[Cursor]` (or other host) fallback href. Do not use `raw.githubusercontent.com` URLs. They break on private repos. Do not commit ephemeral PR shots onto the PR branch. Do not merge `pr-screenshots` into `main`.
+`<folder>` is the PR number (`pr-12`) when the PR already exists, otherwise the current branch slug (`/` → `-`). `<name>` is a short kebab file stem (`slack-new-user.png`). PNG only. Copy the PNG into a `pr-screenshots` worktree; do not add it in the PR worktree.
 
 Skip this proof only when Infisical preflight already stopped the work (missing `SLACK_TOKEN` / channel id). Do not skip because unit tests passed. Do not ship a synthetic or mock screenshot as proof the notification works.
 
