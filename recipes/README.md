@@ -18,7 +18,7 @@ Names describe the flow or the stack. Flow names say who talks to whom (`grok-li
 3. Follow the ordered steps end to end (infra, product config, agent host, and the skills/rules the agent needs). Do not skip verify.
 4. Use the undo section if you need to tear it down.
 
-When someone asks to "set up" Slack↔Linear, a design handoff, a relay Worker, a Yarn monorepo, GCP/GKE, Railway, cloud-agent tooling, or similar one-shot wiring, read [skills/recipes/SKILL.md](../skills/recipes/SKILL.md), then this index, then the matching recipe.
+When someone asks to "set up" Slack↔Linear, a design handoff, a relay Worker, a Yarn monorepo, GCP/GKE, Railway, cloud-agent tooling, a database change review, or similar one-shot wiring, read [skills/recipes/SKILL.md](../skills/recipes/SKILL.md), then this index, then the matching recipe.
 
 ## Index
 
@@ -30,3 +30,4 @@ When someone asks to "set up" Slack↔Linear, a design handoff, a relay Worker, 
 | [`yarn-monorepo-scaffold`](yarn-monorepo-scaffold/RECIPE.md) | Yarn 4 workspace: repo root, then apps under `apps/` and libraries under `packages/` |
 | [`gcp-gke-infra`](gcp-gke-infra/RECIPE.md) | GCP Terraform, Cloud SQL, Memorystore, GKE Autopilot, Infisical, and the GitHub Actions deploy |
 | [`railway-infra`](railway-infra/RECIPE.md) | Railway from GitHub plus `.railway/railway.ts`. App secrets stay in Infisical. Only the five bootstrap vars and non-secret flags sit on the service |
+| [`database-change-review`](database-change-review/RECIPE.md) | Database change pull-request section (it scales with risk) and a migration-only CI job that applies the project's real migration runner on throwaway Postgres |

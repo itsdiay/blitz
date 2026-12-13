@@ -175,6 +175,8 @@ Index-only SQL, comment-only SQL, a ledger-table-only change, or a migration tha
 
 Write `## Database changes` only when the diff touches schema or migrations. Include the migration filename when a migration file is in the diff, tables added, changed, or dropped when any exist, the `data-map: updated` line when the map changed, and any diagram lines that changed. Omit any bullet that would only say "none". PRs that do not touch schema or migrations omit the heading.
 
+When the app has installed [database-change-review](../../recipes/database-change-review/RECIPE.md), write `## Database change` in that recipe's shape instead of the short bullet list. The section scales with risk. The recipe's CI job applies the project's migration runner on throwaway Postgres.
+
 The CI job that reads `github.event.pull_request.body` may re-run on `edited` when the body change is relevant to that gate. Do not trigger full Checks on routine body edits.
 
 ### State map

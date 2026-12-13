@@ -41,7 +41,7 @@ The rules live in [rules/README.md](rules/README.md).
 
 ## Skills index in app repos
 
-Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff, Yarn monorepo, GCP/GKE, Railway, cloud-agent toolkit); `implement-design` — `.design/handoff/updates/README.md` ledger, section folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; side-by-side vs `previews/`); `shot` — the app's installed screenshot skill from `grok-cloud-agent-toolkit` (PR screenshots with a real address bar); `design-prompt` / `llm-inference-testing` — AI job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `bro` — a bottom-up explanation; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
+Consuming repos should keep a tiny **always-on** Cursor rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff, Yarn monorepo, GCP/GKE, Railway, cloud-agent toolkit, database change review); `implement-design` — `.design/handoff/updates/README.md` ledger, section folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; side-by-side vs `previews/`); `shot` — the app's installed screenshot skill from `grok-cloud-agent-toolkit` (PR screenshots with a real address bar); `design-prompt` / `llm-inference-testing` — AI job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `bro` — a bottom-up explanation; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
 
 ## Recipes
 
@@ -55,6 +55,7 @@ One-time setup runbooks live under [recipes/](recipes/README.md). A recipe is a 
 | [`yarn-monorepo-scaffold`](recipes/yarn-monorepo-scaffold/RECIPE.md) | creating a Yarn 4 workspace, then adding an app or a package |
 | [`gcp-gke-infra`](recipes/gcp-gke-infra/RECIPE.md) | provisioning GCP Terraform, Cloud SQL, Memorystore, GKE, and the deploy workflow |
 | [`railway-infra`](recipes/railway-infra/RECIPE.md) | Railway from GitHub, Infisical bootstrap (five vars only), private networking, and custom domains |
+| [`database-change-review`](recipes/database-change-review/RECIPE.md) | a Database change pull-request section that scales with risk, and a migration-only CI job that applies the project's migration runner on throwaway Postgres |
 
 ## Add a skill
 

@@ -1,0 +1,16 @@
+-- Copy to scripts/ci-migrate-prelude.sql only when numbered migrations ALTER
+-- relations they never CREATE, or GRANT to roles that exist only on the
+-- hosted database. This file is not a migration. The fresh-migrate script
+-- applies it only after refusing every non-local URL. Do not run it against
+-- a hosted database. Do not edit checksummed migration history to paper over
+-- the gap.
+--
+-- Replace the example with this repo's missing objects. Leave the file out
+-- of the app when the numbered SQL is already a closed bootstrap.
+
+-- DO $$
+-- BEGIN
+--   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_reader') THEN
+--     CREATE ROLE app_reader NOLOGIN NOINHERIT;
+--   END IF;
+-- END $$;

@@ -68,7 +68,7 @@ Migration-ledger tables (`__drizzle_migrations`, `_prisma_migrations`, `schema_m
 
 ## What not to do
 
-- Do not run migrations in CI. Deploy already does that.
+- Do not run migrations in the data-map CI job. Deploy already does that. [Database change review](../../recipes/database-change-review/RECIPE.md) is a separate path-filtered workflow: it applies migration SQL on throwaway Postgres and does not replace this check.
 - Do not introspect a live database to build the map.
 - Do not keep a second table list in `docs/architecture.md` or a wiki. Replace those with a pointer to this map.
 - Do not put column inventories in handwritten files.

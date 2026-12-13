@@ -38,7 +38,7 @@ Example body (trim to skills actually installed):
 
 Read the listed `SKILL.md` when the task matches — do not load every skill each turn.
 
-- `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff, Yarn monorepo, GCP/GKE, Railway, cloud-agent toolkit); see `recipes/README.md`
+- `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff, Yarn monorepo, GCP/GKE, Railway, cloud-agent toolkit, database change review); see `recipes/README.md`
 - `implement-design` — `.design/handoff/updates/README.md` ledger, section folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; side-by-side vs `previews/`)
 - `shot` — installed `.cursor/skills/shot` (PR screenshots with real address bar on `pr-screenshots`)
 - `pull-request` — commit, push, and open or update a PR first (plain summary; conditional feature-map / data-map / state-map / evidence; typecheck and lint after the push)

@@ -101,3 +101,5 @@ Search `docs/`, `README.md`, and wiki-style `ARCHITECTURE.md` for table lists, E
 - No `yarn db:migrate` / `prisma migrate deploy` / `drizzle-kit migrate`.
 - No required status check on `main`.
 - No second generator besides `scripts/generate-data-map.mjs`.
+
+Those limits are for this data-map workflow. [Database change review](../../../recipes/database-change-review/RECIPE.md) is a separate path-filtered workflow that applies the project's migration runner on throwaway Postgres. It does not replace this check, and it does not use a hosted database.

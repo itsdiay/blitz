@@ -4,8 +4,9 @@ description: >-
   Find and follow a one-time setup runbook (recipe) for a multi-tool flow
   or a stack. Use when the user asks to set up Grok Linear↔Slack, a
   Claude↔repo↔Grok design handoff, a relay Worker, a Yarn monorepo,
-  GCP/GKE, Railway, or the cloud-agent toolkit — not for day-to-day
-  coding workflows.
+  GCP/GKE, Railway, the cloud-agent toolkit, or a database change
+  review (PR section plus throwaway-Postgres migration CI) — not for
+  day-to-day coding workflows.
 ---
 
 # Recipes
