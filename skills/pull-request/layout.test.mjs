@@ -44,9 +44,15 @@ test("pull-request skill owns the workflow and the rule is a stub", () => {
     "## Before vs After",
     "/web-perf-investigate",
     "page.screenshot()",
+    "visible plain-text line directly above every screenshot",
+    "GitHub does not display",
+    "[Cursor](…) · [GitHub](…)",
   ]) {
     assert.match(evidence, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), phrase);
   }
+
+  assert.match(skill, /visible plain-text line/);
+  assert.match(skill, /\[Cursor\]\(…\) · \[GitHub\]\(…\)/);
 
   const ruleLines = rule.trimEnd().split("\n").length;
   assert.ok(ruleLines <= 16, `stub is ${ruleLines} lines`);

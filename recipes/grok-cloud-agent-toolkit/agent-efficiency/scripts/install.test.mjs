@@ -117,20 +117,25 @@ test("sql readonly helper allows select and refuses writes", () => {
   assert.throws(() => assertReadOnlySql("select 1; delete from users"), /writes are not allowed/);
 });
 
-test("shot markdown uses blob raw URLs and one caption line", () => {
+test("shot markdown puts a visible label above the image and host links under it", () => {
   const args = parseShotArgs(["--pr", "12", "--name", "settings", "--url", "/settings", "--caption", "Settings save: green toast"]);
   assert.equal(args.pr, "12");
   assert.equal(slug("Settings Save"), "settings-save");
+  const caption = "Settings save: green toast. Check localhost and the route.";
   const md = markdownFor({
     github: { owner: "example", repo: "sample-app" },
     pr: "12",
     fileName: "settings",
-    caption: "Settings save: green toast. Check localhost and the route.",
+    caption,
     bc: "bc-test",
   });
+  const lines = md.split("\n");
+  assert.equal(lines[0], caption);
+  assert.equal(lines[1], "");
+  assert.match(lines[2], /^!\[/);
+  assert.match(lines[3], /\[Cursor\].*\[GitHub\]/);
   assert.match(md, /blob\/pr-screenshots\/pr-12\/settings\.png\?raw=true/);
-  assert.match(md, /\[Cursor\].*\[GitHub\]/);
-  assert.equal(md.split("\n").length, 2);
+  assert.equal(lines.length, 4);
 });
 
 test("seed SQL upserts configured roles", () => {

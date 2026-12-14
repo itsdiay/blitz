@@ -22,10 +22,12 @@ Ephemeral PR verification shots (before/after, a new screen, an error state) liv
 
 GitHub web renders the `?raw=true` image with the viewer's repo permissions, public or private. GitHub Mobile and some PR viewers (including Cursor's) often do not. Each image therefore has a short fallback link line immediately under it.
 
-Embed each shot under `## Evidence` (or an equivalent screenshots section the PR already uses). Each shot is two lines. Always keep the inline image. The alt text is the caption ([Captions](#captions)). Always add `[GitHub](...)` on the next line (blob URL, no `?raw=true` — that page is clickable in GitHub Mobile). Link text is the host name only. Do not write "view in GitHub" or similar.
+Embed each shot under `## Evidence` (or an equivalent screenshots section the PR already uses). GitHub does **not** display image alt text in the PR body. Put a **visible plain-text line directly above every screenshot** that says what it shows and what the reviewer should check. Keep the inline image. Keep `[Cursor](…) · [GitHub](…)` (or `[GitHub](…)` only) on the line **under** the image. Always add `[GitHub](...)` (blob URL, no `?raw=true` — that page is clickable in GitHub Mobile). Link text is the host name only. Do not write "view in GitHub" or similar.
 
 ```markdown
-![After /settings save: green toast, no error banner](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png?raw=true)
+Orders list, admin, dark. Check: Save order uses the primary gradient, not a solid fill.
+
+![Orders list, admin, dark. Check: Save order uses the primary gradient, not a solid fill.](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png?raw=true)
 [GitHub](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png)
 ```
 
@@ -36,7 +38,9 @@ Blitz users may not be using Cursor. Add a host link **only** when this run actu
 - No hosted viewer: `[GitHub](...)` only. Do not invent a `[Cursor]` link.
 
 ```markdown
-![After /settings save: green toast, no error banner](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png?raw=true)
+Orders list, admin, dark. Check: Save order uses the primary gradient, not a solid fill.
+
+![Orders list, admin, dark. Check: Save order uses the primary gradient, not a solid fill.](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png?raw=true)
 [Cursor](<artifact-url>) · [GitHub](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png)
 ```
 
@@ -50,10 +54,13 @@ Do not use a Cursor/artifact URL or an `/opt/cursor/artifacts/` path as the `![]
 
 ## Captions
 
-Every screenshot in the PR description needs a caption that states **what it is of** (the screen, route, state, or flow) and **what to look out for** (the change, fix, or verification signal). Keep it **one short line or phrase**, not a paragraph.
+GitHub does not display `![alt](…)` as visible copy. Every screenshot in the PR description needs a **plain-text line directly above the image** that states **what it is of** (the screen, route, state, role, theme, or flow) and **what the reviewer should check** (the change, fix, or verification signal). Keep it **one short line**, not a paragraph. Repeat the same words as the image alt. Keep `[Cursor](…) · [GitHub](…)` (or `[GitHub](…)` only) on the line under the image.
 
 ```markdown
-![After /settings save: green toast, no error banner](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png?raw=true)
+Orders list, admin, dark. Check: Save order uses the primary gradient, not a solid fill.
+
+![Orders list, admin, dark. Check: Save order uses the primary gradient, not a solid fill.](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png?raw=true)
+[Cursor](<artifact-url>) · [GitHub](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png)
 ```
 
 ## Address bar
@@ -66,7 +73,7 @@ Capture the browser window (OS screenshot, headed browser, browser-tool window c
 
 - Use a Cursor/artifact URL or `/opt/cursor/artifacts/` path as the `![](...)` image src.
 - Crop a web-app shot to the viewport only, or draw a fake address bar.
-- Write a paragraph caption, or omit what the shot is of / what to check.
+- Write a paragraph caption, omit what the shot is of / what to check, or omit the visible plain-text line above the image (alt text alone does not show on GitHub).
 - Commit ephemeral PR shots onto the PR branch.
 - Merge `pr-screenshots` into `main`, open a PR from it, or `git checkout pr-screenshots` in the PR worktree.
 - Use `raw.githubusercontent.com` URLs.
