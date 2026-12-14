@@ -21,9 +21,9 @@ A design handoff is a visual spec. Port it into the existing React app. Do not s
 ## Two phases
 
 1. **Build from source.** Read the update's `boards/` export — `.dc.html` boards, every dc-imported component, `support.js`, CSS/tokens, and `_blob/<id>` assets. Port the real structure, CSS values and tokens, every animation and transition, and the exact icons from those files. Never invent layout, motion, or icons by eyeballing a bitmap. `previews/` PNGs are for checking only.
-2. **Evaluate with screenshots.** Drive in-app captures from `shots.json` (route, role, theme, viewport, fixtures, steps, capture target). Compare each capture **side by side** against the matching file under `previews/`. Fix gaps; re-shoot and re-compare until they match (or mark the ledger row `◐ Partly done` with a Dev note). Comparison pairs are a working tool for this run — **do not** put them in the PR body.
+2. **Evaluate with screenshots.** Drive in-app captures from `shots.json` (route, role, theme, viewport, fixtures, steps, capture target). Compare each capture with the [checklist compare method](references/checklist.md#compare-method-required-before-matches): same viewport and theme, stitch design left / build right, inspect the stitch **at full size** (never a thumbnail), run the control-by-control audit, and sample primary CTA / accent fills (left, centre, right on gradients) with [scripts/fidelity-compare.py](scripts/fidelity-compare.py). Fix gaps; re-shoot and re-compare until the coverage row is `matches` (or `differs: <what>` / `not checked`, and mark the ledger `◐ Partly done` with a Dev note). Comparison composites are a working tool for this run — **do not** put them in the PR body.
 
-Before marking an update done, complete the source / motion / icons / side-by-side steps in [references/checklist.md](references/checklist.md).
+Before marking an update done, complete the source / motion / icons / compare-method / control-audit steps in [references/checklist.md](references/checklist.md).
 
 ## Handoff layout
 
@@ -112,7 +112,7 @@ Save `README.md` as soon as each status changes (see [Ledger edits](#ledger-edit
 3. Set Status to 🟡 In progress; save the ledger (in the build PR, or straight to `main` when branch rules allow). Do this before building so an explicit revise cannot land under you.
 4. Read `prompt.md`, `changes.md`, and `boards/`. If Design notes or `changes.md` show a newer sync tag than you expected, re-read `changes.md` and `prompt.md` for the added rows, then continue.
 5. Build from `boards/` (structure, CSS, tokens, animations/transitions, exact icons). If the prompt links a `backend.md`, do that shared work **once** for the sync. Follow [Order](#order).
-6. Capture in-app screenshots driven by `shots.json`; compare each against `previews/`; fix until they match.
+6. Capture in-app screenshots driven by `shots.json`; run the compare method against `previews/` (full-size stitch, control audit, colour samples); fix until each row is `matches` (never `paired`).
 7. Set ✅ Done or ◐ Partly done with the date, Commit / PR link, and Dev notes; save the ledger.
 
 ### 3. Ledger edits
@@ -137,14 +137,14 @@ Do this for the update being built and keep it updated until the PR ships. Backg
 
 Design previews and side-by-side pairs are **development-only**. Use them in this run to evaluate. **Do not** attach previews, handoff captures, or side-by-side comparison images to the PR.
 
-1. **Scope from `shots.json`.** One coverage row per shot entry (see [references/checklist.md](references/checklist.md)). Columns: id, board / screen / state, route or trigger, status (`verified` | `not done`), reason if not done.
+1. **Scope from `shots.json`.** One coverage row per shot entry (see [references/checklist.md](references/checklist.md)). Columns: id, board / screen / state, route or trigger, status (`matches` | `differs: <what>` | `not checked`). Never `paired`.
 2. **Inventory source artifacts.** From `boards/`, list components/regions, `@keyframes` / transitions / motion tokens, and icon assets. Keep these lists next to the coverage table; they feed the checklist verification steps.
 3. **Use `previews/` for compare (local only).** Do not regenerate boards as the fidelity target when preview PNGs already ship with the update. Keep working copies in the workspace or `/opt/cursor/artifacts/` — not in the PR.
-4. **Capture matching app state.** Drive the app's installed `shot` (`yarn shot`, `.cursor/skills/shot`) from each `shots.json` entry (route, role, theme, viewport, fixture, steps, capture). If `shot` is not installed yet, follow [grok-cloud-agent-toolkit](../../recipes/grok-cloud-agent-toolkit/RECIPE.md) first. Seed from `fixtures.json` only. Same viewport as the shot when practical. These app shots are what go in the PR.
-5. **Side-by-side compare (required).** For each shot, view the `previews/` image and the app screenshot together in this run (viewer, canvas, or split panes). Fix visual differences; re-shoot the app; repeat until aligned or mark the ledger `◐ Partly done` / coverage `not done` with a reason. Do not put combined or side-by-side images in the PR.
-6. **Never claim a match without that side-by-side compare.** Do not self-grade from memory or from checklist boxes alone. The compare confirms the port; it does not replace reading `boards/`.
+4. **Capture matching app state.** Drive the app's installed `shot` (`yarn shot`, `.cursor/skills/shot`) from each `shots.json` entry (route, role, theme, viewport, fixture, steps, capture). If `shot` is not installed yet, follow [grok-cloud-agent-toolkit](../../recipes/grok-cloud-agent-toolkit/RECIPE.md) first. Seed from `fixtures.json` only. Same viewport and theme as the shot. These app shots are what go in the PR.
+5. **Compare method (required before `matches`).** For each shot, render design and build at the same viewport and theme, stitch them side by side (design left, build right) with [scripts/fidelity-compare.py](scripts/fidelity-compare.py), and inspect the stitched PNG **at full size** — never as a thumbnail. Run the control-by-control audit (every button, CTA, pill, tab, link, active/selected state, and accent: primary vs secondary vs ghost, gradient vs solid). Sample each primary CTA and accent fill at the same spot in both images (left, centre, and right for gradients); fail when Δ exceeds `--tolerance` (default 18). Fix, re-shoot, repeat. Mark `differs: <what>` or `not checked` (and the ledger `◐ Partly done`) when a gap remains. Do not put combined or side-by-side images in the PR.
+6. **Never claim `matches` without that compare.** Do not self-grade from memory, from checklist boxes alone, or from a thumbnail. A screenshot existing is not `matches`. The compare confirms the port; it does not replace reading `boards/`.
 
-Every `shots.json` entry is either **verified** or **not done** with a reason. None may be left out of the table. Do not implement or screenshot screens outside `shots.json` for this update.
+Every `shots.json` entry is `matches`, `differs: <what>`, or `not checked`. None may be left out of the table. Do not implement or screenshot screens outside `shots.json` for this update.
 
 ## Order
 
@@ -152,19 +152,19 @@ Every `shots.json` entry is either **verified** or **not done** with a reason. N
 2. **Tokens.** Put the design colors, fonts, radii, and gaps into the app token file (`globals.css` or the equivalent). Match the design hex values. Map the design body font to body text and the display font to headings only when the boards do that.
 3. **Shell.** Build the React layout from the `boards/` structure before live data: chrome, columns, cards, lists, drawers, and modals, with placeholder copy from the design. Keep region geometry, hairline borders, type scale, and control chrome. Port every animation and transition from the source. Use the exact icons from board assets (SVG paths or `_blob` files), not near-lookalikes. Reuse the boards' `data-testid` values. Do not add pills if the design has none.
 4. **Data.** Bind API fields into the designed slots. For local shots, load synthetic sample data from `fixtures.json` only. If the API cannot feed a panel yet, keep that panel in a designed empty or disabled state. Do not delete the panel or move it into a catch-all sidebar.
-5. **Check.** Satisfy every item in [references/checklist.md](references/checklist.md): source / motion / icons lists with diffs; required side-by-side compare for every `shots.json` entry; in the PR, cite **implemented-app screenshots only**. Update the ledger Status / Done / Commit / PR / Dev notes.
+5. **Check.** Satisfy every item in [references/checklist.md](references/checklist.md): source / motion / icons lists with diffs; compare method (full-size stitch, control audit, colour samples) for every `shots.json` entry; in the PR, cite **implemented-app screenshots only**. Update the ledger Status / Done / Commit / PR / Dev notes.
 
 Backend work may omit UI, or add hidden dev-only hooks. It must not leave a divergent stub as the final UI.
 
-If a designed control cannot be supported by the API, keep the control disabled with honest copy. Do not redesign the page around the missing API. Mark related shots `not done` / ledger `◐ Partly done` if the designed state cannot be shown yet.
+If a designed control cannot be supported by the API, keep the control disabled with honest copy. Do not redesign the page around the missing API. Mark related shots `differs:` / `not checked` and the ledger `◐ Partly done` if the designed state cannot be shown yet.
 
 ## PR body
 
-When opening or updating a PR that changed UI screens against a design update, add `## Design fidelity` using the template in [references/checklist.md](references/checklist.md#design-fidelity-pr-body). Omit the section when this PR did not implement or match screens. Include the coverage table (from `shots.json`), the source / motion / icons verification lists, a note that side-by-side compare was done locally against `previews/`, and **only** screenshots of the implemented app (one per verified shot, or reuse the same shots under `/pull-request` `## Evidence`). Each screenshot gets a **one-line caption**. Do not include design boards, preview PNGs, or side-by-side compares in the PR.
+When opening or updating a PR that changed UI screens against a design update, add `## Design fidelity` using the template in [references/checklist.md](references/checklist.md#design-fidelity-pr-body). Omit the section when this PR did not implement or match screens. Include the coverage table (from `shots.json`; status `matches` / `differs: <what>` / `not checked` only — never `paired`), the source / motion / icons verification lists, the control + colour audit, a note that the compare method was run locally against `previews/`, and **only** screenshots of the implemented app (one per `matches` shot, or reuse the same shots under `/pull-request` `## Evidence`). Directly above every screenshot, a visible plain-text line that says what it shows and what to check (GitHub does not display alt text). Keep `[Cursor](…) · [GitHub](…)` under the image. Do not include design boards, preview PNGs, or side-by-side compares in the PR.
 
 ## Stacked work
 
 - First change: tokens and the layout shell with mocks from `fixtures.json`. It may sit behind auth or a feature gate. Still run coverage for in-scope shots and verify locally what exists.
-- Later changes: bind data into that shell; re-shoot and re-compare side by side locally.
+- Later changes: bind data into that shell; re-shoot and re-run the compare method locally.
 - Do not merge a divergent stub as the final UI and promise to match the design later, unless the user accepted a scheduled layout change.
 - Prefer one ledger folder (one dated section folder) per PR when Depends on allows it. Same-sync folders that touch different pages may ship as parallel PRs.

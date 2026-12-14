@@ -106,7 +106,7 @@ Fixes on the same page and the same flow may share one before and one after when
 
 Name files `<slug>-layout-shift-before.webm` and `<slug>-responsive-before.png` (and `-after`). Copy a file to `/opt/cursor/artifacts/` when that directory exists so the `[Cursor]` fallback has a real URL. Do not use an artifact path as an `![](...)` src. Do not push videos through `shot`'s PNG-only pusher. Do not ship a headless `page.screenshot()` as the PR still.
 
-Caption contract is [visual evidence](../pull-request/references/visual-evidence.md): what it is of, and what to look out for, in one short line.
+Caption contract is [visual evidence](../pull-request/references/visual-evidence.md): a visible plain-text line directly above the image (what it is of, and what to look out for). GitHub does not display alt text. Keep `[Cursor](…) · [GitHub](…)` under the image.
 
 ## Do not
 

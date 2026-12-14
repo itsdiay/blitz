@@ -70,7 +70,8 @@ export function markdownFor({ github, pr, fileName, caption, bc }) {
     ? `https://cursor.com/agents/${bc}/artifacts?path=%2Fopt%2Fcursor%2Fartifacts%2F${fileName}.png`
     : null;
   const fallback = cursor ? `[Cursor](${cursor}) · [GitHub](${blob})` : `[GitHub](${blob})`;
-  return [`![${caption}](${image})`, fallback].join("\n");
+  const visible = caption || "Screenshot. Check the change described in the PR.";
+  return [visible, "", `![${visible}](${image})`, fallback].join("\n");
 }
 
 function run(root, command, args, opts = {}) {

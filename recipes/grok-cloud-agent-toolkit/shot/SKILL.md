@@ -32,9 +32,9 @@ PR-body screenshots must include the **real browser chrome address bar** showing
    yarn shot --pr 12 --name settings --url /settings --as admin --theme light,dark --mobile --caption "Settings save: green toast. Check localhost and the route."
    ```
 
-   What it does: log in via the seed helper (or `--mock-api`), open headed Chromium on `DISPLAY=:1`, capture the **window** with `scrot -u`, write PNGs to `/opt/cursor/artifacts/`, push to `pr-screenshots` at `pr-<n>/` with git plumbing (no worktree), print embed markdown (`blob/...?raw=true` plus `[Cursor] · [GitHub]` when a cloud artifact id exists).
+   What it does: log in via the seed helper (or `--mock-api`), open headed Chromium on `DISPLAY=:1`, capture the **window** with `scrot -u`, write PNGs to `/opt/cursor/artifacts/`, push to `pr-screenshots` at `pr-<n>/` with git plumbing (no worktree), print embed markdown (visible label, then `blob/...?raw=true`, then `[Cursor] · [GitHub]` when a cloud artifact id exists).
 
-4. **Captions** are one line: what it is of, and what to look out for. Same contract as the pull-request skill's [visual evidence](../../../skills/pull-request/references/visual-evidence.md).
+4. **Captions** are one visible plain-text line above the image (GitHub does not display alt text): what it is of, and what to look out for. `[Cursor] · [GitHub]` stay under the image. Same contract as the pull-request skill's [visual evidence](../../../skills/pull-request/references/visual-evidence.md).
 5. **Report** files written and whether push was skipped (`--no-push`).
 
 ## Do not

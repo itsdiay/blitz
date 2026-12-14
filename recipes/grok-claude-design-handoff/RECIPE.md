@@ -188,12 +188,12 @@ Team/Enterprise Owners may hide Upload; ask an Owner rather than guessing anothe
 The coding agent does **not** use the Claude plugin. It consumes `.design/handoff/updates/` on `main` and checks the app on the local clone from step A.
 
 1. **Install Blitz** for that agent (this repo as a Cursor plugin), or ensure these files are available:
-   - Skill: `skills/implement-design/SKILL.md` (+ `references/checklist.md`)
+   - Skill: `skills/implement-design/SKILL.md` (+ `references/checklist.md`, `scripts/fidelity-compare.py`)
    - Rule: `rules/implement-design.mdc` (`alwaysApply: true` in Blitz)
 2. **App repo skills index** (recommended): add an always-on `.cursor/rules/skills-index.mdc` line:
 
    ```markdown
-   - `implement-design` — `.design/handoff/updates/README.md` ledger, section folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; side-by-side vs `previews/`)
+   - `implement-design` — `.design/handoff/updates/README.md` ledger, section folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; full-size design|build stitch, control audit, colour samples vs `previews/`)
    ```
 
 3. **No Drive required:** any agent with the repo can read the ledger and section folders. Ledger Status / Done / Commit / PR / Dev notes stay accurate via git (usually in the build PR).

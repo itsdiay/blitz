@@ -20,7 +20,7 @@ Always-on invariants are also in [rules/pull-requests.mdc](../../rules/pull-requ
 
 1. **PR state.** Before any push, check the branch's PR. See [Branch and PR state](#branch-and-pr-state).
 2. **Map gates.** Apply [Feature map](#feature-map), [Data map](#data-map), and [State map](#state-map). Omit each section when that gate does not apply.
-3. **Visual evidence.** When the change is user-visible, read [references/visual-evidence.md](references/visual-evidence.md) and follow it: start the app, capture headed-browser shots, upload to the orphan `pr-screenshots` branch, and embed them. When there is no UI change, omit `## Evidence`.
+3. **Visual evidence.** When the change is user-visible, read [references/visual-evidence.md](references/visual-evidence.md) and follow it: start the app, capture headed-browser shots, upload to the orphan `pr-screenshots` branch, and embed them. Directly above every screenshot, a visible plain-text line that says what it shows and what to check (GitHub does not display alt text). Keep `[Cursor](…) · [GitHub](…)` under the image. When there is no UI change, omit `## Evidence`.
 4. **Stage, commit, and push.** Do this as soon as the change is committed. Do not wait for typecheck or lint. See [Stage, commit, and push](#stage-commit-and-push).
 5. **Title and description.** See [Title](#title) and [Description](#description). Include both unless the user explicitly asks to skip one.
 6. **Open or update.** Do this immediately after the push so CI starts. See [Open or update](#open-or-update).
@@ -144,7 +144,14 @@ One or two sentences on which scopes changed.
 
 ## Evidence
 # Only for a user-visible UI change. Follow references/visual-evidence.md.
+# Visible plain-text line above every image (GitHub does not show alt text).
+# [Cursor](…) · [GitHub](…) on the line under the image.
 # Omit this heading when there is no UI to show.
+
+Orders list, admin, dark. Check: Save order uses the primary gradient, not a solid fill.
+
+![Orders list, admin, dark. Check: Save order uses the primary gradient, not a solid fill.](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png?raw=true)
+[Cursor](<artifact-url>) · [GitHub](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png)
 
 ## Design fidelity
 # Claude Design update PRs — only when implement-design ran / UI screens were matched to a design
