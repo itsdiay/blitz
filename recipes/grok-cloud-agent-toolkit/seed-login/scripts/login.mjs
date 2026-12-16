@@ -36,7 +36,7 @@ export function planLogin(config, key) {
     requests.push({ method: "POST", url: `${api}${login.startPath || "/api/auth/start"}`, body: { email: fixture.email } });
     requests.push({ method: "POST", url: `${api}${login.verifyPath || "/api/auth/verify-code"}`, body: { email: fixture.email, code: "<debugCode>" } });
   } else if (kind === "hook") {
-    requests.push({ hook: path.join(".cursor/skills/seed-login/scripts/hooks/login.mjs"), as: fixture.key });
+    requests.push({ hook: path.join(".agents/skills/seed-login/scripts/hooks/login.mjs"), as: fixture.key });
   } else {
     requests.push({
       method: "POST",
@@ -98,7 +98,7 @@ export async function loginAs({ root, as, dryRun = false } = {}) {
   const plan = planLogin(config, as);
   if (dryRun) return plan;
   if (plan.kind === "hook") {
-    const hook = path.join(repo, ".cursor/skills/seed-login/scripts/hooks/login.mjs");
+    const hook = path.join(repo, ".agents/skills/seed-login/scripts/hooks/login.mjs");
     if (!fs.existsSync(hook)) throw new Error(`login.kind is hook but ${hook} is missing.`);
     const mod = await import(hook);
     return mod.login({ config, as, password: fixturePassword() });

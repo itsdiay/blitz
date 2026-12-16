@@ -77,7 +77,7 @@ async function main() {
   const root = process.env.AGENT_EFFICIENCY_ROOT || findRepoRoot();
   const config = loadConfig(root);
   if (!process.env.AGENT_EFFICIENCY_READONLY_INJECTED && config.secrets?.kind === "infisical") {
-    const wrapper = path.join(root, ".cursor/skills/secrets-exec/scripts/secrets-exec.sh");
+    const wrapper = path.join(root, ".agents/skills/secrets-exec/scripts/secrets-exec.sh");
     const child = spawn(
       "bash",
       [wrapper, config.secrets.appDir || ".", "--env", args.env, "--", "node", fileURLToPath(import.meta.url), ...process.argv.slice(2)],

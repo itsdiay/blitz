@@ -16,7 +16,7 @@ Install Cursor cloud-agent bootstrap into the **app you are working in**. Do not
 ## Order
 
 1. **Stop if this is Blitz.**
-2. **Detect or reuse** `.cursor/agent-efficiency.json`. If it is missing, run the [recipe installer](../RECIPE.md) (or this component's installer still calls detect through the orchestrator).
+2. **Detect or reuse** `.agents/agent-efficiency.json`. If it is missing, run the [recipe installer](../RECIPE.md) (or this component's installer still calls detect through the orchestrator).
 3. **Install.**
 
    ```bash
@@ -25,7 +25,7 @@ Install Cursor cloud-agent bootstrap into the **app you are working in**. Do not
 
    Run from this skill folder. The orchestrator lives at `recipes/grok-cloud-agent-toolkit/agent-efficiency/`.
 
-4. **Check** `.cursor/environment.json` uses **bash** (not `sh`) for `scripts/cloud-agent-install.sh` and `scripts/cloud-agent-start.sh`. Snapshot steps land in `.cursor/cloud-agent.md`.
+4. **Check** `.cursor/environment.json` uses **bash** (not `sh`) for `scripts/cloud-agent-install.sh` and `scripts/cloud-agent-start.sh`. Snapshot steps land in `.agents/cloud-agent.md`.
 5. **Report** install/start paths, terminals, and whether an existing custom start script was skipped (no generated-file marker).
 
 ## What install does

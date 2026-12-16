@@ -14,7 +14,7 @@ A Data Map is a glanceable, agent-friendly inventory of every table in the **app
 
 This skill ships in Blitz. It does **not** map Blitz. Blitz is the plugin. The map belongs in the target app repo, default:
 
-`.cursor/skills/data-map/references/domains/`
+`.agents/skills/data-map/references/domains/`
 
 If that repo already keeps a data map next to a feature map (or another existing path), update that map instead of starting a second one. Never write a Data Map into this plugin repo. Do not copy this `SKILL.md` into the app; a local copy would shadow this skill.
 

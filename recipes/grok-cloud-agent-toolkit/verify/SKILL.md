@@ -11,14 +11,14 @@ description: >-
 
 This is the local-checks step of [grok-cloud-agent-toolkit](../RECIPE.md). It is not a loaded Blitz skill.
 
-Install `verify` / `verify:changed` into the **app you are working in**. Do not copy this `SKILL.md` into the app. The copy agents run lives at `.cursor/skills/verify/` in that app.
+Install `verify` / `verify:changed` into the **app you are working in**. Do not copy this `SKILL.md` into the app. The copy agents run lives at `.agents/skills/verify/` in that app.
 
 After install, agents run the app alias (`yarn verify` or `npm run verify`) instead of polling `gh pr checks`.
 
 ## Order
 
 1. **Stop if this is Blitz.**
-2. If `.cursor/skills/verify/scripts/verify.mjs` already exists in the app, skip to **Using** unless the user asked to refresh.
+2. If `.agents/skills/verify/scripts/verify.mjs` already exists in the app, skip to **Using** unless the user asked to refresh.
 3. **Install.**
 
    ```bash

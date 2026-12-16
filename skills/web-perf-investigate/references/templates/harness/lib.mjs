@@ -2,7 +2,7 @@
  * Shared Playwright helpers for the local perf harness.
  * Does not print secret values.
  *
- * Fill `signIn` from `.cursor/rules/local-dev.mdc` / the feature-map harness.
+ * Fill `signIn` from `.agents/rules/local-dev.md` / the feature-map harness.
  * Reuse FEATURE_MAP_ORIGIN / FEATURE_MAP_EMAIL / FEATURE_MAP_PASSWORD when they exist.
  */
 import { existsSync, readdirSync } from "node:fs";

@@ -43,15 +43,15 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$SCRIPT_DIR"
-while [ "$REPO_ROOT" != "/" ] && [ ! -f "$REPO_ROOT/.cursor/agent-efficiency.json" ]; do
+while [ "$REPO_ROOT" != "/" ] && [ ! -f "$REPO_ROOT/.agents/agent-efficiency.json" ]; do
   REPO_ROOT="$(cd "$REPO_ROOT/.." && pwd)"
 done
-if [ ! -f "$REPO_ROOT/.cursor/agent-efficiency.json" ]; then
-  echo "ERROR: secrets-exec could not find .cursor/agent-efficiency.json (started from $SCRIPT_DIR)." >&2
+if [ ! -f "$REPO_ROOT/.agents/agent-efficiency.json" ]; then
+  echo "ERROR: secrets-exec could not find .agents/agent-efficiency.json (started from $SCRIPT_DIR)." >&2
   exit 1
 fi
 
-PRINT_CONFIG="$REPO_ROOT/.cursor/skills/agent-efficiency/scripts/lib/print-config.mjs"
+PRINT_CONFIG="$REPO_ROOT/.agents/skills/agent-efficiency/scripts/lib/print-config.mjs"
 KIND="$(node "$PRINT_CONFIG" secrets.kind 2>/dev/null || echo none)"
 PREFIX="$(node "$PRINT_CONFIG" secrets.envPrefix 2>/dev/null || echo APP)"
 CONFIG_APP_DIR="$(node "$PRINT_CONFIG" secrets.appDir 2>/dev/null || echo .)"

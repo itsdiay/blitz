@@ -190,7 +190,7 @@ The coding agent does **not** use the Claude plugin. It consumes `.design/handof
 1. **Install Blitz** for that agent (this repo as a Cursor plugin), or ensure these files are available:
    - Skill: `skills/implement-design/SKILL.md` (+ `references/checklist.md`, `scripts/fidelity-compare.py`)
    - Rule: `rules/implement-design.mdc` (`alwaysApply: true` in Blitz)
-2. **App repo skills index** (recommended): add an always-on `.cursor/rules/skills-index.mdc` line:
+2. **App repo skills index** (recommended): add an always-on `.agents/rules/skills-index.md` line:
 
    ```markdown
    - `implement-design` — `.design/handoff/updates/README.md` ledger, section folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; full-size design|build stitch, control audit, colour samples vs `previews/`)

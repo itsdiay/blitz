@@ -11,7 +11,7 @@ description: >-
 
 This is the screenshot step of [grok-cloud-agent-toolkit](../RECIPE.md). It is not a loaded Blitz skill.
 
-Install `shot` into the **app you are working in**. Do not copy this `SKILL.md` into the app. The copy agents run lives at `.cursor/skills/shot/` in that app.
+Install `shot` into the **app you are working in**. Do not copy this `SKILL.md` into the app. The copy agents run lives at `.agents/skills/shot/` in that app.
 
 PR-body screenshots must include the **real browser chrome address bar** showing the local origin. Do not crop it. Do not composite a fake bar. Do not use headless Playwright `page.screenshot()` for PR embeds. Do not spawn a computerUse subagent for this.
 

@@ -63,7 +63,7 @@ python3 scripts/fidelity-compare.py \
   --json
 ```
 
-Run that from this skill folder (`skills/implement-design/`, or `.cursor/skills/implement-design/` when the skill is installed in an app). Optional app alias: `"fidelity-compare": "python3 .cursor/skills/implement-design/scripts/fidelity-compare.py"`.
+Run that from this skill folder (`skills/implement-design/`, or `.agents/skills/implement-design/` when the skill is installed in an app). Optional app alias: `"fidelity-compare": "python3 .agents/skills/implement-design/scripts/fidelity-compare.py"`.
 
 `--span y,x0,x1` samples left, centre, right on both images when layouts already align after chrome crop. `--design-point` / `--build-point` (repeatable) sample arbitrary coordinates. Coords are pixels, or 0..1 if both x and y are in that range. Build coords are after `--app-chrome-top`.
 

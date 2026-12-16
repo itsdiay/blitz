@@ -48,9 +48,9 @@ In root `package.json` (copy an existing script line and rename it):
 
 `workspaces` already includes `apps/*`. Do not add a one-off workspace path unless the folder is outside `apps/`.
 
-## Cursor rules
+## agent rules
 
-Write or update a repo `.cursor/rules` file with `alwaysApply: true` so the next person can boot the app. Required statements are in [infisical.md](infisical.md) and [env-files.md](env-files.md):
+Write or update a repo `.agents/rules` file with `alwaysApply: true` so the next person can boot the app. Required statements are in [infisical.md](infisical.md) and [env-files.md](env-files.md):
 
 - the root `dev:<name>` command and `yarn infisical:login`
 - local inject is `scripts/infisical-dev.sh` with the user CLI session and that app's `.infisical.json`

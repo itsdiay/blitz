@@ -2,7 +2,7 @@
 
 Yarn 4 workspaces are `apps/*` and `packages/*`. Adding a workspace is not only a new folder. Docker install stages list each workspace `package.json` explicitly. A missing `COPY` fails install with `YN0001: @<scope>/<name>@workspace:*: Workspace not found`.
 
-Copied from the canonical reference repo file `.cursor/rules/conventions/yarn-workspaces.mdc`. The new-app checklist also uses an app B repo file `.cursor/rules/conventions/monorepo.mdc`. The procedure in this file is what to follow. Image stages are [the app Dockerfile reference](../../add-app/references/docker.md). Env files are [the env-files reference](../../add-app/references/env-files.md).
+Copied from the canonical reference repo file `.agents/rules/conventions/yarn-workspaces.mdc`. The new-app checklist also uses an app B repo file `.agents/rules/conventions/monorepo.mdc`. The procedure in this file is what to follow. Image stages are [the app Dockerfile reference](../../add-app/references/docker.md). Env files are [the env-files reference](../../add-app/references/env-files.md).
 
 ## Layout
 

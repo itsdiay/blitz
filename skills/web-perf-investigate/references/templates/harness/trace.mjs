@@ -38,7 +38,7 @@ const label = args.get("label") || "run";
 const headed = args.has("headed");
 const defaultOut = existsSync(path.join(ROOT, "planning/scratch"))
   ? "planning/scratch/perf"
-  : ".cursor/scratch/perf";
+  : ".agents/scratch/perf";
 const outDir = path.resolve(ROOT, args.get("out") || defaultOut);
 const artifactsDir = "/opt/cursor/artifacts/perf";
 

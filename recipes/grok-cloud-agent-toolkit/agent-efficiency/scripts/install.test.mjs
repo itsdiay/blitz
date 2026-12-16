@@ -52,17 +52,17 @@ test("install detects the sample app and writes aliases plus guards", async () =
   result.report.cloudAgent = installCloudAgentEnv({ root, force: true, config: result.config });
 
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-  assert.equal(pkg.scripts.verify, "node .cursor/skills/verify/scripts/verify.mjs");
-  assert.equal(pkg.scripts.shot, "node .cursor/skills/shot/scripts/shot.mjs");
-  assert.equal(pkg.scripts["seed:local"], "node .cursor/skills/seed-login/scripts/seed.mjs");
-  assert.equal(pkg.scripts.login, "node .cursor/skills/seed-login/scripts/login.mjs");
-  assert.equal(pkg.scripts["db:readonly"], "node .cursor/skills/db-safety/scripts/readonly.mjs");
-  assert.equal(pkg.scripts["secrets:exec"], "bash .cursor/skills/secrets-exec/scripts/secrets-exec.sh");
+  assert.equal(pkg.scripts.verify, "node .agents/skills/verify/scripts/verify.mjs");
+  assert.equal(pkg.scripts.shot, "node .agents/skills/shot/scripts/shot.mjs");
+  assert.equal(pkg.scripts["seed:local"], "node .agents/skills/seed-login/scripts/seed.mjs");
+  assert.equal(pkg.scripts.login, "node .agents/skills/seed-login/scripts/login.mjs");
+  assert.equal(pkg.scripts["db:readonly"], "node .agents/skills/db-safety/scripts/readonly.mjs");
+  assert.equal(pkg.scripts["secrets:exec"], "bash .agents/skills/secrets-exec/scripts/secrets-exec.sh");
 
-  assert.equal(fs.existsSync(path.join(root, ".cursor/agent-efficiency.json")), true);
+  assert.equal(fs.existsSync(path.join(root, ".agents/agent-efficiency.json")), true);
   assert.equal(fs.existsSync(path.join(root, ".cursor/environment.json")), true);
   assert.equal(fs.existsSync(path.join(root, "scripts/cloud-agent-install.sh")), true);
-  assert.equal(fs.existsSync(path.join(root, ".cursor/rules/cloud-agent.mdc")), true);
+  assert.equal(fs.existsSync(path.join(root, ".agents/rules/cloud-agent.md")), true);
   const agents = fs.readFileSync(path.join(root, "AGENTS.md"), "utf8");
   assert.match(agents, /Cloud agent contract/);
   assert.doesNotMatch(agents, /reha|clinician|patient/i);
@@ -71,30 +71,30 @@ test("install detects the sample app and writes aliases plus guards", async () =
   assert.match(env.install, /bash scripts\/cloud-agent-install\.sh/);
   assert.match(env.start, /bash scripts\/cloud-agent-start\.sh/);
 
-  const verify = node(root, path.join(root, ".cursor/skills/verify/scripts/verify.mjs"));
+  const verify = node(root, path.join(root, ".agents/skills/verify/scripts/verify.mjs"));
   assert.equal(verify.status, 0, verify.stderr || verify.stdout);
   assert.match(verify.stdout, /verify: ok/);
 
   const insert = node(
     root,
-    path.join(root, ".cursor/skills/db-safety/scripts/readonly.mjs"),
+    path.join(root, ".agents/skills/db-safety/scripts/readonly.mjs"),
     ["--sql", "insert into users(id) values ('x')"],
     { AGENT_EFFICIENCY_READONLY_INJECTED: "1" },
   );
   assert.notEqual(insert.status, 0);
   assert.match(insert.stderr, /writes are not allowed/);
 
-  const seed = node(root, path.join(root, ".cursor/skills/seed-login/scripts/seed.mjs"), ["--dry-run"]);
+  const seed = node(root, path.join(root, ".agents/skills/seed-login/scripts/seed.mjs"), ["--dry-run"]);
   assert.equal(seed.status, 0, seed.stderr || seed.stdout);
   assert.match(seed.stdout, /admin/);
 
-  const login = node(root, path.join(root, ".cursor/skills/seed-login/scripts/login.mjs"), ["--as", "admin", "--dry-run"]);
+  const login = node(root, path.join(root, ".agents/skills/seed-login/scripts/login.mjs"), ["--as", "admin", "--dry-run"]);
   assert.equal(login.status, 0, login.stderr || login.stdout);
   assert.match(login.stdout, /admin@local.test/);
 
   const refuse = node(
     root,
-    path.join(root, ".cursor/skills/seed-login/scripts/seed.mjs"),
+    path.join(root, ".agents/skills/seed-login/scripts/seed.mjs"),
     ["--dry-run"],
     { DATABASE_URL: "postgresql://user:secret@db.example-prod.example.com:5432/app" },
   );
@@ -104,7 +104,7 @@ test("install detects the sample app and writes aliases plus guards", async () =
   fs.writeFileSync(path.join(root, ".env.local"), "SAMPLE_FLAG=1\n");
   const exec = spawnSync(
     "bash",
-    [path.join(root, ".cursor/skills/secrets-exec/scripts/secrets-exec.sh"), ".", "--", "node", "-e", "process.stdout.write(process.env.SAMPLE_FLAG || '')"],
+    [path.join(root, ".agents/skills/secrets-exec/scripts/secrets-exec.sh"), ".", "--", "node", "-e", "process.stdout.write(process.env.SAMPLE_FLAG || '')"],
     { cwd: root, encoding: "utf8", env: { ...process.env, AGENT_EFFICIENCY_ROOT: root } },
   );
   assert.equal(exec.status, 0, exec.stderr);

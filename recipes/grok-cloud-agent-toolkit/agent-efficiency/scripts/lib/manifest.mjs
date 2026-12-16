@@ -9,13 +9,13 @@ export const SKILL_IDS = [
 ];
 
 export const PACKAGE_SCRIPTS = {
-  verify: "node .cursor/skills/verify/scripts/verify.mjs",
-  "verify:changed": "node .cursor/skills/verify/scripts/verify.mjs --changed",
-  shot: "node .cursor/skills/shot/scripts/shot.mjs",
-  "seed:local": "node .cursor/skills/seed-login/scripts/seed.mjs",
-  login: "node .cursor/skills/seed-login/scripts/login.mjs",
-  "db:readonly": "node .cursor/skills/db-safety/scripts/readonly.mjs",
-  "secrets:exec": "bash .cursor/skills/secrets-exec/scripts/secrets-exec.sh",
+  verify: "node .agents/skills/verify/scripts/verify.mjs",
+  "verify:changed": "node .agents/skills/verify/scripts/verify.mjs --changed",
+  shot: "node .agents/skills/shot/scripts/shot.mjs",
+  "seed:local": "node .agents/skills/seed-login/scripts/seed.mjs",
+  login: "node .agents/skills/seed-login/scripts/login.mjs",
+  "db:readonly": "node .agents/skills/db-safety/scripts/readonly.mjs",
+  "secrets:exec": "bash .agents/skills/secrets-exec/scripts/secrets-exec.sh",
 };
 
 export const COPY_PLAN = [

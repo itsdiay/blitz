@@ -1,6 +1,6 @@
-# `.cursor/agent-efficiency.json`
+# `.agents/agent-efficiency.json`
 
-Written by the [grok-cloud-agent-toolkit](../../RECIPE.md) installer. Scripts in `.cursor/skills/*/scripts/` read it. Do not put secrets here.
+Written by the [grok-cloud-agent-toolkit](../../RECIPE.md) installer. Scripts in `.agents/skills/*/scripts/` read it. Do not put secrets here.
 
 | Field | Meaning |
 | --- | --- |

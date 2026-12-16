@@ -29,7 +29,7 @@ if [ "${1:-}" = "__tmux__" ]; then
   exit 0
 fi
 
-PRINT="$ROOT/.cursor/skills/agent-efficiency/scripts/lib/print-config.mjs"
+PRINT="$ROOT/.agents/skills/agent-efficiency/scripts/lib/print-config.mjs"
 if [ ! -f "$PRINT" ]; then
   echo "cloud-agent-start: missing $PRINT. Run /agent-efficiency first." >&2
   exit 1
@@ -48,7 +48,7 @@ is_local_url() {
     import { pathToFileURL } from "node:url";
     const root = process.argv[1];
     const url = process.argv[2];
-    const { isLocalDatabaseUrl } = await import(pathToFileURL(path.join(root, ".cursor/skills/agent-efficiency/scripts/lib/db-url.mjs")).href);
+    const { isLocalDatabaseUrl } = await import(pathToFileURL(path.join(root, ".agents/skills/agent-efficiency/scripts/lib/db-url.mjs")).href);
     process.exit(isLocalDatabaseUrl(url) ? 0 : 1);
   ' "$ROOT" "$1"
 }
@@ -73,7 +73,7 @@ write_overlays() {
     import path from "node:path";
     import { pathToFileURL } from "node:url";
     const root = process.argv[1];
-    const { loadConfig } = await import(pathToFileURL(path.join(root, ".cursor/skills/agent-efficiency/scripts/lib/config.mjs")).href);
+    const { loadConfig } = await import(pathToFileURL(path.join(root, ".agents/skills/agent-efficiency/scripts/lib/config.mjs")).href);
     const config = loadConfig(root);
     for (const overlay of config.envLocal || []) {
       const file = path.join(root, overlay.path);
@@ -94,9 +94,9 @@ if ! is_local_url "$LOCAL_DATABASE_URL"; then
   log "ERROR: refusing seed; DATABASE_URL host is not localhost"
   exit 1
 fi
-if [ -f "$ROOT/.cursor/skills/seed-login/scripts/seed.mjs" ]; then
+if [ -f "$ROOT/.agents/skills/seed-login/scripts/seed.mjs" ]; then
   log "seeding local fixtures (localhost only)"
-  DATABASE_URL="$LOCAL_DATABASE_URL" node "$ROOT/.cursor/skills/seed-login/scripts/seed.mjs" || log "seed skipped (no local schema yet)"
+  DATABASE_URL="$LOCAL_DATABASE_URL" node "$ROOT/.agents/skills/seed-login/scripts/seed.mjs" || log "seed skipped (no local schema yet)"
 fi
 
 python3 - "$SERVICES_JSON" "$ROOT" <<'PY'

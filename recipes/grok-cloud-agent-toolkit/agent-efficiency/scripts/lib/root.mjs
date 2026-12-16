@@ -29,7 +29,7 @@ export function writeJson(filePath, value) {
 }
 
 export function configPath(root) {
-  return path.join(root, ".cursor", CONFIG_NAME);
+  return path.join(root, ".agents", CONFIG_NAME);
 }
 
 export function findRepoRoot(start = process.cwd()) {
@@ -44,7 +44,7 @@ export function findRepoRoot(start = process.cwd()) {
     current = parent;
   }
   throw new Error(
-    "Could not find the app repo root (looked for .cursor/agent-efficiency.json or package.json + .git).",
+    "Could not find the app repo root (looked for .agents/agent-efficiency.json or package.json + .git).",
   );
 }
 

@@ -12,7 +12,7 @@ function read(rel) {
 
 test("pull-request skill owns the workflow and the rule is a stub", () => {
   const skill = read("skills/pull-request/SKILL.md");
-  const rule = read("rules/pull-requests.mdc");
+  const rule = read("rules/pull-requests.md");
   const evidence = read("skills/pull-request/references/visual-evidence.md");
 
   assert.match(skill, /^name: pull-request$/m);
@@ -37,7 +37,7 @@ test("pull-request skill owns the workflow and the rule is a stub", () => {
     "pr-screenshots",
     "?raw=true",
     "raw.githubusercontent.com",
-    "local-dev.mdc",
+    "local-dev.md",
     "/setup-local-dev",
     "yarn shot",
     "/visual-qa",

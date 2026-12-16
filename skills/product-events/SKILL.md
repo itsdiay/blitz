@@ -194,14 +194,14 @@ Cover:
 
 Matching `mrkdwn` in Vitest is not proof the notification works. Every new or changed product event must land a **real Slack message** in its channel before the PR is opened. Treat that Slack post as user-visible evidence for `/pull-request` even though it is not an in-app screen.
 
-1. Start the target app from `.cursor/rules/local-dev.mdc` (path: [repo-rules](../../rules/repo-rules.mdc)). Use the local DB and Infisical/dev secrets (`SLACK_TOKEN`, `SLACK_<EVENT>_CHANNEL_ID`). If a queue worker exists, set `SLACK_SEND_SYNC=true` so the post happens in-process. Do not mock Slack for this step.
+1. Start the target app from `.agents/rules/local-dev.md` (path: [repo-rules](../../rules/repo-rules.mdc)). Use the local DB and Infisical/dev secrets (`SLACK_TOKEN`, `SLACK_<EVENT>_CHANNEL_ID`). If a queue worker exists, set `SLACK_SEND_SYNC=true` so the post happens in-process. Do not mock Slack for this step.
 2. Drive the real flow (signup, place order, deposit, cancel). Confirm the parent appears in `#<product>-<event-plural>` and the `*… Details*` thread reply appears when the event has one.
 3. Screenshot what Slack actually rendered: the parent message, and the expanded thread if there is one. Capture Slack itself (desktop app or `slack.com`), not a mock, not the `mrkdwn` source. PNG only. The address-bar rule in [visual evidence](../pull-request/references/visual-evidence.md) applies to web-app / local-build shots of the product UI, not to Slack.
 4. Put that screenshot in **both** places — they are not interchangeable. The same capture is two files: one committed with the map, one uploaded to `pr-screenshots`.
 
 ### Feature map (living)
 
-Commit the shot with the map on the PR branch so reviewers and future agents can see the real Slack format. Path: the target repo's `.cursor/skills/feature-map/references/features/screenshots/<feature-id>/<state>.png` (see `/feature-map`). Typical states: `slack-parent.png`, `slack-thread.png`. Update that feature file's `Screenshots` section. Scoped `/feature-map` for this event. These stay with the code; they are not ephemeral. Do not use the feature-map path as the PR `![](...)` src.
+Commit the shot with the map on the PR branch so reviewers and future agents can see the real Slack format. Path: the target repo's `.agents/skills/feature-map/references/features/screenshots/<feature-id>/<state>.png` (see `/feature-map`). Typical states: `slack-parent.png`, `slack-thread.png`. Update that feature file's `Screenshots` section. Scoped `/feature-map` for this event. These stay with the code; they are not ephemeral. Do not use the feature-map path as the PR `![](...)` src.
 
 ### PR description (ephemeral)
 

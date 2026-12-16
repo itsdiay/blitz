@@ -76,7 +76,7 @@ try {
       [
         'data-map drift: _generated/ is stale.',
         ...drift.map((line) => `  ${line}`),
-        'Fix: run `node scripts/generate-data-map.mjs` and commit `.cursor/skills/data-map/references/domains/_generated/`.',
+        'Fix: run `node scripts/generate-data-map.mjs` and commit `.agents/skills/data-map/references/domains/_generated/`.',
       ].join('\n'),
     )
   }

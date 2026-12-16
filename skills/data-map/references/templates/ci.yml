@@ -22,7 +22,7 @@ on:
       # - 'prisma/migrations/**'
       # SQL:
       # - 'migrations/**'
-      - '.cursor/skills/data-map/**'
+      - '.agents/skills/data-map/**'
       - 'scripts/generate-data-map.mjs'
       - 'scripts/check-data-map.mjs'
       - 'scripts/lib/data-map.mjs'
@@ -32,7 +32,7 @@ on:
       - 'drizzle.config.ts'
       - 'src/db/schema.ts'
       - 'drizzle/**'
-      - '.cursor/skills/data-map/**'
+      - '.agents/skills/data-map/**'
       - 'scripts/generate-data-map.mjs'
       - 'scripts/check-data-map.mjs'
       - 'scripts/lib/data-map.mjs'

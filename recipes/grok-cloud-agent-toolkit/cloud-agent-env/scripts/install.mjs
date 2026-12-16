@@ -70,8 +70,8 @@ export function installCloudAgentEnv({ root, force = false, config } = {}) {
     status: writeText(path.join(target, ".cursor/environment.json"), environmentJson(resolved), { force }),
   });
   report.push({
-    file: ".cursor/cloud-agent.md",
-    status: writeText(path.join(target, ".cursor/cloud-agent.md"), snapshotDoc(resolved), { force: true }),
+    file: ".agents/cloud-agent.md",
+    status: writeText(path.join(target, ".agents/cloud-agent.md"), snapshotDoc(resolved), { force: true }),
   });
   return report;
 }
