@@ -4,7 +4,7 @@ description: "Where app repos keep agent rules and how to name them. local-dev i
 
 # Repo-level rules (app repos)
 
-App repos that load Blitz keep agent rules at `.agents/rules/<name>.mdc`. One file per concern. Kebab-case names. Do not add a second file for the same concern under another name.
+App repos that load Blitz keep agent rules at `.agents/rules/<name>.md` with dual frontmatter (`trigger: always_on` + `alwaysApply: true`) and a `.cursor/rules/<name>.mdc` symlink pointing to `../../.agents/rules/<name>.md` so both Antigravity and Cursor load the same file. One file per concern. Kebab-case names. Do not add a second file for the same concern under another name.
 
 This plugin's own rules stay in Blitz at `rules/*.mdc`. Do not copy them into the app.
 
@@ -17,7 +17,7 @@ This plugin's own rules stay in Blitz at `rules/*.mdc`. Do not copy them into th
 
 `/setup-local-dev` creates or updates `local-dev.md`. `/feature-map`, `/visual-qa`, and `/pull-request` read it to start the app. If it is missing, they follow `/setup-local-dev` first. `/data-map` does not start the app and does not need this rule. `/state-map` reads code; it starts the app only to repro a confirmed bug.
 
-If the repo already documents local start somewhere else (README only, `.agents/rules/dev.mdc`, an unnamed `.mdc`), move that content into `.agents/rules/local-dev.md` on the next `/setup-local-dev` run. Do not leave two sources of truth.
+If the repo already documents local start somewhere else (README only, `.agents/rules/dev.md`, an unnamed `.mdc`), move that content into `.agents/rules/local-dev.md` (with `.cursor/rules/local-dev.mdc` symlinked to `../../.agents/rules/local-dev.md`) on the next `/setup-local-dev` run. Do not leave two sources of truth.
 
 ## What `local-dev.md` states
 

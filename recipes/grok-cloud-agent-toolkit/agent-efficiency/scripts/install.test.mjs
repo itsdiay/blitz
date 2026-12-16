@@ -63,6 +63,7 @@ test("install detects the sample app and writes aliases plus guards", async () =
   assert.equal(fs.existsSync(path.join(root, ".cursor/environment.json")), true);
   assert.equal(fs.existsSync(path.join(root, "scripts/cloud-agent-install.sh")), true);
   assert.equal(fs.existsSync(path.join(root, ".agents/rules/cloud-agent.md")), true);
+  assert.equal(fs.readlinkSync(path.join(root, ".cursor/rules/cloud-agent.mdc")), "../../.agents/rules/cloud-agent.md");
   const agents = fs.readFileSync(path.join(root, "AGENTS.md"), "utf8");
   assert.match(agents, /Cloud agent contract/);
   assert.doesNotMatch(agents, /reha|clinician|patient/i);

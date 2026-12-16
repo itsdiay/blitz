@@ -109,6 +109,7 @@ function agentsContract(config, vars) {
 function cloudAgentRule(config, vars) {
   return `---
 description: Cloud agent bootstrap, screenshots, local DB, and verify
+trigger: always_on
 alwaysApply: true
 ---
 
@@ -202,6 +203,16 @@ export function installAgentEfficiency(options) {
 
   report.agents = upsertMarkdownSection(path.join(root, "AGENTS.md"), "Cloud agent contract", agentsContract(config, vars));
   report.rule = writeText(path.join(root, ".agents/rules/cloud-agent.md"), cloudAgentRule(config, vars), { force: args.force });
+
+  const cursorRulesDir = path.join(root, ".cursor/rules");
+  fs.mkdirSync(cursorRulesDir, { recursive: true });
+  const cursorRuleSymlink = path.join(cursorRulesDir, "cloud-agent.mdc");
+  const symlinkTarget = "../../.agents/rules/cloud-agent.md";
+  if (fs.existsSync(cursorRuleSymlink) || fs.lstatSync(cursorRuleSymlink, { throwIfNoEntry: false })) {
+    fs.unlinkSync(cursorRuleSymlink);
+  }
+  fs.symlinkSync(symlinkTarget, cursorRuleSymlink);
+  report.ruleSymlink = ".cursor/rules/cloud-agent.mdc";
 
   return { config, detected, report };
 }

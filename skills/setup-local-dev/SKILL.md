@@ -29,7 +29,7 @@ The rule path is [repo-rules](../../rules/repo-rules.mdc): `.agents/rules/local-
    On a laptop with a TTY, `yarn infisical:login` / `infisical login` is enough; the three `<APP>_` vars are not required there.
 4. **Start the app.** Use tmux on a cloud agent. On a desktop agent shell, prefer the user's interactive terminal ([long-running-dev-servers](../../rules/long-running-dev-servers.mdc)). One listener per port. Wait until the UI or health endpoint is actually usable. Map the three `<APP>_` vars onto the session-only names the wrapper already understands (`INFISICAL_CLIENT_ID`, `INFISICAL_CLIENT_SECRET`, `INFISICAL_SITE_URL` / `INFISICAL_API_URL`) when using universal-auth. Never echo secrets. Never commit them.
 5. **Blocked.** If something else stops you (Docker down, empty database, missing `.env.local` keys, a port fight, Infisical 403), say exactly what failed, what you tried, and what the user must do. Work with them. Do not skip to a fake "running" state.
-6. **Write the rule.** Create or update `.agents/rules/local-dev.md` with `alwaysApply: true`. Include:
+6. **Write the rule.** Create or update `.agents/rules/local-dev.md` with `trigger: always_on` and `alwaysApply: true`, and symlink `.cursor/rules/local-dev.mdc` → `../../.agents/rules/local-dev.md`. Include:
    - prerequisites (Node, Yarn, Infisical CLI, Docker if needed)
    - Infisical: laptop login vs cloud-agent `<APP>_INFISICAL_*` **names** (no values)
    - commands and ports that actually worked
