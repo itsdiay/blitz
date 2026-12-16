@@ -33,7 +33,7 @@ test("state map is a directory of scope files plus an index", () => {
   assert.match(prSkill, /references\/states\//);
   assert.doesNotMatch(prSkill, /states\.md/);
 
-  const prRule = read("rules/pull-requests.md");
+  const prRule = read("rules/pull-requests.mdc");
   assert.match(prRule, /skills\/pull-request\/SKILL\.md/);
   assert.doesNotMatch(prRule, /states\.md/);
 });

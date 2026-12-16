@@ -14,7 +14,7 @@ description: >-
 
 This is the workflow for committing, pushing, and opening or updating a PR. Follow it whenever you do that work, not only when the user types `/pull-request`.
 
-Always-on invariants are also in [rules/pull-requests.md](../../rules/pull-requests.md): never push directly to `main` without explicit confirmation, never merge without an explicit ask in that turn, and do not block the push or the PR on local typecheck or lint. The steps below are the full procedure.
+Always-on invariants are also in [rules/pull-requests.mdc](../../rules/pull-requests.mdc): never push directly to `main` without explicit confirmation, never merge without an explicit ask in that turn, and do not block the push or the PR on local typecheck or lint. The steps below are the full procedure.
 
 ## Order
 
