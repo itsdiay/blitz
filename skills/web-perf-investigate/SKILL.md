@@ -35,7 +35,7 @@ Reruns are idempotent: the same scenario name overwrites the same `*-before.json
 ## Order
 
 1. **Stop if this is Blitz.** If the current workspace is this plugin (no product app), stop.
-2. **Start from local-dev.** If `.cursor/rules/local-dev.mdc` exists, follow it (path: [repo-rules](../../rules/repo-rules.mdc)). If it is missing, follow `/setup-local-dev` first. Cloud agent: tmux. Desktop: the user's terminal when the long-running-dev-servers rule applies. One listener per port. Wait until the UI is actually usable.
+2. **Start from local-dev.** If `.agents/rules/local-dev.md` exists, follow it (path: [repo-rules](../../rules/repo-rules.mdc)). If it is missing, follow `/setup-local-dev` first. Cloud agent: tmux. Desktop: the user's terminal when the long-running-dev-servers rule applies. One listener per port. Wait until the UI is actually usable.
 3. **Find or install the stack.** If the app already has the four layers, reuse them. Otherwise Install (copy table below). Add `web-vitals` to the web app. Do not add `react-scan` as a dependency; it is optional, local, and DEV-only. Do not add `perf:trace` as a required CI check.
 4. **Baseline.** Capture numbers **before** touching product logic. `yarn perf:trace --label=before` (or the repo's equivalent) against the live local app. Same origin, same scenario, same fixture.
 5. **Diagnose.** Read the Dominant column. Fix that layer first. Details: [references/diagnosis.md](references/diagnosis.md). A 400ms PATCH with a 20ms React commit is a network/optimistic-UI bug, not a memoization bug.
@@ -108,7 +108,7 @@ If the app has `package.json`, add (Yarn if the repo is Yarn):
 "perf:trace": "node scripts/perf/trace.mjs"
 ```
 
-Add `web-vitals` to the web app. Wrap the tree with `<PerfRoot>` in the entry file (`main.tsx` or the root layout). Wire `serverTimingMiddleware` early on the API and CORS-expose `Server-Timing`. Implement `signIn` in `lib.mjs` from `.cursor/rules/local-dev.mdc` / the feature-map harness; reuse `FEATURE_MAP_ORIGIN` / `FEATURE_MAP_EMAIL` / `FEATURE_MAP_PASSWORD` when they already exist. Never print secret values. Copy the client tests (`buffer.test.ts`, `fetch.test.ts`) next to the modules. Use the Playwright already in the repo; do not add a second copy.
+Add `web-vitals` to the web app. Wrap the tree with `<PerfRoot>` in the entry file (`main.tsx` or the root layout). Wire `serverTimingMiddleware` early on the API and CORS-expose `Server-Timing`. Implement `signIn` in `lib.mjs` from `.agents/rules/local-dev.md` / the feature-map harness; reuse `FEATURE_MAP_ORIGIN` / `FEATURE_MAP_EMAIL` / `FEATURE_MAP_PASSWORD` when they already exist. Never print secret values. Copy the client tests (`buffer.test.ts`, `fetch.test.ts`) next to the modules. Use the Playwright already in the repo; do not add a second copy.
 
 ## Harness
 
@@ -120,7 +120,7 @@ yarn perf:trace --scenario=<flow> --label=before
 yarn perf:trace --scenario=<flow> --label=after --headed
 ```
 
-Writes JSON + markdown to `planning/scratch/perf/` when that tree exists, otherwise `.cursor/scratch/perf/` (gitignored), and `/opt/cursor/artifacts/perf/` when present. Do not commit harness output.
+Writes JSON + markdown to `planning/scratch/perf/` when that tree exists, otherwise `.agents/scratch/perf/` (gitignored), and `/opt/cursor/artifacts/perf/` when present. Do not commit harness output.
 
 Adding a scenario:
 

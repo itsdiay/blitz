@@ -141,7 +141,7 @@ export function detectSource(repoRoot, config) {
     source: config.source,
     schemaFiles: [...(config.schemaFiles ?? [])],
     migrationsDir: config.migrationsDir,
-    mapDir: config.mapDir || '.cursor/skills/data-map/references/domains',
+    mapDir: config.mapDir || '.agents/skills/data-map/references/domains',
     excludeTables: [
       ...new Set([...(config.excludeTables ?? []), ...DEFAULT_EXCLUDE_TABLES]),
     ],

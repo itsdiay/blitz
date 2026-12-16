@@ -11,14 +11,14 @@ description: >-
 
 This is the database-guard step of [grok-cloud-agent-toolkit](../RECIPE.md). It is not a loaded Blitz skill.
 
-Install localhost-only write guards and `db:readonly` into the **app you are working in**. Do not copy this `SKILL.md` into the app. The copy agents run lives at `.cursor/skills/db-safety/` in that app.
+Install localhost-only write guards and `db:readonly` into the **app you are working in**. Do not copy this `SKILL.md` into the app. The copy agents run lives at `.agents/skills/db-safety/` in that app.
 
 Any non-localhost `DATABASE_URL` is treated as hosted. `database.productionHosts` documents known prod hostnames; it is not required for the refuse-writes default. Hosted migrate is allowed only when an env flag in `hostedMigrateAllowEnv` is true (default `RENDER`).
 
 ## Order
 
 1. **Stop if this is Blitz.**
-2. **Ask or detect** production host substrings (for example `db.YOUR_PROJECT.example.com` or `.rds.amazonaws.com`). Put them in `.cursor/agent-efficiency.json`.
+2. **Ask or detect** production host substrings (for example `db.YOUR_PROJECT.example.com` or `.rds.amazonaws.com`). Put them in `.agents/agent-efficiency.json`.
 3. **Install.**
 
    ```bash
@@ -36,7 +36,7 @@ Any non-localhost `DATABASE_URL` is treated as hosted. `database.productionHosts
    ```
 
    The script parses SQL and **refuses** INSERT/UPDATE/DELETE/DDL, then `BEGIN READ ONLY`. Never prints the URL, password, or JWT. Optional `DATABASE_URL_READONLY` is used when present.
-5. **Wire seed/migrate.** Import `assertLocalDatabaseUrl` / `assertMigrationAllowed` from `.cursor/skills/agent-efficiency/scripts/lib/db-url.mjs` at those command entrypoints if the app does not already guard them.
+5. **Wire seed/migrate.** Import `assertLocalDatabaseUrl` / `assertMigrationAllowed` from `.agents/skills/agent-efficiency/scripts/lib/db-url.mjs` at those command entrypoints if the app does not already guard them.
 6. **Report** hosts configured and a passing refuse-write check (`--sql INSERT…` must fail before connecting).
 
 ## Do not

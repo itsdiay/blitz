@@ -20,7 +20,7 @@ Pick the closest sibling (an API server, a web app, or a worker) and copy its fi
 3. Set `"name": "@<scope>/<name>"`, `"private": true`, `"type": "module"`.
 4. Depend on shared libraries with `"@<scope>/<pkg>": "workspace:*"`.
 5. Add root `package.json` scripts: `dev:<name>`, `build` / `typecheck` / `env:check` entries. Give the app `typecheck` and `test` scripts so the check workflow runs them. Add the app glob to the root `biome.json` `files.includes` allowlist. See [references/biome.md](references/biome.md) and [references/ci-checks.md](references/ci-checks.md).
-6. Write or update `.cursor/rules/local-dev.mdc` with `alwaysApply: true` (path: [repo-rules](../../../rules/repo-rules.mdc). State how to run this app locally. The statements are in [references/infisical.md](references/infisical.md) and [references/env-files.md](references/env-files.md). Copy that inject behavior. Do not invent a second injector.
+6. Write or update `.agents/rules/local-dev.md` with `alwaysApply: true` (path: [repo-rules](../../../rules/repo-rules.mdc). State how to run this app locally. The statements are in [references/infisical.md](references/infisical.md) and [references/env-files.md](references/env-files.md). Copy that inject behavior. Do not invent a second injector.
 7. Add `COPY apps/<name>/package.json ./apps/<name>/` to every Dockerfile that copies workspace package.json files before `yarn install`. Stages and what stays out of the image: [references/docker.md](references/docker.md).
 8. Run `yarn` at the repo root.
 
@@ -47,4 +47,4 @@ One app in the canonical source, as path shapes:
 - `.github/workflows/ci.yml` (typecheck, lint, test): [references/ci-checks.md](references/ci-checks.md).
 - `apps/<app>/src/env.ts`
 - Infisical inject: `scripts/infisical-dev.sh`, `scripts/strip-empty-env.sh`, `apps/<app>/start.sh`, `apps/<app>/migrate.sh`. Detail: [references/infisical.md](references/infisical.md).
-- Repo `.cursor/rules/local-dev.mdc` for local dev (`alwaysApply: true`). Required statements: [references/infisical.md](references/infisical.md) and [references/env-files.md](references/env-files.md). Path: [repo-rules](../../../rules/repo-rules.mdc).
+- Repo `.agents/rules/local-dev.md` for local dev (`alwaysApply: true`). Required statements: [references/infisical.md](references/infisical.md) and [references/env-files.md](references/env-files.md). Path: [repo-rules](../../../rules/repo-rules.mdc).

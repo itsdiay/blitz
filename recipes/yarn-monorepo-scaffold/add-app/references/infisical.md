@@ -96,7 +96,7 @@ Local inject stays `scripts/infisical-dev.sh`. Login for that path is `yarn infi
 
 Laptop local-dev uses the user CLI session (`yarn infisical:login` / `infisical login`). Cloud agents have no TTY for that login. They use an Infisical machine identity with universal-auth.
 
-Do not put machine-identity credentials in git, `.env.local`, `.env.local.example`, or `.cursor/rules`. Do not use the unprefixed pod names (`INFISICAL_CLIENT_ID`, …) as cloud-agent secret names. Those five unprefixed names are container bootstrap for `start.sh`.
+Do not put machine-identity credentials in git, `.env.local`, `.env.local.example`, or `.agents/rules`. Do not use the unprefixed pod names (`INFISICAL_CLIENT_ID`, …) as cloud-agent secret names. Those five unprefixed names are container bootstrap for `start.sh`.
 
 ### Secret names
 
@@ -106,7 +106,7 @@ On the Cursor cloud environment that runs this app, set:
 - `<APP>_INFISICAL_CLIENT_SECRET`
 - `<APP>_INFISICAL_SITE_URL`
 
-`<APP>` is the git repo name (or the directory name) in SCREAMING_SNAKE_CASE. Hyphens become underscores. Examples: repo `acme` → `ACME_INFISICAL_CLIENT_ID`; repo `my-app` → `MY_APP_INFISICAL_CLIENT_ID`. If `.cursor/rules/local-dev.mdc` already names a prefix, use that.
+`<APP>` is the git repo name (or the directory name) in SCREAMING_SNAKE_CASE. Hyphens become underscores. Examples: repo `acme` → `ACME_INFISICAL_CLIENT_ID`; repo `my-app` → `MY_APP_INFISICAL_CLIENT_ID`. If `.agents/rules/local-dev.md` already names a prefix, use that.
 
 `<APP>_INFISICAL_SITE_URL` is the Infisical instance (`https://app.infisical.com` or the self-hosted origin). It is not a secret in the Infisical sense, but it still lives with the other two as a cloud-agent env var so the agent does not hardcode a host.
 
@@ -154,9 +154,9 @@ export INFISICAL_TOKEN
 
 Fail if login returns an empty token. Never print the token, client secret, or client id into git, a PR, or a rule file.
 
-## Cursor rules
+## agent rules
 
-When you add or wire an app, write or update `.cursor/rules/local-dev.mdc` with `alwaysApply: true` (name and path: [repo-rules](../../../../rules/repo-rules.mdc). State:
+When you add or wire an app, write or update `.agents/rules/local-dev.md` with `alwaysApply: true` (name and path: [repo-rules](../../../../rules/repo-rules.mdc). State:
 
 - the root `dev:<app>` command and `yarn infisical:login` on a laptop
 - cloud-agent Infisical: `<APP>_INFISICAL_CLIENT_ID`, `<APP>_INFISICAL_CLIENT_SECRET`, `<APP>_INFISICAL_SITE_URL` (names only; see Cloud agent machine identity above)

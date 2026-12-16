@@ -2,7 +2,7 @@
 
 Each app owns its stage files. Shared secrets live in Infisical. Slim stage files are bootstrap only: ports, local database and Redis URLs, `INFISICAL_ENVIRONMENT`, and `USE_INTERNAL_NETWORK=false`.
 
-Copied from the canonical reference repo file `.cursor/rules/conventions/env-files.mdc`. The rules in this file are what to follow. Inject scripts and overlay order are [infisical.md](infisical.md).
+Copied from the canonical reference repo file `.agents/rules/conventions/env-files.mdc`. The rules in this file are what to follow. Inject scripts and overlay order are [infisical.md](infisical.md).
 
 There is no required app list. Copy the stage files the sibling app already ships.
 
@@ -25,9 +25,9 @@ Active local file for `yarn dev` is `apps/<app>/.env.dev`. Staging and prod over
 
 Do not point a new app at another app's Infisical project.
 
-## Cursor rules
+## agent rules
 
-When you add or wire an app, write or update `.cursor/rules/local-dev.mdc` with `alwaysApply: true` (name and path: [repo-rules](../../../../rules/repo-rules.mdc). State:
+When you add or wire an app, write or update `.agents/rules/local-dev.md` with `alwaysApply: true` (name and path: [repo-rules](../../../../rules/repo-rules.mdc). State:
 
 - the root `dev:<app>` command and `yarn infisical:login` on a laptop
 - cloud-agent Infisical: `<APP>_INFISICAL_CLIENT_ID`, `<APP>_INFISICAL_CLIENT_SECRET`, `<APP>_INFISICAL_SITE_URL` (names only)

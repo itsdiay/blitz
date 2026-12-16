@@ -28,7 +28,7 @@ export const dataMapConfig = {
   source: '',
   schemaFiles: [],
   migrationsDir: '',
-  mapDir: '.cursor/skills/data-map/references/domains',
+  mapDir: '.agents/skills/data-map/references/domains',
   excludeTables: [...DEFAULT_EXCLUDE_TABLES],
 }
 

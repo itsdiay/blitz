@@ -58,7 +58,7 @@ function maybeRun(root, pkg, pm, scriptName, label) {
 }
 
 function runPrBody(root, base, bodyFile) {
-  const installed = path.join(root, ".cursor/skills/verify/scripts/check-pr-body.mjs");
+  const installed = path.join(root, ".agents/skills/verify/scripts/check-pr-body.mjs");
   const fallback = fileURLToPath(new URL("./check-pr-body.mjs", import.meta.url));
   const script = fs.existsSync(installed) ? installed : fallback;
   const args = ["node", script, "--base", base];

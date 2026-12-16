@@ -9,7 +9,7 @@ cd "$ROOT"
 export DEBIAN_FRONTEND=noninteractive
 export PATH="$ROOT/.bin:/usr/local/bin:${PATH}"
 
-PRINT="$ROOT/.cursor/skills/agent-efficiency/scripts/lib/print-config.mjs"
+PRINT="$ROOT/.agents/skills/agent-efficiency/scripts/lib/print-config.mjs"
 PM="npm"
 KIND="none"
 if [ -f "$PRINT" ]; then

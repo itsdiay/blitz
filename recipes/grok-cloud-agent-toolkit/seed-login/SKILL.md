@@ -11,9 +11,9 @@ description: >-
 
 This is the seed step of [grok-cloud-agent-toolkit](../RECIPE.md). It is not a loaded Blitz skill.
 
-Install local seed + `login --as <role>` into the **app you are working in**. Do not copy this `SKILL.md` into the app. The copy agents run lives at `.cursor/skills/seed-login/` in that app.
+Install local seed + `login --as <role>` into the **app you are working in**. Do not copy this `SKILL.md` into the app. The copy agents run lives at `.agents/skills/seed-login/` in that app.
 
-Default roles are `admin`, `member`, and `viewer`. Override emails and table/column names in `.cursor/agent-efficiency.json`. Seed and migrate refuse any `DATABASE_URL` that is not localhost.
+Default roles are `admin`, `member`, and `viewer`. Override emails and table/column names in `.agents/agent-efficiency.json`. Seed and migrate refuse any `DATABASE_URL` that is not localhost.
 
 ## Order
 
@@ -26,8 +26,8 @@ Default roles are `admin`, `member`, and `viewer`. Override emails and table/col
 
    Run from this skill folder.
 
-3. **Fill fixtures.** Edit `.cursor/skills/seed-login/scripts/fixtures.mjs` so each role owns enough rows to render main screens. Do not encode product-specific tables in Blitz.
-4. **Login kind.** `http-password` (default), `verify-code` (start → debug code → verify, then password), or `hook` (`.cursor/skills/seed-login/scripts/hooks/login.mjs`).
+3. **Fill fixtures.** Edit `.agents/skills/seed-login/scripts/fixtures.mjs` so each role owns enough rows to render main screens. Do not encode product-specific tables in Blitz.
+4. **Login kind.** `http-password` (default), `verify-code` (start → debug code → verify, then password), or `hook` (`.agents/skills/seed-login/scripts/hooks/login.mjs`).
 5. **Using**
 
    ```bash

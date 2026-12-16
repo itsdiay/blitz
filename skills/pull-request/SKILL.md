@@ -138,8 +138,8 @@ One or two sentences on what was added, removed, or changed.
 
 ## State map
 One or two sentences on which scopes changed.
-- [states/README.md](https://github.com/<owner>/<repo>/blob/<branch>/.cursor/skills/state-map/references/states/README.md)
-- [states/orders.md](https://github.com/<owner>/<repo>/blob/<branch>/.cursor/skills/state-map/references/states/orders.md)
+- [states/README.md](https://github.com/<owner>/<repo>/blob/<branch>/.agents/skills/state-map/references/states/README.md)
+- [states/orders.md](https://github.com/<owner>/<repo>/blob/<branch>/.agents/skills/state-map/references/states/orders.md)
 # Omit when the state map was not changed.
 
 ## Evidence
@@ -168,7 +168,7 @@ Run these against the **target app repo** in this same PR. Do not write a featur
 
 ### Feature map
 
-When the change adds, changes, or removes a user-visible feature in the app (a route, screen, control, or documented user path or documented behavior), run `/feature-map <scope>`. Scope is the feature, area, route, or path. Do not run a full sweep unless the change is cross-cutting. Keep `.cursor/skills/feature-map/references/features/` current (or the map path that repo already uses).
+When the change adds, changes, or removes a user-visible feature in the app (a route, screen, control, or documented user path or documented behavior), run `/feature-map <scope>`. Scope is the feature, area, route, or path. Do not run a full sweep unless the change is cross-cutting. Keep `.agents/skills/feature-map/references/features/` current (or the map path that repo already uses).
 
 Skip the map for a bug fix, refactor, infra, internal-only change, or work in this plugin (Blitz has no product UI). Bug fixes and internal-only changes that do not change a feature skip the update. Do not touch the map.
 
@@ -176,7 +176,7 @@ Only when this PR changes feature-map files, include `## Feature map`: one or tw
 
 ### Data map
 
-When the change adds, changes, or drops a table, column, FK, or JSON meaning, run `/data-map <scope>`. Scope is the domain, table, or path. Do not run a full sweep unless the change is cross-cutting. Keep `.cursor/skills/data-map/references/domains/` current (or the map path that repo already uses). Under `## Database changes`, include `data-map: updated <domain(s)>`.
+When the change adds, changes, or drops a table, column, FK, or JSON meaning, run `/data-map <scope>`. Scope is the domain, table, or path. Do not run a full sweep unless the change is cross-cutting. Keep `.agents/skills/data-map/references/domains/` current (or the map path that repo already uses). Under `## Database changes`, include `data-map: updated <domain(s)>`.
 
 Index-only SQL, comment-only SQL, a ledger-table-only change, or a migration that does not change meaning: do not touch the map. Still write `## Database changes` with the migration facts a reviewer needs, and omit the `data-map:` line.
 
@@ -186,7 +186,7 @@ The CI job that reads `github.event.pull_request.body` may re-run on `edited` wh
 
 ### State map
 
-When this PR changes the app's living state map, keep `.cursor/skills/state-map/references/states/` current (or the path that repo already uses): the index plus the scope files the change touches. Run `/state-map <scope>` for those machines.
+When this PR changes the app's living state map, keep `.agents/skills/state-map/references/states/` current (or the path that repo already uses): the index plus the scope files the change touches. Run `/state-map <scope>` for those machines.
 
 Only when those files change, include `## State map`: one or two sentences on which scopes changed, plus a markdown link to every changed file on the PR branch (the index and each scope file). When the PR fixes a confirmed bug from that map, the test plan names the regression test. If the state map was not changed, omit the section.
 

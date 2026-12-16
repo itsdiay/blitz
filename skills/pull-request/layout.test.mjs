@@ -37,7 +37,7 @@ test("pull-request skill owns the workflow and the rule is a stub", () => {
     "pr-screenshots",
     "?raw=true",
     "raw.githubusercontent.com",
-    "local-dev.mdc",
+    "local-dev.md",
     "/setup-local-dev",
     "yarn shot",
     "/visual-qa",

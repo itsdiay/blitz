@@ -84,7 +84,7 @@ Follow [add-app/SKILL.md](add-app/SKILL.md). Copy the closest sibling. If this r
 2. Commit `apps/<name>/.env.local.example` (override keys only). Keep `apps/<name>/.env.local` gitignored.
 3. Set `"name": "@<scope>/<name>"`, `"private": true`, `"type": "module"`. Depend on shared libraries with `"workspace:*"`.
 4. Add root scripts (`dev:<name>`, and the `build` / `typecheck` / `env:check` entries). Give the app `typecheck` and `test` so Checks run them. Add the app glob to `biome.json`.
-5. Write `.cursor/rules/local-dev.mdc` with `alwaysApply: true` ([repo-rules](../../rules/repo-rules.mdc)).
+5. Write `.agents/rules/local-dev.md` with `alwaysApply: true` ([repo-rules](../../rules/repo-rules.mdc)).
 6. Add `COPY apps/<name>/package.json ./apps/<name>/` to every Dockerfile that copies workspace manifests before `yarn install`.
 7. `yarn` at the repo root.
 
@@ -109,7 +109,7 @@ Persistence goes through a type the package defines and the app implements. The 
 - [ ] `apps/<name>` and `packages/<name>` use `@<scope>/…`. App dependencies on packages are `workspace:*`.
 - [ ] `rg 'process\.env' packages/` finds no runtime reads.
 - [ ] `apps/<name>/.env.local` is gitignored. The example file has keys only.
-- [ ] `.cursor/rules/local-dev.mdc` states how to run the app and names secrets, not values.
+- [ ] `.agents/rules/local-dev.md` states how to run the app and names secrets, not values.
 - [ ] The check workflow runs the app's `typecheck` and `test`. Deploy jobs are not in that workflow.
 - [ ] Every Dockerfile that installs workspaces copies the new app and package `package.json` before `yarn install`.
 

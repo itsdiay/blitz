@@ -12,9 +12,9 @@ Not user-visible: passing tests, type-only changes, comment-only diffs, CI confi
 
 ## Start the app
 
-Start the target app from `.cursor/rules/local-dev.mdc` (see [repo-rules](../../../rules/repo-rules.mdc)). If that file is missing, follow `/setup-local-dev` first.
+Start the target app from `.agents/rules/local-dev.md` (see [repo-rules](../../../rules/repo-rules.mdc)). If that file is missing, follow `/setup-local-dev` first.
 
-Capture PNGs of the new or changed feature. Living feature-map screenshots stay committed with the map under the target repo's `.cursor/skills/feature-map/references/features/screenshots/` (see `/feature-map`). They are not this step. Do not put those on `pr-screenshots`. Do not put PR verification shots into the feature-map tree.
+Capture PNGs of the new or changed feature. Living feature-map screenshots stay committed with the map under the target repo's `.agents/skills/feature-map/references/features/screenshots/` (see `/feature-map`). They are not this step. Do not put those on `pr-screenshots`. Do not put PR verification shots into the feature-map tree.
 
 ## Inline screenshots
 
@@ -81,7 +81,7 @@ Capture the browser window (OS screenshot, headed browser, browser-tool window c
 
 ## Upload (stay on the PR branch)
 
-If the app has `yarn shot` (or `npm run shot`) from its installed `shot` skill (`.cursor/skills/shot`), use that. It captures the headed window (address bar included), pushes with git plumbing, and prints this markdown. If `shot` is not installed yet, follow [grok-cloud-agent-toolkit](../../../recipes/grok-cloud-agent-toolkit/RECIPE.md) first.
+If the app has `yarn shot` (or `npm run shot`) from its installed `shot` skill (`.agents/skills/shot`), use that. It captures the headed window (address bar included), pushes with git plumbing, and prints this markdown. If `shot` is not installed yet, follow [grok-cloud-agent-toolkit](../../../recipes/grok-cloud-agent-toolkit/RECIPE.md) first.
 
 Otherwise Git 2.40+ (`git worktree add --orphan`). Fetch `origin/pr-screenshots` first so parallel PRs keep each other's folders. Retry push races with fetch + rebase. Copy the PNGs into the worktree; do not add them in this worktree. If `worktree add` fails because a leftover worktree holds `pr-screenshots`, `git worktree list` and `git worktree remove --force` that path.
 
@@ -130,6 +130,6 @@ Optional, repo-by-repo: delete folders on `pr-screenshots` older than 30–60 da
 
 When `/visual-qa` fixed a layout shift, `## Evidence` also lists what changed and why (one line per fix) and links a before video and an after video in that same folder. GitHub will not play them inline. Link the file; do not inline it.
 
-Responsive fixes are stills from the app's installed `shot` (`yarn shot`, `.cursor/skills/shot`), before and after. If `shot` is not installed yet, follow [grok-cloud-agent-toolkit](../../../recipes/grok-cloud-agent-toolkit/RECIPE.md) first.
+Responsive fixes are stills from the app's installed `shot` (`yarn shot`, `.agents/skills/shot`), before and after. If `shot` is not installed yet, follow [grok-cloud-agent-toolkit](../../../recipes/grok-cloud-agent-toolkit/RECIPE.md) first.
 
 Interaction lag stays in `## Before vs After` from `/web-perf-investigate`. Omit that section when the harness did not run. Table shape: [pr-body.md](../../web-perf-investigate/references/examples/pr-body.md).

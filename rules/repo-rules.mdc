@@ -1,10 +1,10 @@
 ---
-description: "Where app repos keep Cursor rules and how to name them. local-dev is .cursor/rules/local-dev.mdc."
+description: "Where app repos keep agent rules and how to name them. local-dev is .agents/rules/local-dev.md."
 ---
 
 # Repo-level rules (app repos)
 
-App repos that load Blitz keep Cursor rules at `.cursor/rules/<name>.mdc`. One file per concern. Kebab-case names. Do not add a second file for the same concern under another name.
+App repos that load Blitz keep agent rules at `.agents/rules/<name>.md` with dual frontmatter (`trigger: always_on` + `alwaysApply: true`) and a `.cursor/rules/<name>.mdc` symlink pointing to `../../.agents/rules/<name>.md` so both Antigravity and Cursor load the same file. One file per concern. Kebab-case names. Do not add a second file for the same concern under another name.
 
 This plugin's own rules stay in Blitz at `rules/*.mdc`. Do not copy them into the app.
 
@@ -12,24 +12,24 @@ This plugin's own rules stay in Blitz at `rules/*.mdc`. Do not copy them into th
 
 | Concern | Path in the app repo | `alwaysApply` |
 | --- | --- | --- |
-| How to run the app locally | `.cursor/rules/local-dev.mdc` | `true` |
-| Cloud-agent contract (verify, shot, local DB) | `.cursor/rules/cloud-agent.mdc` | `true` when [grok-cloud-agent-toolkit](../recipes/grok-cloud-agent-toolkit/RECIPE.md) has been run |
+| How to run the app locally | `.agents/rules/local-dev.md` | `true` |
+| Cloud-agent contract (verify, shot, local DB) | `.agents/rules/cloud-agent.md` | `true` when [grok-cloud-agent-toolkit](../recipes/grok-cloud-agent-toolkit/RECIPE.md) has been run |
 
-`/setup-local-dev` creates or updates `local-dev.mdc`. `/feature-map`, `/visual-qa`, and `/pull-request` read it to start the app. If it is missing, they follow `/setup-local-dev` first. `/data-map` does not start the app and does not need this rule. `/state-map` reads code; it starts the app only to repro a confirmed bug.
+`/setup-local-dev` creates or updates `local-dev.md`. `/feature-map`, `/visual-qa`, and `/pull-request` read it to start the app. If it is missing, they follow `/setup-local-dev` first. `/data-map` does not start the app and does not need this rule. `/state-map` reads code; it starts the app only to repro a confirmed bug.
 
-If the repo already documents local start somewhere else (README only, `.cursor/rules/dev.mdc`, an unnamed `.mdc`), move that content into `.cursor/rules/local-dev.mdc` on the next `/setup-local-dev` run. Do not leave two sources of truth.
+If the repo already documents local start somewhere else (README only, `.agents/rules/dev.md`, an unnamed `.mdc`), move that content into `.agents/rules/local-dev.md` (with `.cursor/rules/local-dev.mdc` symlinked to `../../.agents/rules/local-dev.md`) on the next `/setup-local-dev` run. Do not leave two sources of truth.
 
-## What `local-dev.mdc` states
+## What `local-dev.md` states
 
 Prerequisites, the Infisical/env pattern (secret **names** only), commands, ports, and app-specific notes discovered while running (`.env.local` keys, seeds, sidecar services). Never write secret values, tokens, or a real Infisical `workspaceId` into it.
 
-Feature maps are not rules. They live at `.cursor/skills/feature-map/references/features/`.
-Data maps are not rules. They live at `.cursor/skills/data-map/references/domains/`.
-State maps are not rules. They live at `.cursor/skills/state-map/references/states/` (an index plus one file per scope).
+Feature maps are not rules. They live at `.agents/skills/feature-map/references/features/`.
+Data maps are not rules. They live at `.agents/skills/data-map/references/domains/`.
+State maps are not rules. They live at `.agents/skills/state-map/references/states/` (an index plus one file per scope).
 
-## Optional: `skills-index.mdc`
+## Optional: `skills-index.md`
 
-After [grok-cloud-agent-toolkit](../recipes/grok-cloud-agent-toolkit/RECIPE.md) (or any manual Blitz skill install), app repos may add `.cursor/rules/skills-index.mdc` with `alwaysApply: true`. One line per installed skill: when to read its `SKILL.md`. `verify` and `shot` in that index are the copies the recipe installed under `.cursor/skills/`. Keep it short; link to the plugin skill path only when the agent needs the full workflow.
+After [grok-cloud-agent-toolkit](../recipes/grok-cloud-agent-toolkit/RECIPE.md) (or any manual Blitz skill install), app repos may add `.agents/rules/skills-index.md` with `alwaysApply: true`. One line per installed skill: when to read its `SKILL.md`. `verify` and `shot` in that index are the copies the recipe installed under `.agents/skills/`. Keep it short; link to the plugin skill path only when the agent needs the full workflow.
 
 Example body (trim to skills actually installed):
 
@@ -40,12 +40,12 @@ Read the listed `SKILL.md` when the task matches — do not load every skill eac
 
 - `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff, Yarn monorepo, GCP/GKE, Railway, cloud-agent toolkit); see `recipes/README.md`
 - `implement-design` — `.design/handoff/updates/README.md` ledger, section folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; side-by-side vs `previews/`)
-- `shot` — installed `.cursor/skills/shot` (PR screenshots with real address bar on `pr-screenshots`)
+- `shot` — installed `.agents/skills/shot` (PR screenshots with real address bar on `pr-screenshots`)
 - `pull-request` — commit, push, and open or update a PR first (plain summary; conditional feature-map / data-map / state-map / evidence; typecheck and lint after the push)
 - `design-prompt` — designing or rewriting an AI job prompt with the owner
 - `llm-inference-testing` — mocked + live eval coverage when a prompt, model, or guard changes
-- `verify` — installed `.cursor/skills/verify` (local typecheck/lint/test/build before pushing)
-- `setup-local-dev` — app does not run yet or `local-dev.mdc` is missing
+- `verify` — installed `.agents/skills/verify` (local typecheck/lint/test/build before pushing)
+- `setup-local-dev` — app does not run yet or `local-dev.md` is missing
 - `visual-qa` — layout shift, or a layout that breaks at a width
 - `state-map` — states, invariants, and transitions for this app
 - `web-perf-investigate` — a click or control feels slow

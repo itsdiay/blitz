@@ -107,7 +107,7 @@ function main() {
     console.log("verify: no schema/migrations change; omit the PR body Database changes section.");
     process.exit(0);
   }
-  const requireDataMap = fs.existsSync(path.join(args.root, ".cursor/skills/data-map"))
+  const requireDataMap = fs.existsSync(path.join(args.root, ".agents/skills/data-map"))
     || Boolean(config.checks.extra?.includes("data-map:check"));
   const result = checkPrBody(body, { schemaChanged, requireDataMap });
   if (!result.ok) {

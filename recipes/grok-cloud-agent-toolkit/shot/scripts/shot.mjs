@@ -62,7 +62,7 @@ export function markdownFor({ github, pr, fileName, caption, bc }) {
   const folder = `pr-${pr}`;
   const base = blobBase(github);
   if (!base) {
-    throw new Error("Set github.owner and github.repo in .cursor/agent-efficiency.json (or add an origin remote).");
+    throw new Error("Set github.owner and github.repo in .agents/agent-efficiency.json (or add an origin remote).");
   }
   const image = `${base}/${folder}/${fileName}.png?raw=true`;
   const blob = `${base}/${folder}/${fileName}.png`;
@@ -95,7 +95,7 @@ async function ensureLogin(root, as) {
   const authDir = config.login?.authDir || "/tmp/app-auth";
   const statePath = path.join(authDir, `${as}.json`);
   if (fs.existsSync(statePath)) return statePath;
-  const login = path.join(root, ".cursor/skills/seed-login/scripts/login.mjs");
+  const login = path.join(root, ".agents/skills/seed-login/scripts/login.mjs");
   const fallback = fileURLToPath(new URL("../../seed-login/scripts/login.mjs", import.meta.url));
   run(root, "node", [fs.existsSync(login) ? login : fallback, "--as", as]);
   if (!fs.existsSync(statePath)) throw new Error(`login did not write ${statePath}`);

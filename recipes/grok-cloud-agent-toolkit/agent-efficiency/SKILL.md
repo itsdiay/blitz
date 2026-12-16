@@ -14,7 +14,7 @@ This is the installer for [grok-cloud-agent-toolkit](../RECIPE.md). It is not a 
 
 Stand up the tooling that gets a cloud agent from boot to a real local screenshot without reinventing setup. This component ships in Blitz. It does **not** install into Blitz. The scripts belong in the **app you are working in**.
 
-Target layout (pstack): `.cursor/skills/<name>/SKILL.md` plus `scripts/`. The app's `package.json` gets thin aliases (`verify`, `shot`, `seed:local`, `login`, `db:readonly`, `secrets:exec`) that point at those scripts.
+Target layout (pstack): `.agents/skills/<name>/SKILL.md` plus `scripts/`. The app's `package.json` gets thin aliases (`verify`, `shot`, `seed:local`, `login`, `db:readonly`, `secrets:exec`) that point at those scripts.
 
 Do not copy this Blitz `SKILL.md` into the app. The installer writes a short usage skill per tool. A local copy of this file would shadow the installer.
 
@@ -29,7 +29,7 @@ Run a sibling component instead when you only need one piece: [cloud-agent-env](
 ## Order
 
 1. **Stop if this is Blitz.** If the current workspace is this plugin (no product app), stop.
-2. **Existing install.** If `.cursor/agent-efficiency.json` exists, read it. Only reinstall when it is missing, stale, or the user asked to refresh (`--force`).
+2. **Existing install.** If `.agents/agent-efficiency.json` exists, read it. Only reinstall when it is missing, stale, or the user asked to refresh (`--force`).
 3. **Detect.** From this component folder:
 
    ```bash
@@ -39,9 +39,9 @@ Run a sibling component instead when you only need one piece: [cloud-agent-env](
    Run that from this component folder (`recipes/grok-cloud-agent-toolkit/agent-efficiency/`). `--yes` writes detected defaults. The installer asks (via the `questions` list it prints) for production DB hosts, roles, and ports when they are not in the repo. Pass `--config overlay.json` to set them without a prompt.
 
    Detection covers package manager, workspaces, typecheck/lint/test/build scripts, Vite/Next/Express, Drizzle/Prisma, Playwright, Infisical, git remote, and schema/migration paths. Non-localhost `DATABASE_URL` is refused for writes even if `productionHosts` is empty.
-4. **Confirm config.** Open `.cursor/agent-efficiency.json`. Fill `database.productionHosts` (hostname substrings), `roles` (default `admin` / `member` / `viewer`), `webOrigin` / `apiOrigin`, `login.kind`, and `secrets.kind`. Re-run the installer with `--config` if you changed them.
-5. **App-specific fixtures.** Edit `.cursor/skills/seed-login/scripts/fixtures.mjs` so each seeded role owns enough rows to render main screens. Do not add preview or auth-bypass modes to product code.
-6. **Snapshot.** After a green `bash scripts/cloud-agent-install.sh` on a cloud agent, take a Cursor environment snapshot. Notes: `.cursor/cloud-agent.md`.
+4. **Confirm config.** Open `.agents/agent-efficiency.json`. Fill `database.productionHosts` (hostname substrings), `roles` (default `admin` / `member` / `viewer`), `webOrigin` / `apiOrigin`, `login.kind`, and `secrets.kind`. Re-run the installer with `--config` if you changed them.
+5. **App-specific fixtures.** Edit `.agents/skills/seed-login/scripts/fixtures.mjs` so each seeded role owns enough rows to render main screens. Do not add preview or auth-bypass modes to product code.
+6. **Snapshot.** After a green `bash scripts/cloud-agent-install.sh` on a cloud agent, take a Cursor environment snapshot. Notes: `.agents/cloud-agent.md`.
 7. **Prove.** From the app repo:
 
    ```bash
@@ -58,10 +58,10 @@ Run a sibling component instead when you only need one piece: [cloud-agent-env](
 
 | In the app | Purpose |
 | --- | --- |
-| `.cursor/agent-efficiency.json` | Ports, roles, DB hosts, checks, secrets kind |
+| `.agents/agent-efficiency.json` | Ports, roles, DB hosts, checks, secrets kind |
 | `.cursor/environment.json` | Cloud-agent `install` / `start` |
-| `.cursor/rules/cloud-agent.mdc` | Always-on contract |
-| `.cursor/skills/<tool>/scripts/` | Commands. `package.json` aliases point here |
+| `.agents/rules/cloud-agent.md` | Always-on contract |
+| `.agents/skills/<tool>/scripts/` | Commands. `package.json` aliases point here |
 | `scripts/cloud-agent-install.sh`, `scripts/cloud-agent-start.sh` | Bootstrap |
 | `AGENTS.md` `## Cloud agent contract` | Short rules so briefs can drop boilerplate |
 

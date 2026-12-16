@@ -33,7 +33,7 @@ Yarn if the repo is Yarn. Do not add a new package manager.
 
 ```text
 data-map drift: _generated/inventory.json is stale.
-Fix: run `node scripts/generate-data-map.mjs` and commit `.cursor/skills/data-map/references/domains/_generated/`.
+Fix: run `node scripts/generate-data-map.mjs` and commit `.agents/skills/data-map/references/domains/_generated/`.
 ```
 
 ```text
@@ -74,7 +74,7 @@ Do not put a live `## Database changes` heading in the template outside the comm
 
 Create `AGENTS.md` if the app has none. Otherwise edit the existing file.
 
-1. **Pointer.** A short bullet or sentence that the database map lives at `.cursor/skills/data-map/references/domains/` (or the path this repo already uses), sibling of the feature map. Link the README.
+1. **Pointer.** A short bullet or sentence that the database map lives at `.agents/skills/data-map/references/domains/` (or the path this repo already uses), sibling of the feature map. Link the README.
 2. **Rule-enforcement row.** If the file has a table of rules and how they are enforced, add a row. If it does not, add this table (keep any existing rows):
 
 ```markdown
@@ -91,7 +91,7 @@ If a Feature map row is missing and the repo has a feature map, add that too (CI
 
 Search `docs/`, `README.md`, and wiki-style `ARCHITECTURE.md` for table lists, ER dumps, or "database schema" sections that duplicate the map.
 
-- Replace the dump with a pointer to `.cursor/skills/data-map/references/domains/README.md`.
+- Replace the dump with a pointer to `.agents/skills/data-map/references/domains/README.md`.
 - Leave surrounding unique guidance (how to run a backfill, how prod restore works).
 - Do not delete a doc whose only remaining content is still useful; if the file becomes a pointer plus nothing else, delete the file and point from the parent README.
 
