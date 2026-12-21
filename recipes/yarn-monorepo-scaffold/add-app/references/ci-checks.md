@@ -96,7 +96,7 @@ Each heavy job: `needs: ci-gate`, `timeout-minutes: 20` (or lower when the job i
   if: needs.ci-gate.outputs.skip == 'true'
   env:
     SKIP_REASON: ${{ needs.ci-gate.outputs.reason }}
-  run: echo "Skipped by CI gate: ${SKIP_REASON}"
+  run: 'echo "Skipped by CI gate: ${SKIP_REASON}"'
 ```
 
 Setup for a heavy job when not skipping: `actions/checkout@v4`, `corepack enable`, `actions/setup-node@v4` with `node-version-file: .nvmrc`, then an `actions/cache` of `node_modules`, `apps/*/node_modules`, `packages/*/node_modules`, and `.yarn/install-state.gz`. The cache key hashes `.nvmrc`, `yarn.lock`, and `patches/**`. Do not set `cache: yarn` on `setup-node`. A Yarn cache hit skips install and then fails because the Yarn cache directory was never created.
