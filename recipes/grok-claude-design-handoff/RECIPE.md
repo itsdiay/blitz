@@ -40,6 +40,7 @@ Templates:
 | [`templates/.claude-plugin/plugin.json`](templates/.claude-plugin/plugin.json) | Claude plugin manifest |
 | [`templates/skills/design-sync/SKILL.md`](templates/skills/design-sync/SKILL.md) | Designer-side handoff skill (placeholders for repo paths / canvas map) |
 | [`templates/handoff-README.md`](templates/handoff-README.md) | Seed ledger README to commit as `.design/handoff/updates/README.md` |
+| [`templates/ui-design-guard.yml`](templates/ui-design-guard.yml) | Single-job path-filtered CI workflow combining screenshot and design-fidelity PR-body checks |
 
 Developer-side skill and rule already ship in this Blitz plugin: [`skills/implement-design/SKILL.md`](../../skills/implement-design/SKILL.md), [`rules/implement-design.mdc`](../../rules/implement-design.mdc).
 
@@ -127,7 +128,9 @@ The coding agent needs a local clone so ledger triage can check the app with `gi
 
 3. If the app has a PR template Design fidelity comment that says “Only for Drive Claude Design update PRs”, change it to “Claude Design update PRs”.
 
-4. If a Google Drive (or other) handoff folder was used before, leave it as a **read-only archive** for older ledger rows. Do not upload new section folders or replace the Drive README. Point legacy row links at that archive if needed.
+4. Copy [`templates/ui-design-guard.yml`](templates/ui-design-guard.yml) to `.github/workflows/ui-design-guard.yml` (if the app enforces screenshot and design-fidelity PR-body checks). Keep both checks collapsed into **one** path-filtered job using plain `node` with zero package install (~10s, one PR check row, no duplicate 1-minute runner minimums). Keep the guard scripts' unit tests inside the main CI workflow. Emit `::error::` annotations when `GITHUB_ACTIONS=true` so GitHub surfaces the failing check inline without digging through logs. Make every failure message point directly to the repo's rule docs, how-to skills, and capture command (`.agents/rules/pr-screenshots.md`, `.agents/skills/shot/SKILL.md`, `.agents/skills/implement-design/SKILL.md`, `.agents/rules/pull-request-body.md`) so humans and agents immediately know where to learn how to fix it. Do not add path-filtered guard workflows to required branch protection.
+
+5. If a Google Drive (or other) handoff folder was used before, leave it as a **read-only archive** for older ledger rows. Do not upload new section folders or replace the Drive README. Point legacy row links at that archive if needed.
 
 ### C. Canvas map doc
 
@@ -219,6 +222,7 @@ The coding agent does **not** use the Claude plugin. It consumes `.design/handof
 - [ ] Design identity can push a branch and open a PR on the app repo.
 - [ ] Persistent clone exists; `git pull` on `main` works; agent note prefers local `rg` over connector reads.
 - [ ] `.design/handoff/updates/README.md` exists on `main`; Checks ignore `.design/**`.
+- [ ] Optional PR-body guard (`.github/workflows/ui-design-guard.yml`) runs screenshot and design-fidelity checks in one path-filtered job with no package install (not a required branch-protection check).
 - [ ] Claude plugin appears under Customize → Plugins; `/` shows `design-sync`.
 - [ ] A canvas edit → publish updates the canvas and the Waiting-for-handoff list only (no sync PR yet).
 - [ ] An explicit handoff shallow-clones into `<design clone dir>` (never `<design workspace>`), branches `design/sync-<d>-<mon>-<n>` from a fresh `origin/main`, and lands one section folder (with `prompt.md` + `changes.md`) plus the ledger row in one commit whose subject contains the sync tag. The ledger row is ⬜ and its Design notes start with the sync tag. The docs-only PR is opened with `gh api repos/<owner>/<repo>/pulls` (not `gh pr create`), and its body says what each folder covers and what it supersedes. The PR touches only the handoff folder (and a pointer README only if its pointer changes). The next `NN` for today is free on `origin/main`, in the ledger, and on open `design/sync-*` branches (`git ls-remote origin 'refs/heads/design/sync-*'`, then that branch's handoff folders).

@@ -971,7 +971,7 @@ export function checkPrBody(body) {
     return {
       ok: false,
       error:
-        'PR body missing `## Database changes`.\nFix: add that heading with the migration facts a reviewer needs, and `data-map: updated <domain>` when the map was updated. Schema/migration PRs only.',
+        'PR body missing `## Database changes`.\nFix: add that heading with the migration facts a reviewer needs, and `data-map: updated <domain>` when the map was updated. Schema/migration PRs only.\nDocs: .agents/rules/pull-request-body.md, .github/PULL_REQUEST_TEMPLATE.md, and .agents/skills/data-map/SKILL.md.',
     }
   }
   const after = text.split(/^## Database changes\s*$/m)[1] ?? ''

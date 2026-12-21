@@ -1,44 +1,43 @@
-# Copy to .github/workflows/data-map.yml (or add the two jobs to an existing
-# workflow). Fill the paths: list from the detected schema + migration folder.
-# Do not add these jobs as required branch-protection checks.
-# Do not run migrations here.
-#
-# `data-map-pr-body` reads the PR body, so `edited` stays for that job only
-# when the body actually changed in a data-map-relevant way. The inventory job
-# skips on body-only edits.
+# Copy to .github/workflows/database-guard.yml (or data-map.yml if data-map-only).
+# Fill the paths: list from the detected schema + migration folder.
+# Do not add this job as a required branch-protection check (skipped PRs count as failure).
+# Collapses schema, immutability, data-map, PR-body, and optional throwaway-Postgres
+# migration checks into ONE job so PRs stay uncluttered and avoid duplicate runner minutes.
+# Fast static checks run with plain node/bash (no package install). Keep unit tests in main CI.
 
-name: Data map
+name: Database guard
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
     paths:
       # Fill these. Examples; replace with this repo's paths.
-      - 'drizzle.config.ts'
-      - 'src/db/schema.ts'
-      - 'drizzle/**'
+      - "drizzle.config.ts"
+      - "src/db/schema.ts"
+      - "drizzle/**"
       # Prisma:
-      # - 'prisma/schema.prisma'
-      # - 'prisma/migrations/**'
+      # - "prisma/schema.prisma"
+      # - "prisma/migrations/**"
       # SQL:
-      # - 'migrations/**'
-      - '.agents/skills/data-map/**'
-      - 'scripts/generate-data-map.mjs'
-      - 'scripts/check-data-map.mjs'
-      - 'scripts/lib/data-map.mjs'
+      # - "migrations/**"
+      - ".agents/skills/data-map/**"
+      - "scripts/generate-data-map.mjs"
+      - "scripts/check-data-map.mjs"
+      - "scripts/lib/data-map.mjs"
+      - ".github/workflows/database-guard.yml"
   push:
     branches: [main, master]
     paths:
-      - 'drizzle.config.ts'
-      - 'src/db/schema.ts'
-      - 'drizzle/**'
-      - '.agents/skills/data-map/**'
-      - 'scripts/generate-data-map.mjs'
-      - 'scripts/check-data-map.mjs'
-      - 'scripts/lib/data-map.mjs'
+      - "drizzle.config.ts"
+      - "src/db/schema.ts"
+      - "drizzle/**"
+      - ".agents/skills/data-map/**"
+      - "scripts/generate-data-map.mjs"
+      - "scripts/check-data-map.mjs"
+      - "scripts/lib/data-map.mjs"
 
 concurrency:
-  group: data-map-${{ github.event.pull_request.number || github.ref }}
+  group: database-guard-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -46,54 +45,107 @@ permissions:
   pull-requests: read
 
 jobs:
-  data-map:
-    name: Data map
-    if: github.event.action != 'edited'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - name: Check generated inventory and Tables coverage
-        run: node scripts/check-data-map.mjs
-
-  data-map-pr-body:
-    name: Data map PR body
+  database-guard:
+    name: Schema, data-map & migrations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     if: |
-      github.event_name == 'pull_request' &&
+      github.event_name != 'pull_request' ||
+      github.event.action != 'edited' ||
       (
-        github.event.action != 'edited' ||
+        github.event.changes.body != null &&
         (
-          github.event.changes.body != null &&
-          (
-            contains(github.event.pull_request.body, 'Database changes') ||
-            contains(github.event.pull_request.body, '## Migration') ||
-            contains(github.event.pull_request.body, 'data-map:') ||
-            contains(github.event.changes.body.from, 'Database changes') ||
-            contains(github.event.changes.body.from, '## Migration') ||
-            contains(github.event.changes.body.from, 'data-map:')
-          )
+          contains(github.event.pull_request.body, 'Database change') ||
+          contains(github.event.pull_request.body, '## Migration') ||
+          contains(github.event.pull_request.body, 'data-map:') ||
+          contains(github.event.changes.body.from, 'Database change') ||
+          contains(github.event.changes.body.from, '## Migration') ||
+          contains(github.event.changes.body.from, 'data-map:')
         )
       )
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-      - name: Require ## Database changes only when schema or migrations changed
+          node-version: "22"
+
+      # Optional: enable when this repo uses numbered SQL migrations + SHA-256 ledger.
+      # - name: Require numbered SQL when schema changes
+      #   if: github.event_name == 'pull_request' && github.event.action != 'edited'
+      #   run: bash scripts/check-schema-migration.sh "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+      # - name: Verify historical migration immutability
+      #   if: github.event.action != 'edited'
+      #   run: bash scripts/check-migration-immutability.sh
+
+      - name: Check generated inventory and Tables coverage
+        if: github.event.action != 'edited'
+        run: node scripts/check-data-map.mjs
+
+      - name: Require ## Database change(s) only when schema or migrations changed
+        if: github.event_name == 'pull_request'
         env:
+          PR_BODY: ${{ github.event.pull_request.body }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+          # Diff BASE_SHA...HEAD_SHA (not ...HEAD) so concurrent commits on main never trigger false hits.
           # Fill the grep with this repo's schema + migration paths (not the data-map docs).
-          if git diff --name-only "$BASE_SHA"...HEAD | grep -Eq '(drizzle\.config\.|schema\.ts$|schema\.prisma$|/migrations/|/drizzle/)'; then
+          if git diff --name-only "$BASE_SHA"..."$HEAD_SHA" | grep -Eq '(drizzle\.config\.|schema\.ts$|schema\.prisma$|/migrations/|/drizzle/.*\.sql$)'; then
             node scripts/check-data-map.mjs --pr-body
           else
-            echo 'data-map: no schema/migration files in the diff; omit ## Database changes'
+            echo 'data-map: no schema/migration files in the diff; omit ## Database change'
           fi
+
+      # Optional: enable when this repo checks tiered ## Database change headings & mermaid diagrams.
+      # - name: Verify PR body database change headings & diagrams
+      #   if: github.event_name == 'pull_request'
+      #   env:
+      #     PR_BODY: ${{ github.event.pull_request.body }}
+      #     BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      #     HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      #   run: node scripts/check-migration-pr.mjs
+
+      # Optional: enable ONLY if this repo also verifies fresh migration apply + idempotency in CI.
+      # Never use `services: postgres:` on a body-reading job (wastes boot time on PR body edits),
+      # and never point at a hosted or secret DATABASE_URL. Start a local container on port 5433
+      # only when migration SQL or runner files changed and action != 'edited'.
+      #
+      # - name: Detect if fresh Postgres migration apply is needed
+      #   id: diff
+      #   if: github.event_name == 'pull_request' && github.event.action != 'edited'
+      #   env:
+      #     BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      #     HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      #   run: |
+      #     set -euo pipefail
+      #     if git diff --name-only "$BASE_SHA"..."$HEAD_SHA" | grep -qE '(/migrations/.*\.sql$|/drizzle/.*\.sql$|scripts/ci-migrate-fresh\.sh$)'; then
+      #       echo "apply_migrations=true" >> "$GITHUB_OUTPUT"
+      #     else
+      #       echo "apply_migrations=false" >> "$GITHUB_OUTPUT"
+      #     fi
+      # - name: Start throwaway Postgres 16
+      #   if: steps.diff.outputs.apply_migrations == 'true'
+      #   run: |
+      #     set -euo pipefail
+      #     docker run -d --name ci-pg \
+      #       -e POSTGRES_USER=postgres \
+      #       -e POSTGRES_PASSWORD=postgres \
+      #       -e POSTGRES_DB=ci_test \
+      #       -p 127.0.0.1:5433:5432 \
+      #       postgres:16
+      #     for i in $(seq 1 30); do
+      #       docker exec ci-pg pg_isready -U postgres -d ci_test >/dev/null 2>&1 && break
+      #       sleep 1
+      #     done
+      #     docker exec ci-pg pg_isready -U postgres -d ci_test
+      # - name: Apply migrations from scratch & verify idempotency
+      #   if: steps.diff.outputs.apply_migrations == 'true'
+      #   env:
+      #     DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5433/ci_test
+      #   run: bash scripts/ci-migrate-fresh.sh
+      # - name: Stop throwaway Postgres 16
+      #   if: always() && steps.diff.outputs.apply_migrations == 'true'
+      #   run: docker rm -f ci-pg || true

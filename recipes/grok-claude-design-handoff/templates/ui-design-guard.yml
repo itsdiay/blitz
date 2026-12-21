@@ -1,0 +1,82 @@
+# Copy to .github/workflows/ui-design-guard.yml in the app repo.
+# Path-filtered. Do not add to required branch protection (skipped PRs count as failure).
+# Collapses screenshot and design-fidelity PR-body checks into one fast job (~10s).
+# Runs with plain node (no package install) — keep guard unit tests in the main CI workflow.
+
+name: UI & design guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+    paths:
+      - "apps/web/**"
+      - "scripts/check-screenshots-pr-body.mjs"
+      - "scripts/lib/screenshots-pr-body.mjs"
+      - "scripts/lib/screenshots-pr-body.test.mjs"
+      - "scripts/check-design-fidelity-pr-body.mjs"
+      - "scripts/lib/design-fidelity-pr-body.mjs"
+      - "scripts/lib/design-fidelity-pr-body.test.mjs"
+      - ".agents/skills/implement-design/**"
+      - ".github/workflows/ui-design-guard.yml"
+
+concurrency:
+  group: ui-design-guard-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  ui-design-guard:
+    name: Screenshots & design fidelity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    if: |
+      github.event.action != 'edited' ||
+      (
+        github.event.changes.body != null &&
+        (
+          contains(github.event.pull_request.body, 'Screenshots') ||
+          contains(github.event.pull_request.body, 'screenshots') ||
+          contains(github.event.pull_request.body, 'Design fidelity') ||
+          contains(github.event.pull_request.body, 'design-handoff') ||
+          contains(github.event.pull_request.body, '.dc.html') ||
+          contains(github.event.pull_request.body, 'design handoff') ||
+          contains(github.event.pull_request.body, 'handoff folder') ||
+          contains(github.event.pull_request.body, 'claude design') ||
+          contains(github.event.pull_request.body, 'design board') ||
+          contains(github.event.changes.body.from, 'Screenshots') ||
+          contains(github.event.changes.body.from, 'screenshots') ||
+          contains(github.event.changes.body.from, 'Design fidelity') ||
+          contains(github.event.changes.body.from, 'design-handoff') ||
+          contains(github.event.changes.body.from, '.dc.html') ||
+          contains(github.event.changes.body.from, 'design handoff') ||
+          contains(github.event.changes.body.from, 'handoff folder') ||
+          contains(github.event.changes.body.from, 'claude design') ||
+          contains(github.event.changes.body.from, 'design board') ||
+          contains(join(github.event.pull_request.labels.*.name, ','), 'no-screenshots') ||
+          contains(join(github.event.pull_request.labels.*.name, ','), 'design-handoff')
+        )
+      )
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Screenshots PR body check
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-screenshots-pr-body.mjs
+      - name: Design fidelity PR body check
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-design-fidelity-pr-body.mjs
