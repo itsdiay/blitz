@@ -138,6 +138,10 @@ If any item lacks an app shot in the PR, fix the layout, re-run the compare meth
 - Claiming `matches` from memory, from checklist boxes alone, or from thumbnail-size compares
 - Using `paired` as a coverage status (use `matches` / `differs: <what>` / `not checked`)
 - Preview PNGs, handoff board captures, or side-by-side comparison images in the PR
+- Claiming `matches` for a sampled/uninspected below-the-fold section, theme, or mobile state (**No-Sampling Rule**)
+- Guessing layout or skipping sections instead of reading `source/index.html` / `source/templates/*.dc.html` end to end (**Thin-Shell Board Rule**)
+- Shipping hardcoded `DEMO_*` dummy data or fake auth/API fallbacks in product code instead of real auth/APIs + `shot --mock-api` (**No Dummy Data Rule**)
+- Using `raw.githubusercontent.com` URLs for PR screenshots instead of `blob/pr-screenshots/...?raw=true` + `[GitHub](...)` (**Private-Repo URL Guard**)
 
 ## Allowed differences
 
