@@ -32,11 +32,14 @@ permissions:
   pull-requests: read
 ```
 
-`paths-ignore` is optional and only for scratch/design trees that must not be required checks. Prefer it over inventing a second workflow for those paths.
+`paths-ignore` is optional and only for scratch/design trees when Checks are **not** required branch-protection checks. When Checks **are** required (or you want every PR to stay green without skipped-check warnings), keep the workflow firing on every PR and pass `CI_GATE_SKIP_PATHS` to `ci-gate` below instead.
 
-## CI gate (skip redundant main-push reruns)
+## CI gate (skip docs/design-only diffs and redundant main-push reruns)
 
-On push to `main`/`master`, skip heavy Checks when the associated merged PR already passed the same workflow on the same git tree (squash/rebase happy path). Fall open and run everything on any lookup failure.
+Skip heavy Checks when either:
+
+- A `pull_request` (or `push` with `CI_GATE_BEFORE_SHA`) only changes files matching `CI_GATE_SKIP_PATHS` (for example `.design/**`, `planning/scratch/**`, and root/docs markdown), checking rename `previous_filename` entries and failing open on any API error or truncation.
+- A push to `main`/`master` matches an associated merged PR that already passed the same workflow on the same git tree (squash/rebase happy path).
 
 Heavy jobs must still **start** (do not put `if: skip` on the job) so required check names report success. Short-circuit inside each job when `needs.ci-gate.outputs.skip == 'true'`.
 
@@ -48,6 +51,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       skip: ${{ steps.result.outputs.skip }}
+      reason: ${{ steps.result.outputs.reason }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,13 +64,16 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CI_GATE_WORKFLOW: ci.yml
           CI_GATE_BASE_BRANCH: main
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          node .github/scripts/ci-gate.mjs
+          CI_GATE_PR_NUMBER: ${{ github.event.pull_request.number }}
+          CI_GATE_BEFORE_SHA: ${{ github.event.before }}
+          CI_GATE_SKIP_PATHS: |
+            .design/**
+            planning/scratch/**
+            docs/**/*.md
+            README.md
+            AGENTS.md
+            CLAUDE.md
+        run: node .github/scripts/ci-gate.mjs
 ```
 
 Set `CI_GATE_WORKFLOW` to the Checks workflow filename. Set `CI_GATE_BASE_BRANCH` when the default branch is not `main`.
@@ -77,7 +84,7 @@ Fold tiny lint / compliance-style steps into the Typecheck job so you do not pay
 
 | Job id | `name` | Command |
 | --- | --- | --- |
-| `ci-gate` | CI gate | `node .github/scripts/ci-gate.mjs` (push only) |
+| `ci-gate` | CI gate | `node .github/scripts/ci-gate.mjs` (`CI_GATE_SKIP_PATHS` + main-push PR reuse) |
 | `TypeChecks` | Typecheck | `yarn typecheck` + `yarn lint:errors` (+ any tiny always-on node checks) |
 | `LintCheck` | Lint | alias only — `echo` success after Typecheck; delete once branch protection drops **Lint** |
 | `Tests` | Test | `yarn test` |
@@ -85,9 +92,11 @@ Fold tiny lint / compliance-style steps into the Typecheck job so you do not pay
 Each heavy job: `needs: ci-gate`, `timeout-minutes: 20` (or lower when the job is always short), then every real step guarded with `if: needs.ci-gate.outputs.skip != 'true'`. First step when skipping:
 
 ```yaml
-- name: Reuse PR Checks
+- name: Skip heavy job (CI gate)
   if: needs.ci-gate.outputs.skip == 'true'
-  run: echo "Reusing successful Checks from associated PR (same tree)."
+  env:
+    SKIP_REASON: ${{ needs.ci-gate.outputs.reason }}
+  run: echo "Skipped by CI gate: ${SKIP_REASON}"
 ```
 
 Setup for a heavy job when not skipping: `actions/checkout@v4`, `corepack enable`, `actions/setup-node@v4` with `node-version-file: .nvmrc`, then an `actions/cache` of `node_modules`, `apps/*/node_modules`, `packages/*/node_modules`, and `.yarn/install-state.gz`. The cache key hashes `.nvmrc`, `yarn.lock`, and `patches/**`. Do not set `cache: yarn` on `setup-node`. A Yarn cache hit skips install and then fails because the Yarn cache directory was never created.
