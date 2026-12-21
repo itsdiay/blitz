@@ -43,3 +43,5 @@ Any non-localhost `DATABASE_URL` is treated as hosted. `database.productionHosts
 
 - Seed, drizzle-kit push, prisma migrate, or SQL apply against hosted Postgres from a laptop or cloud agent.
 - Log connection strings.
+
+For the collapsed single-job CI pattern (`.github/workflows/database-guard.yml` with optional conditional throwaway Postgres apply), see [`skills/data-map/references/enforcement.md`](../../../skills/data-map/references/enforcement.md).

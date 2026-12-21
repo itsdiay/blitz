@@ -45,20 +45,28 @@ Fix: add it to a domain file's Tables section (or create a domain) and run `/dat
 
 ## CI workflow
 
-Copy `templates/ci.yml` to `.github/workflows/data-map.yml` unless the app already has a Checks workflow you should add two jobs to instead. One extra workflow is fine: it is path-filtered, so it does not run on every PR.
+Copy `templates/ci.yml` to `.github/workflows/database-guard.yml` (or `.github/workflows/data-map.yml` if data-map-only). Collapse schema SQL, immutability, data-map inventory, PR-body, and any optional migration-apply checks into **one path-filtered job** rather than splitting them into 2–6 separate jobs.
+
+Why one job:
+
+- **One row in the PR checks list** instead of 4–6 separate database rows.
+- **No wasted 1-minute runner minimums or duplicate checkouts.**
+- **Zero package install for static checks:** run plain `node` / `bash` steps and keep guard unit tests inside the main CI workflow. Emit `::error::` annotations when `GITHUB_ACTIONS=true` so the exact failing check surfaces inline on the PR.
 
 Triggers:
 
-- `pull_request` types: `opened`, `synchronize`, `reopened`, `edited`. Keep `edited` only because `data-map-pr-body` reads the PR body; the inventory job skips `edited` (`if: github.event.action != 'edited'`). On `edited`, run the body job only when `github.event.changes.body` is set and the change is data-map-relevant (see `templates/ci.yml`).
+- `pull_request` types: `opened`, `synchronize`, `reopened`, `edited`. Skip non-body steps on `edited` (`if: github.event.action != 'edited'`). On `edited`, run the job only when `github.event.changes.body` is set and the change is DB/data-map-relevant (see `templates/ci.yml`).
 - `push` to the default branch, same paths (catches main-branch drift).
-- `concurrency` with `cancel-in-progress: true` keyed on PR number or ref; `timeout-minutes: 5` on each job.
+- `concurrency` with `cancel-in-progress: true` keyed on PR number or ref; `timeout-minutes: 15` (or `5` when data-map-only).
 
-`paths:` must include the schema files, the migration folder, the data-map directory, and the two scripts. Fill those globs from detection. Do not use a repo-wide `paths` miss that runs this on every frontend-only PR.
+`paths:` must include the schema files, the migration folder, the data-map directory, and the guard scripts. Fill those globs from detection. Do not use a repo-wide `paths` miss that runs this on every frontend-only PR.
 
-Jobs:
+Steps inside the single `database-guard` job:
 
-1. **`data-map`.** Skip on `edited`. Checkout. `node scripts/check-data-map.mjs`. No Postgres service. No `DATABASE_URL`. No `yarn db:migrate`.
-2. **`data-map-pr-body`.** Only on `pull_request`, and on `edited` only when the body change is data-map-relevant. First: if the PR diff against base does **not** touch schema or migrations, exit 0. Then: `node scripts/check-data-map.mjs --pr-body`. Require a `## Database changes` heading. When the map was updated, the section must include `data-map: updated <domain(s)>`. When the map was not updated (for example index-only), omit the `data-map:` line. PRs with no data changes need nothing.
+1. **Optional schema & immutability steps** (skip on `edited`): `check-schema-migration.sh` (new numbered SQL when `schema.ts` changes) and `check-migration-immutability.sh` (SHA-256 `ledger_checksums.json`).
+2. **Inventory & coverage** (skip on `edited`): `node scripts/check-data-map.mjs`. No Postgres, no `DATABASE_URL`, no migrations.
+3. **PR-body checks** (`pull_request` only): `node scripts/check-data-map.mjs --pr-body` (require `## Database change` / `## Database changes` and `data-map: updated <domain(s)>` when schema or migration SQL changed; skip metadata-only files such as `ledger_checksums.json`), plus optional `node scripts/check-migration-pr.mjs` for tiered headings (`small` / `standard` / `big` with `mermaid` `erDiagram` + `flowchart`).
+4. **Optional fresh-Postgres migration verification** (only when SQL or runner files changed and `action != 'edited'`): the data-map check itself never opens a database connection. If a repo also wants CI to prove migrations apply cleanly and idempotently from an empty database, start a throwaway local `docker run -p 127.0.0.1:5433:5432 postgres:16` container conditionally inside this same job (never `services: postgres:` on a body-reading job, never a hosted or secret `DATABASE_URL`), strictly refuse non-localhost URLs in `ci-migrate-fresh.sh`, and clean up the container with `if: always()`.
 
 Permissions: `contents: read`, `pull-requests: read`.
 
