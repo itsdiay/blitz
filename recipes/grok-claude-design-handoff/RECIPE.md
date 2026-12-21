@@ -12,7 +12,7 @@ Claude Design canvas
 App repo .design/handoff/updates/
   README.md  (ledger)
   YYYY-MM-DD-NN-<section-slug>/  (prompt, changes.md, optional backend.md, boards/, shots.json, previews/)
-  via branch design/sync-<d>-<mon>-<n> → docs-only PR (CI skips .design/**)
+  via branch design/sync-<d>-<mon>-<n> → docs-only PR (ci-gate skips heavy CI on .design/**)
   unmerged: later syncs commit onto that same branch (no second PR)
   merged: next sync is a new folder, unless the user names that batch
          (never edit a folder marked 🟡, ◐, or ✅)
@@ -27,7 +27,7 @@ Grok / Cursor agent
 ## What it sets up
 
 1. **GitHub access** on the agent box (and write access for the design side): fine-grained PAT or equivalent, secrets-manager fetch, per-owner credential helper, persistent local clone; design can push `design/sync-*` branches and open PRs.
-2. **In-repo handoff tree:** `.design/handoff/updates/` with ledger `README.md`, CI `paths-ignore` for `.design/**`, and a PR-template Design fidelity comment that says Claude Design update PRs (not Drive).
+2. **In-repo handoff tree:** `.design/handoff/updates/` with ledger `README.md`, `ci-gate` `CI_GATE_SKIP_PATHS` for `.design/**` (or `paths-ignore` when Checks are not required), and a PR-template Design fidelity comment that says Claude Design update PRs (not Drive).
 3. **Claude plugin** `design-sync` so the designer’s Claude follows canvas-only turns, then (on request) sync → section folders → ledger → sync branch/PR.
 4. **Agent side:** Blitz `implement-design` skill, the always-on `implement-design` rule, and a skills-index line so Grok loads the workflow when a handoff folder appears. Orchestrating agents need repo access only — not Drive.
 
@@ -124,7 +124,7 @@ The coding agent needs a local clone so ledger triage can check the app with `gi
    └── README.md               (seed from templates/handoff-README.md)
    ```
 
-2. Ensure Checks skip design assets so sync PRs stay docs-only and green. In the app’s pull-request workflow, add `.design/**` under `paths-ignore` for both `push` and `pull_request` (see Blitz `recipes/yarn-monorepo-scaffold/add-app/references/ci-checks.md`). Do not ignore paths that cover a required check elsewhere.
+2. Ensure Checks skip design assets so sync PRs stay docs-only and green. Prefer passing `.design/**` in `CI_GATE_SKIP_PATHS` to `.github/scripts/ci-gate.mjs` so heavy jobs still start and report green even when Checks are required branch-protection checks (see Blitz `recipes/yarn-monorepo-scaffold/add-app/references/ci-checks.md`). Use workflow-level `paths-ignore` for `.design/**` only when Checks are not required checks.
 
 3. If the app has a PR template Design fidelity comment that says “Only for Drive Claude Design update PRs”, change it to “Claude Design update PRs”.
 
@@ -221,7 +221,7 @@ The coding agent does **not** use the Claude plugin. It consumes `.design/handof
 - [ ] Fine-grained PAT approved if required; `infisical_get.sh` (or masked secret) left a mode-`600` token file; `GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/<OWNER>/<repo>.git` works with the helper.
 - [ ] Design identity can push a branch and open a PR on the app repo.
 - [ ] Persistent clone exists; `git pull` on `main` works; agent note prefers local `rg` over connector reads.
-- [ ] `.design/handoff/updates/README.md` exists on `main`; Checks ignore `.design/**`.
+- [ ] `.design/handoff/updates/README.md` exists on `main`; Checks skip `.design/**` via `ci-gate` `CI_GATE_SKIP_PATHS` (or `paths-ignore` when Checks are not required).
 - [ ] Optional PR-body guard (`.github/workflows/ui-design-guard.yml`) runs screenshot and design-fidelity checks in one path-filtered job with no package install (not a required branch-protection check).
 - [ ] Claude plugin appears under Customize → Plugins; `/` shows `design-sync`.
 - [ ] A canvas edit → publish updates the canvas and the Waiting-for-handoff list only (no sync PR yet).
