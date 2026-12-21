@@ -47,11 +47,19 @@ test("implement-design coverage status words are matches / differs / not checked
   assert.match(checklist, /fidelity-compare\.py/);
   assert.match(checklist, /--tolerance/);
   assert.match(skill, /fidelity-compare\.py/);
+  assert.match(skill, /check-css-tokens\.mjs/);
+  assert.match(skill, /Zero Undefined CSS Tokens/i);
+  assert.match(skill, /Viewport-Pinning/i);
+  assert.match(skill, /Repo-Local Skill Sync/i);
+  assert.match(checklist, /check-css-tokens\.mjs/);
+  assert.match(checklist, /Transient & empty states/i);
+  assert.match(checklist, /Viewport pinning, focus hygiene/i);
+  assert.match(rule, /check-css-tokens\.mjs/);
   assert.match(skill, /scripts\//);
 });
 
 test("implement-design stays app-agnostic", () => {
-  const leak = /\breha\b|rehahealth|lagoon|clinician|patient|--acc-/i;
+  const leak = /\breha\b|rehahealth|lagoon|clinician|patient|--acc-|\bprime\b|--p-/i;
   const hits = [];
   for (const file of walk(path.join(repo, "skills/implement-design"))) {
     if (file.endsWith(".test.mjs")) continue;

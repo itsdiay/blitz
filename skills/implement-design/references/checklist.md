@@ -32,6 +32,8 @@ Port from `boards/`. Bitmaps under `previews/` are not the build source.
 
 - [ ] **Structure** — regions and components come from the board DOM/files, not from a bitmap guess — _list ported pieces; diff vs boards/: …_
 - [ ] **CSS and tokens** — colors, fonts, radii, gaps, and other values match the source — _list tokens/values; diff vs boards/: …_
+- [ ] **Zero undefined CSS tokens** — run `node scripts/check-css-tokens.mjs --tokens <tokens.css> --src <src>` (and wire into the repo's `verify` / `lint` script) and confirm exit 0 — _command output: …_
+- [ ] **Viewport pinning, focus hygiene, & overflow** — fixed-height inner scroll (`100vh`/`100dvh`) keeps pinned composers/footers above mobile bottom bars; full-height side rails sit beside headers when designed; `:focus:not(:focus-visible) { outline: none }` prevents stray mouse-click rings; primary CTAs use `white-space: nowrap` on narrow viewports; multi-chip rows use fade masks rather than hard clipping — _checked on desktop & phone: yes_
 - [ ] **Animations and transitions** — every `@keyframes`, transition, duration, easing, and delay in scope is ported — _list each; diff vs boards/: …_
 - [ ] **Icons** — exact source SVGs or `_blob` asset files (paths, viewBoxes, sizes), not approximations — _list each icon; diff vs boards/: …_
 - [ ] **Test IDs** — boards' `data-testid` values reused in the app and in `shots.json` steps — _list each: …_
@@ -50,6 +52,7 @@ Do this for every `shots.json` entry you claim `matches`. Thumbnail glances and 
 - [ ] **Control audit** — every row in the control-by-control table is `matches` (or this shot is not `matches`)
 - [ ] **Colour samples** — each primary CTA and accent sampled at the same spot in both images. Gradients: left, centre, and right. Fail when Δ > tolerance (default 18, configurable `--tolerance`) — _script output: …_
 - [ ] **Fixtures** — synthetic sample data from `fixtures.json` only — _fixture ids used: …_
+- [ ] **Transient & empty states** — for conversational, streaming, or multi-state surfaces, verify empty/initial state before primary cards exist, loading/streaming/progress indicators positioned below the triggering user message, calm error states without raw JSON leaks, and reload hydration that does not clobber optimistic user messages — _states checked: …_
 
 ```bash
 python3 scripts/fidelity-compare.py \
@@ -142,6 +145,8 @@ If any item lacks an app shot in the PR, fix the layout, re-run the compare meth
 - Guessing layout or skipping sections instead of reading `source/index.html` / `source/templates/*.dc.html` end to end (**Thin-Shell Board Rule**)
 - Shipping hardcoded `DEMO_*` dummy data or fake auth/API fallbacks in product code instead of real auth/APIs + `shot --mock-api` (**No Dummy Data Rule**)
 - Using `raw.githubusercontent.com` URLs for PR screenshots instead of `blob/pr-screenshots/...?raw=true` + `[GitHub](...)` (**Private-Repo URL Guard**)
+- Leaving undefined CSS custom properties (`var(--...)` absent from tokens/CSS) instead of passing `scripts/check-css-tokens.mjs` (**Zero Undefined CSS Tokens Rule**)
+- Shipping unverified transient/empty/error states or broken mobile viewport pinning (**Interactive, Empty, & Viewport-Pinning Rule**)
 
 ## Allowed differences
 
