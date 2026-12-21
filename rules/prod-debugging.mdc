@@ -1,0 +1,11 @@
+---
+description: "When investigating a staging or production error, screenshot, 5xx, crash, or entity/request ID: pull real logs first before speculating from code, look in the org infra Infisical project (/grafana) for Loki credentials, and follow skills/prod-debug."
+---
+
+# Production debugging
+
+- Pull real runtime logs or traces before speculating from code alone; start from concrete anchors (env, entity/request ID, UTC timestamp, exact error text).
+- Check the repo's logging skill/CLI first. App Infisical projects usually only carry OTLP push vars (`GRAFANA_OTLP_*`); shared Grafana Cloud Loki read credentials (`GRAFANA_LOKI_URL`, `GRAFANA_LOKI_INSTANCE_ID`, `GRAFANA_LOKI_READ_TOKEN`) live in the org **`infra`** Infisical project under path **`/grafana`**.
+- If Loki returns no streams for that service, check its indexed `service_name` labels and fall back to the host platform's read-only logs (e.g., `gcloud logging read` for GKE/Cloud Run, Render/Railway logs).
+- Keep triage strictly read-only (`GET` / `BEGIN TRANSACTION READ ONLY`). Never print secret values, tokens, or PII.
+- Full ordered workflow: [skills/prod-debug/SKILL.md](../skills/prod-debug/SKILL.md).
