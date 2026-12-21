@@ -17,6 +17,7 @@
 | `testing-writing-tests` | `**/*.test.ts`, `**/*.test.tsx`, `**/*.spec.ts`, `**/*.spec.tsx`. Vitest structure, mocks, and assertions. |
 | `testing-raw-sql` | `**/*.test.ts`, `**/*.test.tsx`, `**/*.spec.ts`, `**/*.spec.tsx`. Raw SQL tests hit a real database. |
 | `pull-requests` | when relevant, not every turn. Never push to `main` or merge without an explicit ask; push the PR first and fix if checks fail. Full workflow: `skills/pull-request`. |
+| `prod-debugging` | when relevant, not every turn. Pull logs first before speculating from code; Loki read creds live in org `infra` Infisical (`/grafana`); fall back to platform logs if Loki has no streams. Full workflow: `skills/prod-debug`. |
 | `repo-rules` | when relevant, not every turn. Where app repos keep agent rules (`local-dev.md`, optional `cloud-agent.md`, optional `skills-index.md`). |
 | `long-running-dev-servers` | when relevant, not every turn. Do not start `yarn dev` in an agent shell. |
 | `technologies/bigquery` | `src/lib/bigquery/**/*`, `src/models/listings/**/*.ts`, `scripts/tasks/validateCdc*.ts`, `scripts/tasks/rebuildServeTables.ts`, `scripts/tasks/benchServeTables.ts`, `scripts/tasks/retireActiveListings.ts`, `scripts/sql/serve/**/*`, `@types/node.d.ts`. BigQuery CDC and serve tables. |
