@@ -52,7 +52,10 @@ function readPrBody() {
 }
 
 function fail(message) {
-  process.stderr.write(`${message}\n`)
+  const prefix = process.env.GITHUB_ACTIONS === 'true' ? '::error::' : ''
+  for (const line of String(message).split('\n')) {
+    process.stderr.write(`${prefix}${line}\n`)
+  }
   process.exit(1)
 }
 
@@ -77,6 +80,7 @@ try {
         'data-map drift: _generated/ is stale.',
         ...drift.map((line) => `  ${line}`),
         'Fix: run `node scripts/generate-data-map.mjs` and commit `.agents/skills/data-map/references/domains/_generated/`.',
+        'Docs: .agents/skills/data-map/SKILL.md & .agents/skills/data-map/references/domains/README.md.',
       ].join('\n'),
     )
   }
@@ -109,6 +113,9 @@ try {
         'Fix: keep it in exactly one domain.',
       )
     }
+    lines.push(
+      'Docs: .agents/skills/data-map/SKILL.md & .agents/skills/data-map/references/domains/README.md.',
+    )
     fail(lines.join('\n'))
   }
 } finally {

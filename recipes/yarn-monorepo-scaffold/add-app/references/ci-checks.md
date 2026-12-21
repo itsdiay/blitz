@@ -149,7 +149,7 @@ Avoid creating separate workflows/jobs for every sub-rule (duplicate runner boot
 - **1 UI & design guard** (`.github/workflows/ui-design-guard.yml`, template: [`ui-design-guard.yml`](../../../grok-claude-design-handoff/templates/ui-design-guard.yml)) combining screenshot and design-fidelity PR-body checks.
 - **1 Database guard** (`.github/workflows/database-guard.yml`, template: [`ci.yml`](../../../../skills/data-map/references/templates/ci.yml), guide: [`enforcement.md`](../../../../skills/data-map/references/enforcement.md)) combining schema SQL, immutability checksums, data-map coverage, PR-body checks, and optional conditional throwaway Postgres apply (`docker run ... -p 127.0.0.1:5433:5432`, never `services: postgres:` on a body-reading job).
 
-Run guard scripts with plain `node` / `bash` (no package install) and keep their unit tests in the main CI workflow so PR-body checks finish in ~10s. Emit `::error::` annotations when `GITHUB_ACTIONS=true` so individual failing steps remain obvious on the PR.
+Run guard scripts with plain `node` / `bash` (no package install) and keep their unit tests in the main CI workflow so PR-body checks finish in ~10s. Emit `::error::` annotations when `GITHUB_ACTIONS=true` so individual failing steps remain obvious on the PR, and have every failure message point directly to the repo's rule doc, how-to skill, and exact fix command so humans and agents know where to go without guessing.
 
 ## What a new app is included in
 

@@ -70,6 +70,14 @@ Steps inside the single `database-guard` job:
 
 Permissions: `contents: read`, `pull-requests: read`.
 
+### Self-teaching error messages
+
+Every database guard failure should be actionable on its own for both humans and coding agents:
+
+- Prefix failure lines with `::error::` when `GITHUB_ACTIONS=true` so they surface directly on the PR.
+- State **what failed** and the **exact fix command** (for example `node scripts/generate-data-map.mjs`, or updating the migration ledger checksums).
+- Point directly to the repo docs where the rules and workflow live: `.agents/skills/data-map/SKILL.md`, `.agents/skills/data-map/references/domains/README.md`, `.agents/rules/pull-request-body.md`, and `.github/PULL_REQUEST_TEMPLATE.md`.
+
 ## PR template
 
 If `.github/pull_request_template.md` (or `PULL_REQUEST_TEMPLATE.md`) exists, append the HTML comment from `templates/pull_request_template.md`. If none exists, create `.github/pull_request_template.md` with that comment (it already reminds authors to open with a plain summary and add sections only when relevant).
