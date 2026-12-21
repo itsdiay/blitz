@@ -144,6 +144,13 @@ Design previews and side-by-side pairs are **development-only**. Use them in thi
 5. **Compare method (required before `matches`).** For each shot, render design and build at the same viewport and theme, stitch them side by side (design left, build right) with [scripts/fidelity-compare.py](scripts/fidelity-compare.py), and inspect the stitched PNG **at full size** — never as a thumbnail. Run the control-by-control audit (every button, CTA, pill, tab, link, active/selected state, and accent: primary vs secondary vs ghost, gradient vs solid). Sample each primary CTA and accent fill at the same spot in both images (left, centre, and right for gradients); fail when Δ exceeds `--tolerance` (default 18). Fix, re-shoot, repeat. Mark `differs: <what>` or `not checked` (and the ledger `◐ Partly done`) when a gap remains. Do not put combined or side-by-side images in the PR.
 6. **Never claim `matches` without that compare.** Do not self-grade from memory, from checklist boxes alone, or from a thumbnail. A screenshot existing is not `matches`. The compare confirms the port; it does not replace reading `boards/`.
 
+### Hard guards (required on every design PR)
+
+- **Thin-Shell Board Rule:** When a handoff exports a multi-section HTML shell (`source/index.html` and/or `source/templates/*.dc.html`), read the entire file(s) end to end — every section, stylesheet, script, and theme — and port the real DOM structure, CSS, and interactive logic verbatim. Never invent simplified layouts or skip below-the-fold sections.
+- **No-Sampling Rule:** Every row marked `matches` in `## Design fidelity` MUST have its own full-size side-by-side stitch inspected in the same run (including below-the-fold sections, light & dark modes, and mobile states). If you did not stitch and inspect a screen at full size, mark it `not checked` — never extrapolate from a sample.
+- **No Dummy Data in Product Code Rule:** Product code under `src/` must use real auth and real backend APIs (with honest loading/empty/error states). Keep synthetic fixtures strictly inside `fixtures.json` / `scripts/shot-fixtures.json` passed to `shot --mock-api` during screenshot capture.
+- **Private-Repo Screenshot URL Guard:** Never emit `raw.githubusercontent.com` URLs in PR bodies or screenshot tools (they break on private repositories). Always embed `https://github.com/<owner>/<repo>/blob/pr-screenshots/<path>?raw=true` with a visible plain-text label above the image and `[GitHub](https://github.com/<owner>/<repo>/blob/pr-screenshots/<path>)` underneath.
+
 Every `shots.json` entry is `matches`, `differs: <what>`, or `not checked`. None may be left out of the table. Do not implement or screenshot screens outside `shots.json` for this update.
 
 ## Order

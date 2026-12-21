@@ -1,11 +1,16 @@
 #!/usr/bin/env node
 /**
  * Headed-browser PR screenshots with a real address bar (scrot of the window).
+ * Auto-spawns an ephemeral Xvfb display when DISPLAY is unset/unreachable.
  * No composited chrome. No Playwright page.screenshot for PR-body embeds.
+ *
+ * Always emits private-repo-safe GitHub blob URLs (`blob/pr-screenshots/...?raw=true`)
+ * with a visible plain-text label above the image and `[GitHub](...)` below.
+ * Never emits `raw.githubusercontent.com`.
  *
  *   yarn shot --pr 12 --name settings --url /settings --as admin --theme light,dark
  */
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -22,7 +27,15 @@ export function parseArgs(argv) {
     as: "admin",
     theme: ["dark"],
     mobile: false,
+    mobileOnly: false,
+    loggedOut: false,
     mockApi: null,
+    clicks: [],
+    steps: [],
+    scrollY: null,
+    scrollSelector: null,
+    viewportOut: null,
+    storage: {},
     push: true,
     caption: "",
     bc: process.env.CURSOR_CLOUD_BC_ID || process.env.CURSOR_AGENT_BC_ID || "",
@@ -38,8 +51,23 @@ export function parseArgs(argv) {
     else if (arg === "--theme") {
       out.theme = String(argv[++i] || "dark").split(",").map((value) => value.trim()).filter(Boolean);
     } else if (arg === "--mobile") out.mobile = true;
+    else if (arg === "--mobile-only") {
+      out.mobile = true;
+      out.mobileOnly = true;
+    } else if (arg === "--logged-out") out.loggedOut = true;
     else if (arg === "--mock-api") out.mockApi = argv[++i];
-    else if (arg === "--no-push") out.push = false;
+    else if (arg === "--click") out.clicks.push(argv[++i]);
+    else if (arg === "--step") out.steps.push(argv[++i]);
+    else if (arg === "--scroll-y") out.scrollY = Number(argv[++i] || 0);
+    else if (arg === "--scroll-selector") out.scrollSelector = argv[++i];
+    else if (arg === "--viewport-out") out.viewportOut = argv[++i];
+    else if (arg === "--storage") {
+      const pair = String(argv[++i] || "");
+      const eq = pair.indexOf("=");
+      if (eq > 0) {
+        out.storage[pair.slice(0, eq)] = pair.slice(eq + 1);
+      }
+    } else if (arg === "--no-push") out.push = false;
     else if (arg === "--caption") out.caption = argv[++i];
     else if (arg === "--bc") out.bc = argv[++i];
     else if (arg === "--wait") out.waitMs = Number(argv[++i] || 800);
@@ -63,6 +91,9 @@ export function markdownFor({ github, pr, fileName, caption, bc }) {
   const base = blobBase(github);
   if (!base) {
     throw new Error("Set github.owner and github.repo in .agents/agent-efficiency.json (or add an origin remote).");
+  }
+  if (base.includes("raw.githubusercontent.com")) {
+    throw new Error("Refusing to emit raw.githubusercontent.com URL; use github.com/<owner>/<repo>/blob/pr-screenshots.");
   }
   const image = `${base}/${folder}/${fileName}.png?raw=true`;
   const blob = `${base}/${folder}/${fileName}.png`;
@@ -88,6 +119,52 @@ function run(root, command, args, opts = {}) {
 
 function commandExists(root, name) {
   return run(root, "bash", ["-lc", `command -v ${name}`], { allowFail: true }).status === 0;
+}
+
+function pickFreeDisplay() {
+  for (let d = 99; d < 140; d += 1) {
+    if (!fs.existsSync(`/tmp/.X${d}-lock`)) return `:${d}`;
+  }
+  return `:${100 + (process.pid % 50)}`;
+}
+
+async function waitForFile(filePath, timeoutMs = 4000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (fs.existsSync(filePath)) return true;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return false;
+}
+
+async function ensureDisplay(root) {
+  if (process.env.DISPLAY) {
+    const check = spawnSync("xdpyinfo", ["-display", process.env.DISPLAY], { stdio: "ignore" });
+    if (check.status === 0) return { display: process.env.DISPLAY, stop: async () => {} };
+  }
+  if (!commandExists(root, "Xvfb")) {
+    throw new Error("DISPLAY is unset/unreachable and Xvfb is not installed. Run bash scripts/cloud-agent-install.sh.");
+  }
+  const display = pickFreeDisplay();
+  const proc = spawn("Xvfb", [display, "-screen", "0", "1600x1120x24", "-nolisten", "tcp"], {
+    stdio: "ignore",
+  });
+  const displayNum = display.slice(1);
+  const ready = await waitForFile(`/tmp/.X11-unix/X${displayNum}`, 4000);
+  if (!ready) {
+    proc.kill("SIGTERM");
+    throw new Error(`Xvfb failed to start on ${display}`);
+  }
+  return {
+    display,
+    stop: async () => {
+      try {
+        proc.kill("SIGTERM");
+      } catch {
+        // ignore
+      }
+    },
+  };
 }
 
 async function ensureLogin(root, as) {
@@ -122,32 +199,38 @@ async function loadPlaywright(root) {
   }
 }
 
-async function launchBrowser(root, chromium) {
-  if (!process.env.DISPLAY) process.env.DISPLAY = ":1";
+async function launchBrowser(chromium, display) {
   const args = ["--no-sandbox", "--disable-dev-shm-usage", "--window-position=40,40", "--window-size=1480,980"];
+  const env = { ...process.env, DISPLAY: display };
   try {
-    return await chromium.launch({ headless: false, channel: "chrome", args });
+    return await chromium.launch({ headless: false, channel: "chrome", args, env });
   } catch {
-    return await chromium.launch({ headless: false, args });
+    return await chromium.launch({ headless: false, args, env });
   }
 }
 
-function focusBrowser(root) {
-  run(root, "xdotool", ["search", "--onlyvisible", "--class", "Chromium", "windowactivate", "--sync"], { allowFail: true });
-  run(root, "xdotool", ["search", "--onlyvisible", "--class", "Google-chrome", "windowactivate", "--sync"], { allowFail: true });
-  run(root, "xdotool", ["search", "--onlyvisible", "--name", "localhost", "windowactivate", "--sync"], { allowFail: true });
+function focusBrowser(root, display) {
+  const env = { DISPLAY: display };
+  run(root, "xdotool", ["search", "--onlyvisible", "--class", "Chromium", "windowactivate", "--sync"], { allowFail: true, env });
+  run(root, "xdotool", ["search", "--onlyvisible", "--class", "Google-chrome", "windowactivate", "--sync"], { allowFail: true, env });
+  run(root, "xdotool", ["search", "--onlyvisible", "--name", "localhost", "windowactivate", "--sync"], { allowFail: true, env });
 }
 
-function captureWindow(root, outFile) {
+function captureWindow(root, outFile, display) {
   if (!commandExists(root, "scrot")) {
     throw new Error("scrot is not installed. Run bash scripts/cloud-agent-install.sh. Do not composite a fake address bar.");
   }
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
-  focusBrowser(root);
+  focusBrowser(root, display);
   run(root, "bash", ["-lc", "sleep 0.4"], { allowFail: true });
-  const result = run(root, "scrot", ["-u", "-o", outFile], { allowFail: true });
+  const env = { DISPLAY: display };
+  let result = run(root, "scrot", ["-u", "-o", outFile], { allowFail: true, env });
   if (result.status !== 0 || !fs.existsSync(outFile) || fs.statSync(outFile).size < 1000) {
-    throw new Error("scrot did not capture the browser window. Is DISPLAY=:1 headed Chromium visible?");
+    // Fallback to root capture on WM-less Xvfb displays without focus hints.
+    result = run(root, "scrot", ["-o", outFile], { allowFail: true, env });
+  }
+  if (result.status !== 0 || !fs.existsSync(outFile) || fs.statSync(outFile).size < 1000) {
+    throw new Error(`scrot did not capture the browser window on ${display}.`);
   }
 }
 
@@ -183,7 +266,7 @@ export function pushPngs(root, pr, files) {
 export async function shot(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   if (args.help || !args.name) {
-    console.log("Usage: shot --pr <n> --name <slug> --url /path [--as admin] [--theme light,dark] [--mobile] [--caption '...'] [--mock-api fixtures.json] [--no-push]");
+    console.log("Usage: shot --pr <n> --name <slug> --url /path [--as admin] [--logged-out] [--theme light,dark] [--mobile|--mobile-only] [--click sel] [--step kind::sel::val] [--scroll-y n|--scroll-selector sel] [--storage k=v] [--viewport-out path] [--caption '...'] [--mock-api fixtures.json] [--no-push]");
     if (!args.help && !args.name) process.exitCode = 2;
     return null;
   }
@@ -195,11 +278,13 @@ export async function shot(argv = process.argv.slice(2)) {
   const artifacts = config.shot?.artifactsDir || "/opt/cursor/artifacts";
   fs.mkdirSync(artifacts, { recursive: true });
   const target = absUrl(config.webOrigin, args.url);
-  const storageState = args.mockApi ? undefined : await ensureLogin(root, args.as);
+  const storageState = args.mockApi || args.loggedOut ? undefined : await ensureLogin(root, args.as);
   const mocks = loadMockApi(args.mockApi);
   const variants = [];
-  for (const theme of args.theme) {
-    variants.push({ theme, mobile: false, suffix: args.theme.length > 1 || args.mobile ? `-${theme}` : "" });
+  if (!args.mobileOnly) {
+    for (const theme of args.theme) {
+      variants.push({ theme, mobile: false, suffix: args.theme.length > 1 || args.mobile ? `-${theme}` : "" });
+    }
   }
   if (args.mobile) {
     for (const theme of args.theme) {
@@ -208,7 +293,8 @@ export async function shot(argv = process.argv.slice(2)) {
   }
 
   const { chromium } = await loadPlaywright(root);
-  const browser = await launchBrowser(root, chromium);
+  const displaySession = await ensureDisplay(root);
+  const browser = await launchBrowser(chromium, displaySession.display);
   const outputs = [];
   try {
     for (const variant of variants) {
@@ -220,18 +306,22 @@ export async function shot(argv = process.argv.slice(2)) {
         storageState,
         colorScheme: variant.theme === "light" ? "light" : "dark",
       });
-      if (config.shot?.themeStorageKey) {
-        await context.addInitScript((key, mode) => {
-          localStorage.setItem(key, mode);
-        }, config.shot.themeStorageKey, variant.theme);
-      }
+      await context.addInitScript(({ key, mode, storage }) => {
+        if (key) localStorage.setItem(key, mode);
+        for (const [k, v] of Object.entries(storage || {})) {
+          localStorage.setItem(k, v);
+        }
+      }, { key: config.shot?.themeStorageKey, mode: variant.theme, storage: args.storage });
       const page = await context.newPage();
+      page.on("pageerror", (err) => {
+        console.error(`shot: [pageerror] ${err.message}`);
+      });
       for (const mock of mocks) {
         await page.route(mock.url || mock.pattern, async (route) => {
           await route.fulfill({
             status: mock.status || 200,
-            contentType: "application/json",
-            body: JSON.stringify(mock.body ?? {}),
+            contentType: mock.contentType || "application/json",
+            body: typeof mock.body === "string" ? mock.body : JSON.stringify(mock.body ?? {}),
           });
         });
       }
@@ -239,7 +329,7 @@ export async function shot(argv = process.argv.slice(2)) {
         await page.goto(target, { waitUntil: "domcontentloaded", timeout: 45000 });
       });
       const ready = config.shot?.signedInReady;
-      if (!args.mockApi && ready?.includes) {
+      if (!args.mockApi && !args.loggedOut && ready?.includes) {
         await page.waitForFunction((needles) => {
           const text = document.body?.innerText || "";
           return needles.includes.every((part) => text.includes(part))
@@ -247,12 +337,44 @@ export async function shot(argv = process.argv.slice(2)) {
         }, ready, { timeout: 25000 });
       }
       await page.waitForTimeout(args.waitMs);
+      for (const sel of args.clicks) {
+        await page.locator(sel).first().click({ timeout: 8000 });
+        await page.waitForTimeout(250);
+      }
+      for (const step of args.steps) {
+        const [kind, a, b] = String(step).split("::");
+        if (kind === "click" && a) await page.locator(a).first().click({ timeout: 8000 });
+        else if (kind === "fill" && a) await page.locator(a).first().fill(b ?? "");
+        else if (kind === "hover" && a) await page.locator(a).first().hover();
+        else if (kind === "wait" && a) await page.waitForTimeout(Number(a));
+        else if (kind === "scroll" && a) {
+          await page.evaluate((sel) => {
+            const el = document.querySelector(sel);
+            if (el) el.scrollIntoView({ behavior: "instant", block: "start" });
+          }, a);
+        }
+        await page.waitForTimeout(180);
+      }
+      if (args.scrollSelector) {
+        await page.evaluate((sel) => {
+          const el = document.querySelector(sel);
+          if (el) el.scrollIntoView({ behavior: "instant", block: "start" });
+        }, args.scrollSelector);
+        await page.waitForTimeout(450);
+      } else if (typeof args.scrollY === "number") {
+        await page.evaluate((y) => window.scrollTo(0, y), args.scrollY);
+        await page.waitForTimeout(350);
+      }
+      if (args.viewportOut) {
+        fs.mkdirSync(path.dirname(args.viewportOut), { recursive: true });
+        await page.screenshot({ path: args.viewportOut });
+      }
       await page.mouse.move(8, 8);
       await page.bringToFront();
-      await page.evaluate(() => window.focus());
+      await page.evaluate(() => window.focus()).catch(() => {});
       const fileName = slug(`${args.name}${variant.suffix}`);
       const abs = path.join(artifacts, `${fileName}.png`);
-      captureWindow(root, abs);
+      captureWindow(root, abs, displaySession.display);
       const host = new URL(config.webOrigin).host;
       const caption = args.caption
         || `${args.name}${variant.mobile ? " (390×844)" : ""} ${variant.theme} at ${target}. Check the address bar shows ${host}.`;
@@ -261,6 +383,7 @@ export async function shot(argv = process.argv.slice(2)) {
     }
   } finally {
     await browser.close();
+    await displaySession.stop();
   }
 
   let commit = null;
