@@ -203,8 +203,8 @@ The coding agent does **not** use the Claude plugin. It consumes `.design/handof
 4. **How the agent “listens”:** there is no webhook. On a design-implement request (or a routine that polls the ledger), the agent:
    - Opens `.design/handoff/updates/README.md` on `main` first
    - Triages ❔ rows if needed — against the local clone with `git pull` then `rg` / file reads (not the GitHub connector)
-   - Takes ⬜ rows whose Depends-on are satisfied (same-sync section folders never share pages, so they may run in parallel)
-   - Pulls `main` right before starting, sets 🟡, builds from `boards/` (and linked `backend.md` once), re-reads `changes.md` if a newer sync tag appeared, compares to `previews/`, marks ✅ / ◐
+   - Takes every actionable ⬜ row (skipping rows deferred or marked won't-do in Dev notes) and groups them into `Depends on` waves; when multiple ⬜ updates are unblocked, **spins off parallel processes in isolated worktrees** and launches dependent waves once upstream branches/PRs are ready, shipping **one PR per update (`YYYY-MM-DD-NN-<section-slug>`)**
+   - Pulls `main` right before each worker starts, sets 🟡 on only that worker's row, builds from `boards/` (and linked `backend.md` once per sync), re-reads `changes.md` if a newer sync tag appeared, uploads screenshots under `pr-<update-id>/...` (rebasing/retrying on push races), compares to `previews/`, marks ✅ / ◐
    - Expects design to revise a folder in place only while its sync PR is unmerged (another commit on that branch). After merge, the next sync is a new folder unless the user explicitly asked to update that batch. A 🟡 / ◐ / ✅ folder is never edited in place.
 5. Tell the owner (and designers) that coding work starts from ledger rows on `main` after an explicit handoff sync PR merges, not from every canvas message or chat screenshots alone.
 

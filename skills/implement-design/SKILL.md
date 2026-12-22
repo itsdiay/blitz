@@ -105,15 +105,15 @@ For every ledger row still marked ❔ Not checked:
 
 Save `README.md` as soon as each status changes (see [Ledger edits](#ledger-edits)).
 
-### 2. Build the next ⬜ folder
+### 2. Build all actionable ⬜ folders (parallel processes, one PR per update)
 
-1. Take a ⬜ To do whose `Depends on` folders are done. Prefer oldest first. Same-sync section folders never share pages, so they may run in parallel when Depends on allows it.
-2. **Pull `main`** right before starting. After a sync PR merges, design does not revise that folder again unless the user explicitly asked for the update to land in that merged batch, and only while the row is not 🟡, ◐, or ✅. If Design notes or `changes.md` show a newer sync tag than you expected, re-read them.
-3. Set Status to 🟡 In progress; save the ledger (in the build PR, or straight to `main` when branch rules allow). Do this before building so an explicit revise cannot land under you.
-4. Read `prompt.md`, `changes.md`, and `boards/`. If Design notes or `changes.md` show a newer sync tag than you expected, re-read `changes.md` and `prompt.md` for the added rows, then continue.
-5. Build from `boards/` (structure, CSS, tokens, animations/transitions, exact icons). If the prompt links a `backend.md`, do that shared work **once** for the sync. Follow [Order](#order).
-6. Capture in-app screenshots driven by `shots.json`; run the compare method against `previews/` (full-size stitch, control audit, colour samples); fix until each row is `matches` (never `paired`).
-7. Set ✅ Done or ◐ Partly done with the date, Commit / PR link, and Dev notes; save the ledger.
+1. Collect all actionable `⬜ To do` rows on `main` (skip rows explicitly marked deferred or won't-do in Dev notes), unless the user asked for one specific folder. Group them into dependency waves by `Depends on` (and shared `backend.md` when not split into independent per-section blocks).
+2. When more than one `⬜ To do` folder is unblocked in a wave, **spin off parallel subagents / processes** (`invoke_subagent` or background agent workers, each in an isolated git worktree and feature branch) rather than building one folder at a time and stopping. When a wave finishes, immediately launch the next newly-unblocked wave (branching from `origin/main` if merged, or stacking onto the dependency's branch if still open) until zero actionable `⬜ To do` rows remain.
+3. **One PR per update (`YYYY-MM-DD-NN-<section-slug>`):** each worker builds exactly one update folder and opens one dedicated PR — never bundle multiple ledger updates into a single PR.
+4. **Pull `main`** right before each worker starts. After a sync PR merges, design does not revise that folder again unless the user explicitly asked for the update to land in that merged batch, and only while the row is not 🟡, ◐, or ✅. Set Status to `🟡 In progress` on **only** that worker's single row in `README.md` (in the build PR, or straight to `main` when branch rules allow; on conflict, rebase and keep both sides' row cells). Do this before building so an explicit revise cannot land under you.
+5. Read `prompt.md`, `changes.md`, and `boards/`. If Design notes or `changes.md` show a newer sync tag than you expected, re-read `changes.md` and `prompt.md` for the added rows, then continue. Build from `boards/` (structure, CSS, tokens, animations/transitions, exact icons). If the prompt links a `backend.md`, do that shared work **once** per sync (independent per-folder sections in each PR, or in the owning folder's wave-1 PR with sibling folders stacked on it). Follow [Order](#order).
+6. Capture in-app screenshots driven by `shots.json` into an update-scoped `pr-screenshots` prefix (`pr-<update-id>/...`, fetching + rebasing/retrying if a sibling worker pushed concurrently); run the compare method against `previews/` (full-size stitch, control audit, colour samples); fix until each row is `matches` (never `paired`).
+7. Set `✅ Done` or `◐ Partly done` with the date, Commit / PR link, and Dev notes on that single row; save the ledger in the update's PR.
 
 ### 3. Ledger edits
 
@@ -177,4 +177,4 @@ When opening or updating a PR that changed UI screens against a design update, a
 - First change: tokens and the layout shell with mocks from `fixtures.json`. It may sit behind auth or a feature gate. Still run coverage for in-scope shots and verify locally what exists.
 - Later changes: bind data into that shell; re-shoot and re-run the compare method locally.
 - Do not merge a divergent stub as the final UI and promise to match the design later, unless the user accepted a scheduled layout change.
-- Prefer one ledger folder (one dated section folder) per PR when Depends on allows it. Same-sync folders that touch different pages may ship as parallel PRs.
+- **One PR per ledger update (`YYYY-MM-DD-NN-<section-slug>`):** never bundle multiple updates into one PR. When multiple updates are unblocked, spin off parallel subagents in isolated worktrees to open separate PRs in parallel; stack dependent updates onto their `Depends on` branch when upstream PRs are still open (or branch from `origin/main` once merged).
