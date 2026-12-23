@@ -4,7 +4,7 @@ Satisfy every item before calling a handoff update done.
 
 **Build:** port from the update's `boards/` source (`.dc.html`, dc-imported components, `support.js`, CSS/tokens, `_blob` assets). **Evaluate:** drive in-app screenshots from `shots.json` and compare each to the matching file under `previews/` with the [compare method](#compare-method-required-before-matches) below; fix and repeat until they `matches`.
 
-**In the PR:** each checked layout item cites which **implemented-app screenshot** proves it. Do not tick boxes without that app shot in the PR. Do not attach preview PNGs or side-by-side comparison composites to the PR — those are a working tool only.
+**In the PR:** each checked layout item cites which **implemented-app screenshot** proves it. Do not tick boxes without that app shot in the PR. Do not attach preview PNGs or side-by-side comparison composites to the PR — those are a working tool only. Embed app shots using private-repo-safe `https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png?raw=true` URLs (plus a `[GitHub](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png)` fallback link) — never `raw.githubusercontent.com`, which returns 404 on private repos.
 
 **Ledger:** before and after the build, keep `.design/handoff/updates/README.md` Status / Done / Commit / PR / Dev notes current. Edit only those columns. Never edit section folders; never reorder or delete ledger rows. Pull `main` right before starting; set 🟡 before building; re-read `changes.md` if a newer sync tag appeared; build linked `backend.md` once.
 
