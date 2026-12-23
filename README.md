@@ -31,7 +31,7 @@ The rules live in [rules/README.md](rules/README.md).
 | `pipeline-map` | living map of tiered AI pipelines (YAML `globs:` ownership, Mermaid decision trees, model/tier tables, `artifacts/` corpora) with zero-dep CI diff-guard enforcement |
 | `pull-request` | committing, pushing, and opening or updating a PR right away (branch safety, emoji title, plain opening summary, conditional Feature map / Database changes / State map / Evidence; typecheck, lint, and CI after the push; screenshots in `references/visual-evidence.md`) |
 | `setup-local-dev` | getting an app repo running locally and writing `.agents/rules/local-dev.md` |
-| `settle-review` | settling a review |
+| `settle-pr` | getting an open PR merge-ready (conflicts, CI, review comments) |
 | `product-events` | structured logging and Slack notifications for a business/product event |
 | `prod-debug` | investigating staging/prod errors, screenshots, 5xxs, or entity/request IDs logs-first (Grafana Loki via org `infra` Infisical `/grafana`, platform log fallbacks, read-only DB, deploy correlation) |
 | `web-perf-investigate` | investigating UI click/interaction lag with a DEV-only INP/LoAF stack and a before/after `perf:trace` harness |
