@@ -11,10 +11,11 @@ blitz/
 ├── rules/technologies/**/*.mdc       # technology rules, by glob or description
 ├── skills/<skill-name>/SKILL.md
 ├── skills/<skill-name>/references/   # long notes the skill points at
-└── recipes/<name>/RECIPE.md          # one-time setup: flows and stack setups + templates/
+├── recipes/<name>/RECIPE.md          # one-time setup: flows and stack setups + templates/
+└── upgrades/<name>/UPGRADE.md        # opt-in infra/build/CI upgrades + playbooks
 ```
 
-Cursor discovers rules and skills on its own. A rule applies on its own. A skill is a workflow the agent follows. The skill name is the slash name. Long reference notes sit next to the skill that uses them, one level deep. **Recipes** are one-time setup runbooks (not loaded every turn); see [recipes/README.md](recipes/README.md). Commands are not shipped yet.
+Cursor discovers rules and skills on its own. A rule applies on its own. A skill is a workflow the agent follows. The skill name is the slash name. Long reference notes sit next to the skill that uses them, one level deep. **Recipes** are one-time setup runbooks (not loaded every turn); see [recipes/README.md](recipes/README.md). **Upgrades** are opt-in runbooks for improving or migrating existing repo, build, or CI infrastructure; see [upgrades/README.md](upgrades/README.md). Commands are not shipped yet.
 
 The rules live in [rules/README.md](rules/README.md).
 
@@ -23,6 +24,7 @@ The rules live in [rules/README.md](rules/README.md).
 | Skill | Use it when |
 | --- | --- |
 | `recipes` | setting something up once (Grok Linear↔Slack, Grok↔Claude design handoff, Yarn or pnpm monorepo, GCP/GKE, Railway, cloud-agent toolkit, …); opens the recipes index |
+| `upgrades` | improving or migrating existing repo, build, compiler, caching, or CI infrastructure (speeding up typechecks, CI builds, adopting `tsgo`, parallel CI jobs); opens the Upgrade Book |
 | `feature-map` | building or updating a Feature Map of the app you are working in |
 | `data-map` | building or updating a Data Map of the app you are working in (sibling of the feature map) |
 | `state-map` | states, invariants, and transitions next to the feature map and data map: one file per domain or feature area, related machines together, plus an index |
@@ -45,7 +47,7 @@ The rules live in [rules/README.md](rules/README.md).
 
 ## Skills index in app repos
 
-Consuming repos should keep a tiny **always-on** agent rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff, Yarn monorepo, GCP/GKE, Railway, cloud-agent toolkit); `implement-design` — `.design/handoff/updates/README.md` ledger, section folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; full-size design|build stitch, control audit, colour samples vs `previews/`); `shot` — the app's installed screenshot skill from `grok-cloud-agent-toolkit` (PR screenshots with a real address bar); `design-pipeline / design-prompt / llm-inference-testing` — AI pipelines, job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `pipeline-map` — living AI pipeline docs, `globs:` ownership, Mermaid decision trees, `artifacts/` corpora, and CI diff-guard checks; `bro` — a bottom-up explanation; `prod-debug` — staging/prod error, screenshot, or entity-ID triage (logs first; Loki creds in org `infra` `/grafana`); `reframe` — stop a negative iteration or oscillating fix loop and redesign the conflated boundary; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
+Consuming repos should keep a tiny **always-on** agent rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff, Yarn monorepo, GCP/GKE, Railway, cloud-agent toolkit); `upgrades` — opt-in repo/build/CI upgrades (typecheck speed, Turbo caching, `tsgo`, parallel CI jobs); `implement-design` — `.design/handoff/updates/README.md` ledger, section folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; full-size design|build stitch, control audit, colour samples vs `previews/`); `shot` — the app's installed screenshot skill from `grok-cloud-agent-toolkit` (PR screenshots with a real address bar); `design-pipeline / design-prompt / llm-inference-testing` — AI pipelines, job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `pipeline-map` — living AI pipeline docs, `globs:` ownership, Mermaid decision trees, `artifacts/` corpora, and CI diff-guard checks; `bro` — a bottom-up explanation; `prod-debug` — staging/prod error, screenshot, or entity-ID triage (logs first; Loki creds in org `infra` `/grafana`); `reframe` — stop a negative iteration or oscillating fix loop and redesign the conflated boundary; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
 
 ## Recipes
 
@@ -60,6 +62,14 @@ One-time setup runbooks live under [recipes/](recipes/README.md). A recipe is a 
 | [`pnpm-monorepo-scaffold`](recipes/pnpm-monorepo-scaffold/RECIPE.md) | creating a pnpm 10 + Turborepo workspace, then adding an app or a package |
 | [`gcp-gke-infra`](recipes/gcp-gke-infra/RECIPE.md) | provisioning GCP Terraform, Cloud SQL, Memorystore, GKE, and the deploy workflow |
 | [`railway-infra`](recipes/railway-infra/RECIPE.md) | Railway from GitHub, Infisical bootstrap (five vars only), private networking, and custom domains |
+
+## Upgrades
+
+Opt-in runbooks for improving or migrating existing repo, build, compiler, caching, and CI infrastructure live under [upgrades/](upgrades/README.md). The `upgrades` skill points agents at that index.
+
+| Upgrade | Use it when |
+| --- | --- |
+| [`ts-typecheck-ci`](upgrades/ts-typecheck-ci/UPGRADE.md) | speeding up TypeScript monorepo typechecks & CI builds (deduped `tsc`/build passes, `.turbo/cache`, opt-in `tsgo`, Project References, parallel CI jobs) |
 
 ## Add a skill
 
@@ -98,5 +108,5 @@ Restart Cursor or reload plugins after adding a skill or command if it does not 
 Skill scripts use Node's test runner (no package.json in this plugin):
 
 ```bash
-node --test $(find skills recipes .github/scripts -name '*.test.mjs')
+node --test $(find skills recipes upgrades .github/scripts -name '*.test.mjs')
 ```
