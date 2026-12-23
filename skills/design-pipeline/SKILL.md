@@ -3,9 +3,10 @@ name: design-pipeline
 description: >-
   Interactive walkthrough to decompose a slow, flaky, or complex AI task into
   a tiered deterministic + LLM inference pipeline (pure code, Decisions API /
-  Jev classifiers, tiered Low/Medium/High models, explicit refusals, multi-pod
-  caches, versioning seams, live probes, and evals). Use for /design-pipeline,
-  breaking down an overloaded prompt, or designing a multi-step AI pipeline.
+  Jev classifiers, LangChain/LangGraph boundaries, tiered Low/Medium/High
+  models, explicit refusals, multi-pod caches, versioning seams, live probes,
+  and evals). Use for /design-pipeline, breaking down an overloaded prompt, or
+  designing a multi-step AI pipeline.
 ---
 
 # Design a pipeline (interactive)
@@ -84,6 +85,15 @@ Capture the observed raw shape and latency directly in your fixtures.
 1. **Individual prompts:** Hand off each Tier 2–4 step prompt to **`design-prompt`**.
 2. **Two-layer evaluation:** Follow **`llm-inference-testing`** — deterministic mocked CI eval matrix covering every bucket (including refusals and bypasses) **plus** a live representative benchmark before enabling for users.
 3. **Feature-flag dark launch:** Ship behind a DB feature flag (default off), verify telemetry/spend aggregation per `(pipelineId, pipelineVersion, stepId)`, run a small live smoke check, flip to everyone only once live accuracy and latency meet budget, and keep 1-click rollback intact.
+
+## Technical implementation (LangChain, LangGraph & Decisions API)
+
+Full implementation reference: [references/implementation.md](references/implementation.md).
+
+- **LangChain (strictly inside one AI/LLM package):** Use `ChatOpenRouter` with `maxRetries: 0` as the chat transport (your wrapper owns retries, Spend, and OTel). Use `withStructuredOutput` + Zod (provider-safe JSON Schema: inline `$ref`, explicit `required`, `additionalProperties: false`) for Tier 2–4 JSON steps. Separate `bindTools` tool turns from `withStructuredOutput` final turns.
+- **Plain TS vs. LangGraph:** Default to plain `async`/`await` + `Promise.all` for fast request-response pipelines. Use LangGraph (`StateGraph` + `interrupt()` / `Command({ resume })`) only for cyclic audit/retry graphs or HITL approval gates — never add `createAgent` or checkpointers just for standard chat history.
+- **Off LangChain (Tier 0 & Tier 1):** Call Decisions API / Jev models via raw `fetch` (`decisionsClient`), never `ChatOpenRouter`. Batch `choice` + `noul` questions, set tight timeouts with Tier 2 fallback, and split `selectedProbability` from raw `margin` in the type system. Keep Tier 0 compilers/validators pure and fuzz-tested, and normalize every LLM/sandbox callback at the host boundary.
+- **Seams & plumbing:** Expose injectable ports (`decisionsClient`, `structuredInvoker`, `cache`, `clock`), tag every span and spend row with `(pipelineId, pipelineVersion, stepId)`, put shared caches/cooldowns in fail-open Redis, and separate eager pub/sub Redis clients from lazy fail-fast KV stores.
 
 ## Two-artifact gate
 
