@@ -1,0 +1,48 @@
+name: Pipeline map guard
+
+# Path-filtered. Do not add to required branch protection (skipped PRs count as failure).
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    paths:
+      - "packages/ai/src/**" # replace with your repo's AI pipeline source roots
+      - ".agents/skills/pipeline-map/**"
+      - "scripts/check-pipeline-map.mjs"
+      - "scripts/lib/pipeline-map.mjs"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  pull-requests: read
+  contents: read
+
+jobs:
+  pipeline-map-guard:
+    name: Pipeline map structural & diff check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run pipeline-map structural and diff guard
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-pipeline-map.mjs --diff --base "$BASE_SHA" --head "$HEAD_SHA"
+
+      - name: Remind for ## Pipeline map PR section
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          CHANGED=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          if echo "$CHANGED" | grep -qE '^\.agents/skills/pipeline-map/'; then
+            if ! echo "$PR_BODY" | grep -qE '^## Pipeline map'; then
+              echo "::warning::PR updates pipeline-map files; consider adding a '## Pipeline map' section to the PR body."
+            fi
+          fi
