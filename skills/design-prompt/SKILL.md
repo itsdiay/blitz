@@ -10,6 +10,8 @@ description: >-
 
 For **every** configurable AI job (prompt + completion call path + guards), not only one product area. The owner is often a domain expert or founder — ask in plain language. Testing mechanics live in **`llm-inference-testing`**; this skill is the conversation that gets to a shippable prompt.
 
+> If the job is overloaded (mixing classification, deterministic math, explicit refusals, or multi-stage orchestration in one shot), start with **`design-pipeline`** first, then return here for each individual inference step.
+
 ## How to run this skill
 
 - Work **one phase at a time**. Ask a short question set, then **stop and wait** for answers.
