@@ -15,7 +15,7 @@ Copy the closest sibling app in the repo (API server, worker, or Vite/React web 
 2. Keep `apps/<name>/.env.local` gitignored. Commit only `.env.local.example` with non-secret placeholder keys.
 3. Set `"name": "@<scope>/<name>"`, `"private": true`, `"type": "module"`.
 4. Depend on shared libraries with `"@<scope>/<pkg>": "workspace:*"`.
-5. Give the app `dev`, `build`, `typecheck`, and `test` scripts so Turbo and CI run them. Add `dev:<name>` to the root `package.json`.
+5. Give the app `dev`, `build`, `typecheck`, and `test` scripts so Turbo and CI run them. For Vite web apps, set `"build": "vite build"` (not `"tsc --noEmit && vite build"`) because `typecheck` is its own Turbo task. Add `dev:<name>` to the root `package.json`.
 6. Write or update `.agents/rules/local-dev.md` with `alwaysApply: true` explaining how to run the app locally and naming env vars (no values).
 7. Add `COPY apps/<name>/package.json apps/<name>/package.json` to every Dockerfile that copies workspace manifests before `pnpm install --frozen-lockfile`.
 8. Run `pnpm install` at the repo root and commit `pnpm-lock.yaml`.
