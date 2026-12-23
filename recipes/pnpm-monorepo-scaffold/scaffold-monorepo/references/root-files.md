@@ -22,7 +22,7 @@ packages:
   },
   "scripts": {
     "build": "turbo run build",
-    "typecheck": "turbo run typecheck",
+    "typecheck": "turbo run build --filter=./packages/* && turbo run typecheck --filter=./apps/*",
     "test": "turbo run test",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
@@ -39,7 +39,7 @@ packages:
 }
 ```
 
-Add `dev:<app>` scripts (e.g. `pnpm --filter @<scope>/api dev`) and database scripts (`db:generate`, `db:migrate`) as apps and packages are added.
+Add `dev:<app>` scripts (e.g. `pnpm --filter @<scope>/api dev`) and database scripts (`db:generate`, `db:migrate`) as apps and packages are added. Individual `packages/*` workspaces keep their own `"typecheck"` script for single-package runs, while root `pnpm typecheck` builds `packages/*` once (which already full-typechecks them) and then typechecks `apps/*` to avoid running `tsc` twice on every library package.
 
 ## `.nvmrc` and Corepack
 
@@ -85,11 +85,17 @@ Backend apps and packages keep `NodeNext`. Frontend Vite apps override `module: 
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
+    "@<scope>/web#build": {
+      "dependsOn": ["^build"],
+      "env": ["VITE_API_URL"],
+      "outputs": ["dist/**"]
+    },
     "typecheck": {
       "dependsOn": ["^build"]
     },
     "test": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "passThroughEnv": ["DATABASE_URL"]
     }
   }
 }
@@ -142,6 +148,6 @@ Backend apps and packages keep `NodeNext`. Frontend Vite apps override `module: 
 - `docker-compose.yml`: Include only services the repo actually uses (e.g. `postgres:16-alpine` on `5432`, `redis:7-alpine` on `6379`) with healthchecks and named volumes.
 - `scripts/infisical-dev.sh`: Reads `<app-dir>/.infisical.json` and runs `infisical run --projectId=... --env=... -- <cmd>`. If `.infisical.json` does not exist yet, warn and exec with local env so fresh repos still run locally.
 - `.github/scripts/ci-gate.mjs`: Copy from [`templates/ci-gate.mjs`](../../templates/ci-gate.mjs).
-- `.github/workflows/ci.yml`: `ci-gate` job + `ts-verify` job (`pnpm install --frozen-lockfile`, `pnpm verify`, web build). Do not put deploy jobs in CI when deploying via Railway GitHub source.
+- `.github/workflows/ci.yml`: `ci-gate` job + `ts-verify` job (`pnpm install --frozen-lockfile`, `actions/cache@v4` on `.turbo/cache` with `key: ${{ runner.os }}-turbo-${{ github.sha }}` and `restore-keys: ${{ runner.os }}-turbo-`, `pnpm verify`, then `pnpm exec turbo run build --filter=@<scope>/api... --filter=@<scope>/web...` instead of raw `pnpm --filter ... build`, so upstream packages reuse Turbo cache instead of rebuilding a third time). List every build-time `VITE_*` env var in `@<scope>/web#build.env` in `turbo.json`. Do not put deploy jobs in CI when deploying via Railway GitHub source.
 - `.gitignore`: Ignore `node_modules`, `dist`, `.turbo`, `.env`, `.env.local`, `apps/*/.env.local`, `coverage`, `*.log`, `.DS_Store`. Keep `*.example` committed.
 - `AGENTS.md` and `.agents/rules/local-dev.md`: Short instructions on layout, `@<scope>/*` packages, zero `process.env` in `packages/`, and local startup commands.

@@ -8,6 +8,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const skillsDir = path.join(repoRoot, "skills");
 const readme = fs.readFileSync(path.join(repoRoot, "README.md"), "utf8");
 const recipesReadme = fs.readFileSync(path.join(repoRoot, "recipes", "README.md"), "utf8");
+const upgradesReadme = fs.readFileSync(path.join(repoRoot, "upgrades", "README.md"), "utf8");
 
 function skillNames() {
   return fs
@@ -25,6 +26,16 @@ function recipeNames() {
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .filter((name) => fs.existsSync(path.join(recipesDir, name, "RECIPE.md")))
+    .sort();
+}
+
+function upgradeNames() {
+  const upgradesDir = path.join(repoRoot, "upgrades");
+  return fs
+    .readdirSync(upgradesDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .filter((name) => fs.existsSync(path.join(upgradesDir, name, "UPGRADE.md")))
     .sort();
 }
 
@@ -49,5 +60,14 @@ test("every recipe is named in both indexes", () => {
   for (const name of names) {
     assert.match(recipesReadme, new RegExp(`\\[\\\`${name}\\\`\\]\\(${name}/RECIPE\\.md\\)`), `${name} recipes index`);
     assert.match(readme, new RegExp(`recipes/${name}/RECIPE\\.md`), `${name} README`);
+  }
+});
+
+test("every upgrade is named in both indexes", () => {
+  const names = upgradeNames();
+  assert.ok(names.includes("ts-typecheck-ci"));
+  for (const name of names) {
+    assert.match(upgradesReadme, new RegExp(`\\[\\\`${name}\\\`\\]\\(${name}/UPGRADE\\.md\\)`), `${name} upgrades index`);
+    assert.match(readme, new RegExp(`upgrades/${name}/UPGRADE\\.md`), `${name} README`);
   }
 });
