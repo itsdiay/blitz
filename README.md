@@ -22,7 +22,7 @@ The rules live in [rules/README.md](rules/README.md).
 
 | Skill | Use it when |
 | --- | --- |
-| `recipes` | setting something up once (Grok Linear↔Slack, Grok↔Claude design handoff, Yarn monorepo, GCP/GKE, Railway, cloud-agent toolkit, …); opens the recipes index |
+| `recipes` | setting something up once (Grok Linear↔Slack, Grok↔Claude design handoff, Yarn or pnpm monorepo, GCP/GKE, Railway, cloud-agent toolkit, …); opens the recipes index |
 | `feature-map` | building or updating a Feature Map of the app you are working in |
 | `data-map` | building or updating a Data Map of the app you are working in (sibling of the feature map) |
 | `state-map` | states, invariants, and transitions next to the feature map and data map: one file per domain or feature area, related machines together, plus an index |
@@ -57,6 +57,7 @@ One-time setup runbooks live under [recipes/](recipes/README.md). A recipe is a 
 | [`grok-claude-design-handoff`](recipes/grok-claude-design-handoff/RECIPE.md) | Claude Design → in-repo handoff folders → Grok `implement-design` |
 | [`grok-cloud-agent-toolkit`](recipes/grok-cloud-agent-toolkit/RECIPE.md) | installing cloud-agent bootstrap, `verify`, seed/login, `shot`, DB guards, and a secrets wrapper into an app repo |
 | [`yarn-monorepo-scaffold`](recipes/yarn-monorepo-scaffold/RECIPE.md) | creating a Yarn 4 workspace, then adding an app or a package |
+| [`pnpm-monorepo-scaffold`](recipes/pnpm-monorepo-scaffold/RECIPE.md) | creating a pnpm 10 + Turborepo workspace, then adding an app or a package |
 | [`gcp-gke-infra`](recipes/gcp-gke-infra/RECIPE.md) | provisioning GCP Terraform, Cloud SQL, Memorystore, GKE, and the deploy workflow |
 | [`railway-infra`](recipes/railway-infra/RECIPE.md) | Railway from GitHub, Infisical bootstrap (five vars only), private networking, and custom domains |
 
