@@ -29,7 +29,8 @@ Grok / Cursor agent
 1. **GitHub access** on the agent box (and write access for the design side): fine-grained PAT or equivalent, secrets-manager fetch, per-owner credential helper, persistent local clone; design can push `design/sync-*` branches and open PRs.
 2. **In-repo handoff tree:** `.design/handoff/updates/` with ledger `README.md`, `ci-gate` `CI_GATE_SKIP_PATHS` for `.design/**` (or `paths-ignore` when Checks are not required), and a PR-template Design fidelity comment that says Claude Design update PRs (not Drive).
 3. **Claude plugin** `design-sync` so the designer’s Claude follows canvas-only turns, then (on request) sync → section folders → ledger → sync branch/PR.
-4. **Agent side:** Blitz `implement-design` skill, the always-on `implement-design` rule, and a skills-index line so Grok loads the workflow when a handoff folder appears. Orchestrating agents need repo access only — not Drive.
+4. **Screenshots in sync PRs:** a GitHub Action that shows every committed preview in the sync PR's description, with a link under each for GitHub Mobile. It adds no images.
+5. **Agent side:** Blitz `implement-design` skill, the always-on `implement-design` rule, and a skills-index line so Grok loads the workflow when a handoff folder appears. Orchestrating agents need repo access only — not Drive.
 
 Templates:
 
@@ -40,6 +41,7 @@ Templates:
 | [`templates/.claude-plugin/plugin.json`](templates/.claude-plugin/plugin.json) | Claude plugin manifest |
 | [`templates/skills/design-sync/SKILL.md`](templates/skills/design-sync/SKILL.md) | Designer-side handoff skill (placeholders for repo paths / canvas map) |
 | [`templates/handoff-README.md`](templates/handoff-README.md) | Seed ledger README to commit as `.design/handoff/updates/README.md` |
+| [`templates/design-screenshots.yml`](templates/design-screenshots.yml) | GitHub Action that shows a sync's `previews/` in its PR description |
 | [`templates/ui-design-guard.yml`](templates/ui-design-guard.yml) | Single-job path-filtered CI workflow combining screenshot and design-fidelity PR-body checks |
 
 Developer-side skill and rule already ship in this Blitz plugin: [`skills/implement-design/SKILL.md`](../../skills/implement-design/SKILL.md), [`rules/implement-design.mdc`](../../rules/implement-design.mdc).
@@ -130,7 +132,14 @@ The coding agent needs a local clone so ledger triage can check the app with `gi
 
 4. Copy [`templates/ui-design-guard.yml`](templates/ui-design-guard.yml) to `.github/workflows/ui-design-guard.yml` (if the app enforces screenshot and design-fidelity PR-body checks). Keep both checks collapsed into **one** path-filtered job using plain `node` with zero package install (~10s, one PR check row, no duplicate 1-minute runner minimums). Keep the guard scripts' unit tests inside the main CI workflow. Emit `::error::` annotations when `GITHUB_ACTIONS=true` so GitHub surfaces the failing check inline without digging through logs. Make `screenshots-pr-body` and `design-fidelity-pr-body` **reject `raw.githubusercontent.com` image URLs** (which 404 on private repos) and require `https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png?raw=true`. Make every failure message point directly to the repo's rule docs, how-to skills, and capture command (`.agents/rules/pr-screenshots.md`, `.agents/skills/shot/SKILL.md`, `.agents/skills/implement-design/SKILL.md`, `.agents/rules/pull-request-body.md`) so humans and agents immediately know where to learn how to fix it. Do not add path-filtered guard workflows to required branch protection.
 
-5. If a Google Drive (or other) handoff folder was used before, leave it as a **read-only archive** for older ledger rows. Do not upload new section folders or replace the Drive README. Point legacy row links at that archive if needed.
+5. Copy [`templates/design-screenshots.yml`](templates/design-screenshots.yml) to `.github/workflows/design-screenshots.yml` as part of every setup, and set `DEFAULT_THEME`. It must be on `main` before the first sync PR. When a PR touches `.design/handoff/updates/`, it writes a `## Screenshots` section into the description: a visible label, the inline image, then a `[GitHub]` link for GitHub Mobile, grouped by screen. It links to the previews the sync already committed, so it adds no files and does not use `pr-screenshots` (that branch is for shots of the built app).
+   - An Action writes this section because Claude's cloud GitHub access removes images from PR text it posts.
+   - It needs `pull-requests: write`, which the workflow already asks for. If the organization blocks that for workflows, an owner allows it in the repo's **Settings → Actions → General**.
+   - A PR description holds 65,536 characters, about 130 previews. Above that, only `DEFAULT_THEME` shows as images and other themes become links. A very large sync gets links to its `previews/` folders.
+   - For a sync PR opened before the Action existed, run it by hand: `gh workflow run design-screenshots.yml -f pr=<number>`, or **Actions → Design screenshots → Run workflow**.
+   - Do not add it to required branch protection. PRs from forks are skipped.
+
+6. If a Google Drive (or other) handoff folder was used before, leave it as a **read-only archive** for older ledger rows. Do not upload new section folders or replace the Drive README. Point legacy row links at that archive if needed.
 
 ### C. Canvas map doc
 
@@ -223,6 +232,7 @@ The coding agent does **not** use the Claude plugin. It consumes `.design/handof
 - [ ] Persistent clone exists; `git pull` on `main` works; agent note prefers local `rg` over connector reads.
 - [ ] `.design/handoff/updates/README.md` exists on `main`; Checks skip `.design/**` via `ci-gate` `CI_GATE_SKIP_PATHS` (or `paths-ignore` when Checks are not required).
 - [ ] Optional PR-body guard (`.github/workflows/ui-design-guard.yml`) runs screenshot and design-fidelity checks in one path-filtered job with no package install (not a required branch-protection check).
+- [ ] `.github/workflows/design-screenshots.yml` is on `main`. A sync PR's description gets a `## Screenshots` section with one image and one `[GitHub]` link per preview, and the PR contains no extra image files.
 - [ ] Claude plugin appears under Customize → Plugins; `/` shows `design-sync`.
 - [ ] A canvas edit → publish updates the canvas and the Waiting-for-handoff list only (no sync PR yet).
 - [ ] An explicit handoff shallow-clones into `<design clone dir>` (never `<design workspace>`), branches `design/sync-<d>-<mon>-<n>` from a fresh `origin/main`, and lands one section folder (with `prompt.md` + `changes.md`) plus the ledger row in one commit whose subject contains the sync tag. The ledger row is ⬜ and its Design notes start with the sync tag. The docs-only PR is opened with `gh api repos/<owner>/<repo>/pulls` (not `gh pr create`), and its body says what each folder covers and what it supersedes. The PR touches only the handoff folder (and a pointer README only if its pointer changes). The next `NN` for today is free on `origin/main`, in the ledger, and on open `design/sync-*` branches (`git ls-remote origin 'refs/heads/design/sync-*'`, then that branch's handoff folders).
@@ -236,5 +246,5 @@ The coding agent does **not** use the Claude plugin. It consumes `.design/handof
 
 1. Revoke the fine-grained GitHub tokens; delete `GITHUB_TOKEN_<OWNER>` from the secrets manager and the local file; unset `credential.https://github.com/<OWNER>.helper`; remove the clone if the owner asks; revoke design write access if it was added only for this flow.
 2. Remove the Claude plugin (Customize → Plugins → Remove); disable synced copies in Claude Code if present.
-3. Leave or delete `.design/handoff/` as the owner prefers; keep any Drive archive read-only or stop sharing it if asked.
+3. Delete `.github/workflows/design-screenshots.yml`. Leave or delete `.design/handoff/` as the owner prefers; keep any Drive archive read-only or stop sharing it if asked.
 4. Remove the skills-index line / local copies of `implement-design` only if the app no longer does design handoffs. Leave Blitz installed if other skills remain.

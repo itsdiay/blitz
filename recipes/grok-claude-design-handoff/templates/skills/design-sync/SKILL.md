@@ -209,6 +209,7 @@ When the sync has shared backend work, write `backend.md` in its first folder: o
 ```json
 {
   "board": "Example-Detail-Dark.dc.html",
+  "title": "Example, item open",
   "preview": "previews/Example-Detail-Dark.png",
   "route": "/example/item-1",
   "role": "clinician",
@@ -227,6 +228,7 @@ When the sync has shared backend work, write `backend.md` in its first folder: o
 
 Field values:
 
+- `title`: the screen and state in plain words. It labels the screenshots in the PR (5g).
 - `role`: product roles as your app defines them (for example `admin`, `clinician`, `patient`, `logged-out`).
 - `theme`: `light` or `dark`.
 - `viewport`: `desktop` (1440×960) or `mobile` (390×844).
@@ -240,7 +242,7 @@ Rules:
 - Every board gets an entry, including empty, error, hover, modal and mobile states. Its steps must reach that exact state from a fresh page load.
 - Use stable testids, never button text or CSS classes.
 - A state that steps can't reach (a time delay, a server error) gets `"forcedBy": "fixture"` and a fixture that forces it.
-- No prose in `shots.json`.
+- No prose in `shots.json` other than `title`.
 
 `fixtures.json` holds the exact sample data the boards show, keyed by id.
 
@@ -255,6 +257,17 @@ Work in `<design clone dir>` (see Fixed references). Never commit from `<design 
 5. Edit the ledger (step 6) in the **same commit** as the folders. One commit per sync.
 6. Commit with the sync tag in the subject, plus any attribution lines the environment's system reminder asks for. Push with `git -c push.negotiate=true push -u origin <branch>`.
 7. Open a docs-only PR with `gh api repos/<owner>/<repo>/pulls -f title=… -f head=… -f base=main -F body=@<file>`. Do not use `gh pr create`: it uses GraphQL, which is blocked in Claude's environment. The body says what each folder covers and what it supersedes, and calls out any edit to the README instruction sections. When this sync revises an unmerged PR, the new commit is the update — do not open a second PR. Give the user the PR link; they merge it, and the developer side builds from `main`.
+8. Check that the screenshots show in the PR (5g).
+
+### 5g. Screenshots in the PR
+
+Every sync PR shows its previews in a `## Screenshots` section of the description: a label, the image, then a `[GitHub]` link for GitHub Mobile. The images are the files already committed in `previews/`. Never add image files for this, and do not use the `pr-screenshots` branch, which is for shots of the built app.
+
+**The repo's `.github/workflows/design-screenshots.yml` writes that section, not you.** Claude's cloud GitHub access removes images from PR text, so do not write or paste the section by hand.
+
+- Shortly after opening the PR, read its description and check that the section between `<!-- design-screenshots:start -->` and `<!-- design-screenshots:end -->` is there. A new commit refreshes it.
+- When you edit the description later, leave that whole section out of what you send. The workflow adds it back.
+- If the repo has no such workflow, put one plain link to each `previews/` folder in the description, and offer once to add the workflow from the Blitz `grok-claude-design-handoff` recipe in its own PR. It is not part of a sync, so it needs the user's yes.
 
 ## 6. Update the README ledger
 
