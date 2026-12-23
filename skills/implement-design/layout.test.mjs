@@ -70,3 +70,21 @@ test("implement-design stays app-agnostic", () => {
   if (leak.test(rule)) hits.push("rules/implement-design.mdc");
   assert.deepEqual(hits, []);
 });
+
+test("implement-design specifies parallel processes and one PR per update", () => {
+  const skill = read("skills/implement-design/SKILL.md");
+  const rule = read("rules/implement-design.mdc");
+  const checklist = read("skills/implement-design/references/checklist.md");
+
+  for (const [name, body] of [
+    ["skill", skill],
+    ["rule", rule],
+    ["checklist", checklist],
+  ]) {
+    assert.match(body, /one PR per update/i, `${name} specifies one PR per update`);
+    assert.match(body, /isolated (?:git )?worktrees?/i, `${name} specifies isolated worktrees`);
+    assert.match(body, /pr-<update-id>/i, `${name} specifies update-scoped screenshot prefix`);
+  }
+  assert.match(rule, /spin off parallel subagents/i);
+  assert.match(skill, /spin off parallel subagents/i);
+});

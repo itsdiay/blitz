@@ -119,7 +119,7 @@ If any item lacks an app shot in the PR, fix the layout, re-run the compare meth
 - [ ] `.design/handoff/updates/README.md` on `main` read first; its instructions override this skill on conflict
 - [ ] First-run triage of ❔ rows done (or not applicable) before building
 - [ ] `main` pulled right before start; Design notes / `changes.md` checked for newer sync tags
-- [ ] This folder was a ⬜ whose Depends on were done (parallel same-sync folders OK when pages do not overlap); Status moved 🟡 → ✅ / ◐ with date (status edits in the build PR; 🟡 may go straight to `main`)
+- [ ] One PR per update (`YYYY-MM-DD-NN-<section-slug>`); when multiple actionable ⬜ rows are unblocked, parallel subagents/processes run in isolated worktrees (followed by `Depends on` waves); Status moved 🟡 → ✅ / ◐ with date on only this update's row (status edits in the build PR; 🟡 may go straight to `main`); `pr-screenshots` uploads use `pr-<update-id>/...`
 - [ ] Linked `backend.md` built once for the sync (or N/A)
 - [ ] Only Status, Done, Commit / PR, and Dev notes were edited in the ledger
 - [ ] `README.md` saved in git as soon as Status changed; formatting of the other side kept; no Drive upload / files-to-delete write path
