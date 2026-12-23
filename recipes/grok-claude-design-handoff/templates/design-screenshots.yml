@@ -1,0 +1,147 @@
+# Copy to .github/workflows/design-screenshots.yml in the app repo.
+# Set DEFAULT_THEME to the app's default theme: light or dark. If the handoff path is
+# not .design/handoff/updates/, change it in `paths` and in PREVIEW below.
+
+name: Design screenshots
+
+# Path-filtered. Do not add to required branch protection (skipped PRs count as failure).
+# Fills a "## Screenshots" section in design sync PRs from the previews the sync already
+# commits under .design/handoff/updates/<id>/previews/. Commits nothing and adds no images.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    paths:
+      - ".design/handoff/updates/**"
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: number
+
+concurrency:
+  group: design-screenshots-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  design-screenshots:
+    name: Show design screenshots in the PR
+    # Fork PRs get a read-only token, so they cannot be updated.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v8
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+          DEFAULT_THEME: light
+        with:
+          script: |
+            const START = "<!-- design-screenshots:start -->";
+            const END = "<!-- design-screenshots:end -->";
+            const MAX_BODY = 65000; // GitHub rejects bodies over 65,536 characters.
+            const PREVIEW = /^(\.design\/handoff\/updates\/[^/]+)\/(previews\/.+\.(?:webp|png|jpe?g))$/i;
+
+            const { owner, repo } = context.repo;
+            const pull_number = Number(process.env.PR_NUMBER);
+            const defaultTheme = process.env.DEFAULT_THEME;
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number });
+            const sha = pr.head.sha; // Pinned, so images survive the branch being deleted.
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner, repo, pull_number, per_page: 100,
+            });
+            const folders = new Map();
+            for (const file of files) {
+              const match = file.status !== "removed" && file.filename.match(PREVIEW);
+              if (!match) continue;
+              if (!folders.has(match[1])) folders.set(match[1], new Set());
+              folders.get(match[1]).add(match[2]);
+            }
+
+            const plain = (text) => String(text).replace(/[\r\n<>[\]|`*_\\]+/g, " ").replace(/\s+/g, " ").trim();
+            const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+            const blob = (path) =>
+              `https://github.com/${owner}/${repo}/blob/${sha}/${path.split("/").map(encodeURIComponent).join("/")}`;
+
+            // One group per screen, holding its viewport and theme variants.
+            const screens = [];
+            for (const [folder, previews] of folders) {
+              let shots = [];
+              try {
+                const { data } = await github.rest.repos.getContent({
+                  owner, repo, ref: sha, path: `${folder}/shots.json`, mediaType: { format: "raw" },
+                });
+                const parsed = JSON.parse(data);
+                if (Array.isArray(parsed)) shots = parsed;
+              } catch (error) {
+                core.warning(`${folder}/shots.json could not be read, using file names: ${error.message}`);
+              }
+              const byPreview = new Map(shots.map((shot) => [shot.preview, shot]));
+              const order = [...byPreview.keys()].filter((preview) => previews.has(preview));
+              const groups = new Map();
+              for (const preview of new Set([...order, ...[...previews].sort()])) {
+                const shot = byPreview.get(preview) ?? {};
+                const name = preview.replace(/^previews\//, "").replace(/\.\w+$/, "");
+                const key = name.replace(/-(desktop|phone|mobile)(?=-|$)/i, "").replace(/-(light|dark)$/i, "");
+                const viewport = shot.viewport ?? name.match(/-(desktop|phone|mobile)(?=-|$)/i)?.[1];
+                const theme = shot.theme ?? name.match(/-(light|dark)$/i)?.[1];
+                const title = plain(shot.title ?? key).replace(/(\s*·\s*(desktop|phone|mobile|light|dark))+$/i, "");
+                if (!groups.has(key)) groups.set(key, { folder, title, shots: [] });
+                const variant = [viewport, theme].filter((part) => typeof part === "string").join(", ").toLowerCase();
+                groups.get(key).shots.push({
+                  label: variant ? `${title}. ${capital(plain(variant))}.` : title,
+                  isDefault: !["light", "dark"].includes(theme?.toLowerCase()) || theme.toLowerCase() === defaultTheme,
+                  url: blob(`${folder}/${preview}`),
+                });
+              }
+              screens.push(...groups.values());
+            }
+
+            const image = ({ label, url }) => `${label}\n\n![${label}](${url}?raw=true)\n[GitHub](${url})\n`;
+            const link = ({ label, url }) => `${label} [GitHub](${url})\n`;
+            const details = (renderOther) =>
+              screens.map(({ title, shots }, index) => [
+                `<details${index === 0 ? " open" : ""}>\n<summary>${title}</summary>\n`,
+                ...shots.map((shot) => (shot.isDefault ? image(shot) : renderOther(shot))),
+                "</details>\n",
+              ].filter(Boolean).join("\n")).join("\n");
+            const folderLinks = [...folders].map(([folder, previews]) =>
+              `[${folder.split("/").pop()}](https://github.com/${owner}/${repo}/tree/${sha}/${folder}/previews) (${previews.size})`,
+            ).join(" · ");
+            const total = [...folders.values()].reduce((sum, previews) => sum + previews.size, 0);
+            // From fullest to shortest; the first that fits is used.
+            const versions = [
+              () => details(image),
+              () => `The ${defaultTheme} theme is shown; other themes are links.\n\n${details(link)}`,
+              () => `The ${defaultTheme} theme is shown. All ${total} screenshots: ${folderLinks}\n\n${details(() => "")}`,
+              () => `Too many to show here. All ${total} screenshots: ${folderLinks}\n`,
+            ];
+
+            // Drop the previous section, then put the new one above any "Generated by" footer.
+            let body = (pr.body ?? "").replace(/\r\n/g, "\n");
+            const from = body.indexOf(START);
+            const to = body.indexOf(END, from);
+            if (from !== -1 && to !== -1) {
+              body = `${body.slice(0, from).trimEnd()}\n\n${body.slice(to + END.length).trimStart()}`.trim();
+            }
+            if (screens.length === 0 && from === -1) return; // Nothing to show and nothing to clear.
+            const footer = body.search(/\n(---\n+)?(_Generated by|🤖 Generated with) \[Claude Code\]/);
+            const before = (footer === -1 ? body : body.slice(0, footer)).trimEnd();
+            const after = footer === -1 ? "" : body.slice(footer).trim();
+            const compose = (section) =>
+              [before, section && `${START}\n## Screenshots\n\n${section}\n${END}`, after].filter(Boolean).join("\n\n");
+
+            const next = screens.length === 0
+              ? compose("")
+              : versions.map((render) => compose(render())).find((text) => text.length <= MAX_BODY);
+            if (next === undefined) {
+              core.warning("The PR description is too long to add screenshots.");
+            } else if (next.trim() !== (pr.body ?? "").replace(/\r\n/g, "\n").trim()) {
+              await github.rest.pulls.update({ owner, repo, pull_number, body: next });
+              core.info(`Updated the description with ${total} screenshots.`);
+            }
