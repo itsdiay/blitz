@@ -1,0 +1,9 @@
+{
+  "name": "blitz",
+  "description": "Shared engineering and design skills: go deeper, talk shop, prototype, review, and debug.",
+  "author": {
+    "name": "diay"
+  },
+  "homepage": "https://github.com/itsdiay/blitz",
+  "repository": "https://github.com/itsdiay/blitz"
+}

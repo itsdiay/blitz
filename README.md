@@ -7,6 +7,7 @@ Personal Cursor plugin. This repo is the plugin. Cursor loads it from `~/.cursor
 ```text
 blitz/
 ├── .cursor-plugin/plugin.json
+├── .claude-plugin/                   # plugin.json + marketplace.json, so Claude can install Blitz
 ├── rules/*.mdc                       # principles every turn; other rules by glob or description
 ├── rules/technologies/**/*.mdc       # technology rules, by glob or description
 ├── skills/<skill-name>/SKILL.md
@@ -18,6 +19,15 @@ blitz/
 Cursor discovers rules and skills on its own. A rule applies on its own. A skill is a workflow the agent follows. The skill name is the slash name. Long reference notes sit next to the skill that uses them, one level deep. **Recipes** are one-time setup runbooks (not loaded every turn); see [recipes/README.md](recipes/README.md). **Upgrades** are opt-in runbooks for improving or migrating existing repo, build, or CI infrastructure; see [upgrades/README.md](upgrades/README.md). Commands are not shipped yet.
 
 The rules live in [rules/README.md](rules/README.md).
+
+## Use Blitz in Claude
+
+The same `skills/` folder installs as a Claude plugin. Rules stay Cursor-only.
+
+- **Chat (web, desktop, mobile), Cowork, and Claude Code:** open [Customize > Plugins](https://claude.ai/customize/plugins), choose **Add marketplace**, enter `itsdiay/blitz`, install **blitz**, and turn on **Sync automatically**. An install on the account also reaches Claude Code at the next session start.
+- **Claude Code on one machine only:** `/plugin install blitz --marketplace itsdiay/blitz`
+
+In Claude Code the slash name carries the plugin name, such as `/blitz:go-deeper`. The manifest has no `version`, so each merge to `main` counts as an update.
 
 ## Skills
 
@@ -44,10 +54,13 @@ The rules live in [rules/README.md](rules/README.md).
 | `reframe` | stopping a negative iteration or oscillating fix loop by tracing git/PR history, mapping every competing goal, naming the conflated boundary, and waiting for alignment before editing |
 | `reflect` | after a session, picking a durable fix (structure, types, lint, test, then a rule or skill) and waiting for approval |
 | `go-deeper` | raising a task's standard of evidence before doing it, then waiting for the rewritten prompt to be accepted |
+| `in-your-own-words` | saying back what the user wants and why, before any work, so a misreading costs one message |
+| `shop-talk` | how professionals in the field talk and think about what the user is describing: the terms, the framing, and expert guidance, for a question or thinking out loud |
+| `prototype` | exploring a design as a few clearly different, clickable versions side by side, then narrowing in rounds until the user approves one; one agent, no fan-out |
 
 ## Skills index in app repos
 
-Consuming repos should keep a tiny **always-on** agent rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff, Yarn monorepo, GCP/GKE, Railway, cloud-agent toolkit); `upgrades` — opt-in repo/build/CI upgrades (typecheck speed, Turbo caching, `tsgo`, parallel CI jobs); `implement-design` — `.design/handoff/updates/README.md` ledger, section folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; full-size design|build stitch, control audit, colour samples vs `previews/`); `shot` — the app's installed screenshot skill from `grok-cloud-agent-toolkit` (PR screenshots with a real address bar); `design-pipeline / design-prompt / llm-inference-testing` — AI pipelines, job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `pipeline-map` — living AI pipeline docs, `globs:` ownership, Mermaid decision trees, `artifacts/` corpora, and CI diff-guard checks; `bro` — a bottom-up explanation; `prod-debug` — staging/prod error, screenshot, or entity-ID triage (logs first; Loki creds in org `infra` `/grafana`); `reframe` — stop a negative iteration or oscillating fix loop and redesign the conflated boundary; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task.
+Consuming repos should keep a tiny **always-on** agent rule (one line per installed Blitz skill: when to read it). That nudges the agent to consider skills without loading every `SKILL.md` body each turn. Example lines: `recipes` — one-time setup (Grok Linear↔Slack, Grok↔Claude design handoff, Yarn monorepo, GCP/GKE, Railway, cloud-agent toolkit); `upgrades` — opt-in repo/build/CI upgrades (typecheck speed, Turbo caching, `tsgo`, parallel CI jobs); `implement-design` — `.design/handoff/updates/README.md` ledger, section folder, `.dc.html` boards, or UI that must match a spec (build from `boards/`; full-size design|build stitch, control audit, colour samples vs `previews/`); `shot` — the app's installed screenshot skill from `grok-cloud-agent-toolkit` (PR screenshots with a real address bar); `design-pipeline / design-prompt / llm-inference-testing` — AI pipelines, job prompts, models, guards, or evals; `visual-qa` — layout shift or a layout that breaks at a width; `state-map` — states, invariants, and transitions; `pipeline-map` — living AI pipeline docs, `globs:` ownership, Mermaid decision trees, `artifacts/` corpora, and CI diff-guard checks; `bro` — a bottom-up explanation; `prod-debug` — staging/prod error, screenshot, or entity-ID triage (logs first; Loki creds in org `infra` `/grafana`); `reframe` — stop a negative iteration or oscillating fix loop and redesign the conflated boundary; `reflect` — durable lessons after a session; `go-deeper` — raise the standard of evidence before doing the task; `in-your-own-words` — say back the goal and the guesses before starting; `shop-talk` — how professionals name and think about what the user is describing; `prototype` — explore a design as clickable versions before anything is approved.
 
 ## Recipes
 
