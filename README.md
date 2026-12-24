@@ -7,6 +7,7 @@ Personal Cursor plugin. This repo is the plugin. Cursor loads it from `~/.cursor
 ```text
 blitz/
 ├── .cursor-plugin/plugin.json
+├── .claude-plugin/                   # plugin.json + marketplace.json, so Claude can install Blitz
 ├── rules/*.mdc                       # principles every turn; other rules by glob or description
 ├── rules/technologies/**/*.mdc       # technology rules, by glob or description
 ├── skills/<skill-name>/SKILL.md
@@ -18,6 +19,15 @@ blitz/
 Cursor discovers rules and skills on its own. A rule applies on its own. A skill is a workflow the agent follows. The skill name is the slash name. Long reference notes sit next to the skill that uses them, one level deep. **Recipes** are one-time setup runbooks (not loaded every turn); see [recipes/README.md](recipes/README.md). **Upgrades** are opt-in runbooks for improving or migrating existing repo, build, or CI infrastructure; see [upgrades/README.md](upgrades/README.md). Commands are not shipped yet.
 
 The rules live in [rules/README.md](rules/README.md).
+
+## Use Blitz in Claude
+
+The same `skills/` folder installs as a Claude plugin. Rules stay Cursor-only.
+
+- **Chat (web, desktop, mobile), Cowork, and Claude Code:** open [Customize > Plugins](https://claude.ai/customize/plugins), choose **Add marketplace**, enter `itsdiay/blitz`, install **blitz**, and turn on **Sync automatically**. An install on the account also reaches Claude Code at the next session start.
+- **Claude Code on one machine only:** `/plugin install blitz --marketplace itsdiay/blitz`
+
+In Claude Code the slash name carries the plugin name, such as `/blitz:go-deeper`. The manifest has no `version`, so each merge to `main` counts as an update.
 
 ## Skills
 

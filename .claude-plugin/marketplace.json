@@ -1,0 +1,14 @@
+{
+  "name": "itsdiay-blitz",
+  "description": "The Blitz skills, for use anywhere in Claude.",
+  "owner": {
+    "name": "diay"
+  },
+  "plugins": [
+    {
+      "name": "blitz",
+      "source": "./",
+      "description": "Shared engineering and design skills: go deeper, talk shop, prototype, review, and debug."
+    }
+  ]
+}
