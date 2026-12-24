@@ -31,3 +31,4 @@ When someone asks to "set up" Slack↔Linear, a design handoff, a relay Worker, 
 | [`pnpm-monorepo-scaffold`](pnpm-monorepo-scaffold/RECIPE.md) | pnpm 10 + Turborepo workspace: repo root, apps under `apps/`, and libraries under `packages/` |
 | [`gcp-gke-infra`](gcp-gke-infra/RECIPE.md) | GCP Terraform, Cloud SQL, Memorystore, GKE Autopilot, Infisical, and the GitHub Actions deploy |
 | [`railway-infra`](railway-infra/RECIPE.md) | Railway from GitHub plus `.railway/railway.ts`. App secrets stay in Infisical. Only the five bootstrap vars and non-secret flags sit on the service |
+| [`grafana-logging`](grafana-logging/RECIPE.md) | Structured Grafana Cloud OTLP logging: zero-env `packages/logger`, `AsyncLocalStorage` request/worker context, Infisical `GRAFANA_OTLP_*` secrets, read-only `logs` CLI, and agent skill/rule |
