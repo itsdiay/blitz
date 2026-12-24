@@ -32,6 +32,7 @@ Skip it for a direct change, such as renaming a button. Make that change.
 4. **Choose 3 or 4 directions.** Each is a different answer to the question, not a different color. If two could be described by the same sentence, replace one.
    - The user's own idea is always one of them, built the way they described it.
    - At least one is something they did not ask for.
+   - For a phone app, use `/mobile-design` to choose the parts each direction is made of.
 5. **Build them side by side, away from the real designs.** Use a new canvas or a scratch folder. Label them A, B, C, D and put today's version next to them. Build only the piece in question, not the whole app around it.
 6. **Make them work.** Clicks, opening and closing, and the states that change the design. Use the product's real words, realistic data, and existing components.
 7. **Try each one yourself.** Click the main path in every version and fix what is broken.
