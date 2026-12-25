@@ -18,10 +18,12 @@ A design handoff is a visual spec. Port it into the existing React app. Do not s
 
 **Handoff not set up yet?** In-repo handoff folder, the Claude design-sync plugin, repo write access for sync PRs, and this agent-side skill/rule are one recipe: [recipes/grok-claude-design-handoff/RECIPE.md](../../recipes/grok-claude-design-handoff/RECIPE.md). This skill is the developer-side consumer of that flow.
 
-## Two phases
+## Three phases
 
 1. **Build from source.** Read the update's `boards/` export — `.dc.html` boards, every dc-imported component, `support.js`, CSS/tokens, and `_blob/<id>` assets. Port the real structure, CSS values and tokens, every animation and transition, and the exact icons from those files. Never invent layout, motion, or icons by eyeballing a bitmap. `previews/` PNGs are for checking only.
 2. **Evaluate with screenshots.** Drive in-app captures from `shots.json` (route, role, theme, viewport, fixtures, steps, capture target). Compare each capture with the [checklist compare method](references/checklist.md#compare-method-required-before-matches): same viewport and theme, stitch design left / build right, inspect the stitch **at full size** (never a thumbnail), run the control-by-control audit, and sample primary CTA / accent fills (left, centre, right on gradients) with [scripts/fidelity-compare.py](scripts/fidelity-compare.py). Fix gaps; re-shoot and re-compare until the coverage row is `matches` (or `differs: <what>` / `not checked`, and mark the ledger `◐ Partly done` with a Dev note). Comparison composites are a working tool for this run — **do not** put them in the PR body.
+
+3. **Play the animations.** If the folder has a `motion.json`, add the app's check file and run `pnpm motion:check <folder>` until it passes. See [references/motion.md](references/motion.md). A script does the comparing, so do not film or review animations yourself.
 
 Before marking an update done, complete the source / motion / icons / compare-method / control-audit steps in [references/checklist.md](references/checklist.md).
 
@@ -38,6 +40,7 @@ Live handoffs live in the app repo:
     ├── backend.md                     # optional; only in the sync's first folder
     ├── shots.json
     ├── fixtures.json                  # synthetic sample data only
+    ├── motion.json                    # optional; what moves, recorded from the design
     ├── previews/<Board>.png
     └── boards/                        # source of truth for the port
         ├── *.dc.html
@@ -87,6 +90,8 @@ Any agent with the repo can read the ledger and the folders. Orchestrating agent
 **`shots.json`** — array of shot specs. Each entry may include: `board`, `preview`, `route`, `role`, `theme`, `viewport`, `flags`, `fixture`, `steps` (click / fill / waitfor by `data-testid`), `capture` (`page` | `modal` | `element:<testid>`), and optional `forcedBy` fixture. Implement and screenshot **only** the screens this file lists. Reuse the boards' `data-testid` values.
 
 **`fixtures.json`** — synthetic sample data keyed by id. Use these fixtures only; never invent production-like personal data.
+
+**`motion.json`** — each animated sequence, with the order and timing a script measured from the design. Port the motion from the source, then prove it with `pnpm motion:check`. Never edit the recording.
 
 **`previews/`** — reference PNGs for side-by-side checking. Not a build source.
 
@@ -148,6 +153,7 @@ Design previews and side-by-side pairs are **development-only**. Use them in thi
 
 - **Thin-Shell Board Rule:** When a handoff exports a multi-section HTML shell (`source/index.html` and/or `source/templates/*.dc.html`), read the entire file(s) end to end — every section, stylesheet, script, and theme — and port the real DOM structure, CSS, and interactive logic verbatim. Never invent simplified layouts or skip below-the-fold sections.
 - **No-Sampling Rule:** Every row marked `matches` in `## Design fidelity` MUST have its own full-size side-by-side stitch inspected in the same run (including below-the-fold sections, light & dark modes, and mobile states). If you did not stitch and inspect a screen at full size, mark it `not checked` — never extrapolate from a sample.
+- **Motion Rule:** An update with a `motion.json` is not ✅ or ◐ until `pnpm motion:check <folder>` passes. Animations are never `not checked`. If the repo has no such script yet, set it up in the same PR ([references/motion.md](references/motion.md#set-up-an-app-repo-once)).
 - **No Dummy Data in Product Code Rule:** Product code under `src/` must use real auth and real backend APIs (with honest loading/empty/error states). Keep synthetic fixtures strictly inside `fixtures.json` / `scripts/shot-fixtures.json` passed to `shot --mock-api` during screenshot capture.
 - **Private-Repo Screenshot URL Guard:** Never emit `raw.githubusercontent.com` URLs in PR bodies or screenshot tools (they break on private repositories). Always embed `https://github.com/<owner>/<repo>/blob/pr-screenshots/<path>?raw=true` with a visible plain-text label above the image and `[GitHub](https://github.com/<owner>/<repo>/blob/pr-screenshots/<path>)` underneath.
 - **Zero Undefined CSS Tokens Rule:** Run `node <skill>/scripts/check-css-tokens.mjs --tokens <tokens.css> --src <src>` (and wire it into the repo's `verify` / `lint` script) so undefined `var(--...)` references fail CI immediately instead of silently degrading to inherited or broken colors.

@@ -146,6 +146,7 @@ changes.md                        the list of changes in this folder (C1, C2…)
 backend.md                        only in the sync's first folder, and only when there is shared backend work
 shots.json
 fixtures.json
+motion.json                       only when something moves (5h)
 previews/<Board>.png
 boards/<Board>.dc.html            new or changed boards only
 boards/<Component>.dc.html        every component they dc-import, all levels deep
@@ -268,6 +269,18 @@ Every sync PR shows its previews in a `## Screenshots` section of the descriptio
 - Shortly after opening the PR, read its description and check that the section between `<!-- design-screenshots:start -->` and `<!-- design-screenshots:end -->` is there. A new commit refreshes it.
 - When you edit the description later, leave that whole section out of what you send. The workflow adds it back.
 - If the repo has no such workflow, put one plain link to each `previews/` folder in the description, and offer once to add the workflow from the Blitz `grok-claude-design-handoff` recipe in its own PR. It is not part of a sync, so it needs the user's yes.
+
+### 5h. Animations
+
+Screenshots can't show movement, and a written timing gets built in the wrong order. So if anything in the section moves, record it with Blitz's script, and let the same script check the app later. No AI compares animations, and nobody writes them out by hand. The format is in Blitz: `skills/implement-design/references/motion.md`.
+
+1. **List the sequences.** Search the design's source for `animate(`, `@keyframes`, `transition`, `requestAnimationFrame` and `setTimeout`, so none is forgotten. Cover arriving, going back, things that change place or value, and movement that never stops. Skip plain hover and press effects.
+2. **Write `motion.json`:** one entry per sequence, with the steps that start it and the 3 to 8 things to watch. Watch what the order depends on, such as the new look, the first and last item, and the answer. Add a phone version when it differs, and one with reduced motion.
+3. **Record it** from inside the repo: `node <blitz>/skills/implement-design/scripts/motion-check.mjs record <folder>`. Use the repo's own `scripts/motion-check.mjs` if it has one. The design must open from the folder's `source/` or `boards/`.
+4. **Read the printed table once.** The order must be what you see when you play the design. "Never shows" means a wrong selector or steps that don't start it.
+5. **In `prompt.md`:** say in one or two sentences what each sequence should feel like, name its id, and add to "Do": "`pnpm motion:check <folder>` passes". Don't repeat the timings.
+
+If the script isn't available, say so in the report. Don't replace it with a long written spec.
 
 ## 6. Update the README ledger
 

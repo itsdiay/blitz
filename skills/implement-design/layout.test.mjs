@@ -88,3 +88,16 @@ test("implement-design specifies parallel processes and one PR per update", () =
   assert.match(rule, /spin off parallel subagents/i);
   assert.match(skill, /spin off parallel subagents/i);
 });
+
+test("animations are proven by the script, never by review or by hand", () => {
+  const skill = read("skills/implement-design/SKILL.md");
+  const rule = read("rules/implement-design.mdc");
+  const motion = read("skills/implement-design/references/motion.md");
+  const sync = read("recipes/grok-claude-design-handoff/templates/skills/design-sync/SKILL.md");
+  const guard = read("recipes/grok-claude-design-handoff/templates/motion-guard.yml");
+
+  for (const body of [skill, rule, motion, guard]) assert.match(body, /motion:check/);
+  assert.match(sync, /motion-check\.mjs record/);
+  assert.match(motion, /no AI and no video/);
+  assert.match(guard, /check --changed/);
+});
