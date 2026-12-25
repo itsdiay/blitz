@@ -52,4 +52,6 @@ Read the listed `SKILL.md` when the task matches — do not load every skill eac
 - `bro` — explain a thing bottom-up so it lands in one read
 - `reflect` — durable lessons after a session or incident
 - `go-deeper` — raise the standard of evidence before doing the task
+- `scope-and-ship` — scope a task, build all of it, and get it to an open PR in one run
+- `architect` — choose the structure of a change before writing it
 ```

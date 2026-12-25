@@ -109,6 +109,7 @@ After it, add only the sections that apply. Omit every section that does not. Ne
 Sections when relevant:
 
 - `## Test plan` — concrete verification steps, only when there is something to verify beyond the summary
+- `## Scope` — only when `/scope-and-ship` ran for this PR ([its shape](../scope-and-ship/SKILL.md#4-ship))
 - `## Feature map` — only when this PR changes feature-map files ([Feature map](#feature-map))
 - `## Database changes` — only when the diff touches schema or migrations ([Data map](#data-map)); a Migration bullet only when a migration file is in the diff
 - `## State map` — only when this PR changes state-map files ([State map](#state-map))
