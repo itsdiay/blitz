@@ -43,6 +43,7 @@ Templates:
 | [`templates/handoff-README.md`](templates/handoff-README.md) | Seed ledger README to commit as `.design/handoff/updates/README.md` |
 | [`templates/design-screenshots.yml`](templates/design-screenshots.yml) | GitHub Action that shows a sync's `previews/` in its PR description |
 | [`templates/ui-design-guard.yml`](templates/ui-design-guard.yml) | Single-job path-filtered CI workflow combining screenshot and design-fidelity PR-body checks |
+| [`templates/motion-guard.yml`](templates/motion-guard.yml) | GitHub Action that plays an animated design in the app and compares it with the design's recording |
 
 Developer-side skill and rule already ship in this Blitz plugin: [`skills/implement-design/SKILL.md`](../../skills/implement-design/SKILL.md), [`rules/implement-design.mdc`](../../rules/implement-design.mdc).
 
@@ -139,7 +140,9 @@ The coding agent needs a local clone so ledger triage can check the app with `gi
    - For a sync PR opened before the Action existed, run it by hand: `gh workflow run design-screenshots.yml -f pr=<number>`, or **Actions → Design screenshots → Run workflow**.
    - Do not add it to required branch protection. PRs from forks are skipped.
 
-6. If a Google Drive (or other) handoff folder was used before, leave it as a **read-only archive** for older ledger rows. Do not upload new section folders or replace the Drive README. Point legacy row links at that archive if needed.
+6. If the product has animations, set up the motion check: [`motion.md`](../../skills/implement-design/references/motion.md#set-up-an-app-repo-once).
+
+7. If a Google Drive (or other) handoff folder was used before, leave it as a **read-only archive** for older ledger rows. Do not upload new section folders or replace the Drive README. Point legacy row links at that archive if needed.
 
 ### C. Canvas map doc
 

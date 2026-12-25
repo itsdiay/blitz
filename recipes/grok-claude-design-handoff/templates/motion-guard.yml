@@ -1,0 +1,52 @@
+# Copy to .github/workflows/motion-guard.yml in the app repo.
+name: Motion guard
+
+# Path-filtered. Do not add to required branch protection (skipped PRs count as failure).
+# Plays the animations of a design in the app and compares them with the design's own recording.
+# Only does the work when the PR builds a design that has a motion.json.
+on:
+  pull_request:
+    paths:
+      - ".design/handoff/updates/README.md"
+      - ".design/handoff/updates/*/motion.json"
+      - "apps/web/motion/**"
+      - "scripts/motion-check.mjs"
+      - "scripts/lib/motion.mjs"
+      - ".github/workflows/motion-guard.yml"
+
+concurrency:
+  group: motion-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  motion:
+    name: Animations match the design
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Find the animated designs this PR builds
+        id: find
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          updates=$(node scripts/motion-check.mjs check --changed "$BASE_SHA" --list 1)
+          echo "Updates: ${updates:-none}"
+          echo "updates=$updates" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+        if: steps.find.outputs.updates != ''
+      - if: steps.find.outputs.updates != ''
+        run: pnpm install --frozen-lockfile
+      - name: Play and compare
+        if: steps.find.outputs.updates != ''
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: pnpm motion:check --changed "$BASE_SHA"

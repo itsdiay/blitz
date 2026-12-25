@@ -34,7 +34,7 @@ Port from `boards/`. Bitmaps under `previews/` are not the build source.
 - [ ] **CSS and tokens** — colors, fonts, radii, gaps, and other values match the source — _list tokens/values; diff vs boards/: …_
 - [ ] **Zero undefined CSS tokens** — run `node scripts/check-css-tokens.mjs --tokens <tokens.css> --src <src>` (and wire into the repo's `verify` / `lint` script) and confirm exit 0 — _command output: …_
 - [ ] **Viewport pinning, focus hygiene, & overflow** — fixed-height inner scroll (`100vh`/`100dvh`) keeps pinned composers/footers above mobile bottom bars; full-height side rails sit beside headers when designed; `:focus:not(:focus-visible) { outline: none }` prevents stray mouse-click rings; primary CTAs use `white-space: nowrap` on narrow viewports; multi-chip rows use fade masks rather than hard clipping — _checked on desktop & phone: yes_
-- [ ] **Animations and transitions** — every `@keyframes`, transition, duration, easing, and delay in scope is ported — _list each; diff vs boards/: …_
+- [ ] **Animations and transitions** — every `@keyframes`, transition, duration, easing, and delay in scope is ported. With a `motion.json`, `pnpm motion:check <folder>` passes ([motion.md](motion.md)) — _command output, or without a `motion.json`: list each; diff vs boards/: …_
 - [ ] **Icons** — exact source SVGs or `_blob` asset files (paths, viewBoxes, sizes), not approximations — _list each icon; diff vs boards/: …_
 - [ ] **Test IDs** — boards' `data-testid` values reused in the app and in `shots.json` steps — _list each: …_
 
@@ -181,7 +181,7 @@ Only `matches` rows need a shot embed. `matches` means source port + source diff
 
 - Structure ported: … (diff vs boards/: …)
 - CSS / tokens: … (diff vs boards/: …)
-- Animations / transitions: … (diff vs boards/: …)
+- Animations / transitions: `motion:check` passed for M1–M<n> (or, without a `motion.json`: … (diff vs boards/: …))
 - Icons: … (diff vs boards/: …)
 - Test IDs reused: …
 

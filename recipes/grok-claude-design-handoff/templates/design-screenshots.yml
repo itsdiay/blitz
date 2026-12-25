@@ -87,10 +87,10 @@ jobs:
               for (const preview of new Set([...order, ...[...previews].sort()])) {
                 const shot = byPreview.get(preview) ?? {};
                 const name = preview.replace(/^previews\//, "").replace(/\.\w+$/, "");
-                const key = name.replace(/-(desktop|phone|mobile)(?=-|$)/i, "").replace(/-(light|dark)$/i, "");
-                const viewport = shot.viewport ?? name.match(/-(desktop|phone|mobile)(?=-|$)/i)?.[1];
+                const key = name.replace(/-(desktop|tablet|phone|mobile)(?=-|$)/i, "").replace(/-(light|dark)$/i, "");
+                const viewport = shot.viewport ?? name.match(/-(desktop|tablet|phone|mobile)(?=-|$)/i)?.[1];
                 const theme = shot.theme ?? name.match(/-(light|dark)$/i)?.[1];
-                const title = plain(shot.title ?? key).replace(/(\s*·\s*(desktop|phone|mobile|light|dark))+$/i, "");
+                const title = plain(shot.title ?? key).replace(/(\s*[·,]\s*(desktop|tablet|phone|mobile|light|dark))+$/i, "");
                 if (!groups.has(key)) groups.set(key, { folder, title, shots: [] });
                 const variant = [viewport, theme].filter((part) => typeof part === "string").join(", ").toLowerCase();
                 groups.get(key).shots.push({
