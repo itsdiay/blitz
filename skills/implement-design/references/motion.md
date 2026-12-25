@@ -67,7 +67,7 @@ It does not judge whether a movement feels good, and it sees only what `watch` l
 ## Set up an app repo once
 
 1. Copy `scripts/motion-check.mjs` and `scripts/lib/motion.mjs` to the same places in the repo.
-2. Add `playwright-core` as a dev dependency at the root, and a script that starts the app: `"motion:check": "node scripts/motion-check.mjs check --start \"<command that serves the app on port 5199>\""`. Use `--app-dir` if the web app is not in `apps/web`.
+2. Add `playwright-core` as a dev dependency at the root, and a script that starts the app: `"motion:check": "node scripts/motion-check.mjs check --start \"<command that serves the app on port 5199>\""`. The command must also build any workspace packages the app imports, because the pull request runner starts from a clean checkout. Use `--app-dir` if the web app is not in `apps/web`.
 3. Copy [`motion-guard.yml`](../../../recipes/grok-claude-design-handoff/templates/motion-guard.yml) to `.github/workflows/`.
 
 The workflow does its work only when a pull request marks an update that has a `motion.json` as ✅ or ◐, or changes that update's check. Then a missing check file fails too, so animations can't be left "not checked".

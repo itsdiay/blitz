@@ -129,15 +129,19 @@ const css = (target, side, selectors = {}) => {
 async function act(page, step, side, selectors) {
   if (step.do === "wait") return page.waitForTimeout(step.ms);
   const locator = page.locator(css(step, side, selectors)).first();
-  if (step.do === "fill") return locator.fill(step.text);
+  if (step.do === "fill") return locator.fill(step.text, { timeout: 20_000 });
   if (step.do === "waitfor") return locator.waitFor({ timeout: 20_000 });
   // Dispatched, because a real click waits for the button to stop moving.
   if (step.do === "click") return locator.dispatchEvent("click");
   throw new Error(`Unknown step "${step.do}". Use fill, click, waitfor or wait.`);
 }
 
+/** What the page complained about, shown only when a sequence can't be played. */
+const pageErrors = [];
+
 /** Plays one sequence and returns { name: { shows, moves, travels, jumps, loops } }. */
 async function play(browser, { url, sequence, side, mocks = [], selectors = {} }) {
+  pageErrors.length = 0;
   const context = await browser.newContext({
     viewport: VIEWPORTS[sequence.viewport ?? "desktop"],
     reducedMotion: sequence.reducedMotion ? "reduce" : "no-preference",
@@ -150,6 +154,10 @@ async function play(browser, { url, sequence, side, mocks = [], selectors = {} }
       window.__realFrame = () => new Promise((resolve) => frame(resolve));
     });
     await page.clock.install();
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("response", (response) => {
+      if (response.status() >= 500) pageErrors.push(`${response.status()} ${response.url()}`);
+    });
     const pending = new Set();
     page.on("request", (request) => pending.add(request));
     page.on("requestfinished", (request) => pending.delete(request));
@@ -249,7 +257,7 @@ async function startApp() {
       // Already stopped.
     }
   };
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 360; i++) {
     const up = await fetch(options.url).then(
       (response) => response.ok,
       () => false,
@@ -337,9 +345,15 @@ async function check(updates) {
             side: "app",
             mocks,
             selectors: app.selectors,
-          });
+          }).catch((error) => error);
           if (options.verbose) console.table(played);
-          const problems = compareMotion(sequence.recorded, played);
+          const problems =
+            played instanceof Error
+              ? [
+                  `It could not be played. ${played.message.split("\n").slice(0, 3).join(" ")}`,
+                  ...pageErrors.map((error) => `Page error: ${error}`),
+                ]
+              : compareMotion(sequence.recorded, played);
           say(`${problems.length > 0 ? "❌" : "✅"} ${folder} ${sequence.id} ${sequence.title}`);
           for (const problem of problems) say(`   - ${problem}`);
           if (problems.length > 0) failed = true;
