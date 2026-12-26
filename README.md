@@ -76,6 +76,7 @@ One-time setup runbooks live under [recipes/](recipes/README.md). A recipe is a 
 | [`grok-cloud-agent-toolkit`](recipes/grok-cloud-agent-toolkit/RECIPE.md) | installing cloud-agent bootstrap, `verify`, seed/login, `shot`, DB guards, and a secrets wrapper into an app repo |
 | [`yarn-monorepo-scaffold`](recipes/yarn-monorepo-scaffold/RECIPE.md) | creating a Yarn 4 workspace, then adding an app or a package |
 | [`pnpm-monorepo-scaffold`](recipes/pnpm-monorepo-scaffold/RECIPE.md) | creating a pnpm 10 + Turborepo workspace, then adding an app or a package |
+| [`pnpm-macos-app-scaffold`](recipes/pnpm-macos-app-scaffold/RECIPE.md) | setting up a pnpm workspace with a Swift macOS app and GitHub Actions checks, or migrating an existing one from npm |
 | [`gcp-gke-infra`](recipes/gcp-gke-infra/RECIPE.md) | provisioning GCP Terraform, Cloud SQL, Memorystore, GKE, and the deploy workflow |
 | [`railway-infra`](recipes/railway-infra/RECIPE.md) | Railway from GitHub, Infisical bootstrap (five vars only), private networking, and custom domains |
 | [`grafana-logging`](recipes/grafana-logging/RECIPE.md) | Grafana Cloud OTLP structured logging (`packages/logger`, `AsyncLocalStorage` context, Infisical `GRAFANA_OTLP_*` secrets, read-only `logs` CLI) |

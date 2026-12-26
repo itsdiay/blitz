@@ -1,0 +1,121 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  TURBO_CACHE_DIR: .turbo/cache
+
+jobs:
+  ci-gate:
+    name: CI gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.result.outputs.skip }}
+      macos: ${{ steps.macos.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/scripts/
+          sparse-checkout-cone-mode: false
+      - name: Decide whether to skip heavy Checks
+        id: result
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CI_GATE_WORKFLOW: ci.yml
+          CI_GATE_BASE_BRANCH: main
+          CI_GATE_PR_NUMBER: ${{ github.event.pull_request.number }}
+          CI_GATE_BEFORE_SHA: ${{ github.event.before }}
+          CI_GATE_SKIP_PATHS: |
+            .design/handoff/updates/*/previews/**
+            .design/handoff/updates/*/boards/**
+            planning/scratch/**
+            docs/**/*.md
+            README.md
+            AGENTS.md
+            CLAUDE.md
+        run: node .github/scripts/ci-gate.mjs
+      - name: Decide whether to build the macOS app
+        id: macos
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CI_GATE_PR_NUMBER: ${{ github.event.pull_request.number }}
+          CI_GATE_BEFORE_SHA: ${{ github.event.before }}
+          CI_SKIP: ${{ steps.result.outputs.skip }}
+          MACOS_PATHS: |
+            macos-app/**
+            scripts/build-macos.sh
+            .github/workflows/ci.yml
+            .github/scripts/**
+        run: node .github/scripts/macos-changes.mjs
+
+  typescript:
+    name: TypeScript
+    needs: ci-gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Skip heavy job (CI gate)
+        if: needs.ci-gate.outputs.skip == 'true'
+        run: echo "Skipped by CI gate."
+      - uses: actions/checkout@v7
+        if: needs.ci-gate.outputs.skip != 'true'
+      - uses: pnpm/action-setup@v4
+        if: needs.ci-gate.outputs.skip != 'true'
+      - uses: actions/setup-node@v7
+        if: needs.ci-gate.outputs.skip != 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install dependencies
+        if: needs.ci-gate.outputs.skip != 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Restore Turborepo cache
+        if: needs.ci-gate.outputs.skip != 'true'
+        uses: actions/cache@v6
+        with:
+          path: .turbo/cache
+          key: ${{ runner.os }}-turbo-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-
+      - name: Check CSS tokens
+        if: needs.ci-gate.outputs.skip != 'true'
+        run: pnpm run lint
+      - name: Typecheck
+        if: needs.ci-gate.outputs.skip != 'true'
+        run: pnpm run typecheck
+      - name: Test
+        if: needs.ci-gate.outputs.skip != 'true'
+        run: pnpm run test
+      - name: Build
+        if: needs.ci-gate.outputs.skip != 'true'
+        run: pnpm run build
+      - name: Check for unexpected generated files
+        if: needs.ci-gate.outputs.skip != 'true'
+        run: git diff --exit-code
+
+  macos:
+    name: macOS build
+    needs: ci-gate
+    if: needs.ci-gate.outputs.macos == 'true'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build Swift app
+        run: bash scripts/build-macos.sh
