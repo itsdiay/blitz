@@ -111,6 +111,7 @@ Copy the workflow and the two CI scripts to the destinations listed above.
 - Adjust `MACOS_PATHS` to include every file that affects the native build. The Ubuntu gate decides whether to start the macOS runner. If it cannot determine the changed files, it starts the macOS build.
 - Adjust `CI_GATE_SKIP_PATHS` if tests read design files. Keep design fixtures out of the skip list when tests depend on them.
 - Choose a macOS runner that supports the app's minimum macOS version and Swift version.
+- Add any system packages required by the build to the TypeScript job before `pnpm run build`. For example, SVG rasterization with `rsvg-convert` requires the Ubuntu package `librsvg2-bin`.
 - If the repository has Swift tests, add `swift test --package-path macos-app` to the macOS job.
 
 The TypeScript job always reports a result, including when the gate skips heavy checks. The macOS job is skipped when no native files change, so do not make **macOS build** a required branch-protection check unless it is changed to run on every pull request.
