@@ -83,6 +83,7 @@ One-time setup runbooks live under [recipes/](recipes/README.md). A recipe is a 
 | [`gcp-gke-infra`](recipes/gcp-gke-infra/RECIPE.md) | provisioning GCP Terraform, Cloud SQL, Memorystore, GKE, and the deploy workflow |
 | [`railway-infra`](recipes/railway-infra/RECIPE.md) | Railway from GitHub, Infisical bootstrap (five vars only), private networking, and custom domains |
 | [`pr-maps-guard`](recipes/pr-maps-guard/RECIPE.md) | keeping the feature map and state map current with one fast CI job; `/feature-map` and `/state-map` install it |
+| [`pr-screenshots-guard`](recipes/pr-screenshots-guard/RECIPE.md) | failing a pull request whose screenshots have no title, no link for phones, or do not show; `/pull-request` installs it |
 | [`grafana-logging`](recipes/grafana-logging/RECIPE.md) | Grafana Cloud OTLP structured logging (`packages/logger`, `AsyncLocalStorage` context, Infisical `GRAFANA_OTLP_*` secrets, read-only `logs` CLI) |
 | [`grafana-observability`](recipes/grafana-observability/RECIPE.md) | Grafana Cloud performance observability composing on `grafana-logging` (OTel OTLP metrics/traces, Faro RUM, Terraform dashboards/SLOs/alerts, `k6` starter) |
 

@@ -50,6 +50,8 @@ A short recording may sit in the same folder as a linked file. GitHub will not p
 
 Do not use `raw.githubusercontent.com` URLs. They break on private repos.
 
+Do not embed a file from a folder whose name starts with a dot, such as a feature-map image under `.agents/`. Claude's cloud GitHub access saves those addresses as code, so the page shows text. Upload a copy to `pr-screenshots` and embed that.
+
 Do not use a Cursor/artifact URL or an `/opt/cursor/artifacts/` path as the `![](...)` image src. GitHub's camo proxy cannot fetch those, so the inline image breaks. They are fine as the `[Cursor]` (or other host) fallback href.
 
 ## Captions
@@ -62,6 +64,10 @@ Orders list, admin, dark. Check: Save order uses the primary gradient, not a sol
 ![Orders list, admin, dark. Check: Save order uses the primary gradient, not a solid fill.](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png?raw=true)
 [Cursor](<artifact-url>) · [GitHub](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png)
 ```
+
+One screenshot per title. Do not put screenshots in a table or two on one line: there is no room for a title and a link each.
+
+The [screenshots guard](../../../recipes/pr-screenshots-guard/RECIPE.md) checks this layout in CI. After saving the description, [read it back](../SKILL.md#read-the-saved-description-back) and confirm the images show.
 
 ## Address bar
 

@@ -20,12 +20,13 @@ Always-on invariants are also in [rules/pull-requests.mdc](../../rules/pull-requ
 
 1. **PR state.** Before any push, check the branch's PR. See [Branch and PR state](#branch-and-pr-state).
 2. **Map gates.** Apply [Feature map](#feature-map), [Data map](#data-map), and [State map](#state-map). Omit each section when that gate does not apply.
-3. **Visual evidence.** When the change is user-visible, read [references/visual-evidence.md](references/visual-evidence.md) and follow it: start the app, capture headed-browser shots, upload to the orphan `pr-screenshots` branch, and embed them. Directly above every screenshot, a visible plain-text line that says what it shows and what to check (GitHub does not display alt text). Keep `[Cursor](…) · [GitHub](…)` under the image. When there is no UI change, omit `## Evidence`.
+3. **Visual evidence.** When the change is user-visible, read [references/visual-evidence.md](references/visual-evidence.md) and follow it: start the app, capture headed-browser shots, upload to the orphan `pr-screenshots` branch, and embed them. Directly above every screenshot, a visible plain-text line that says what it shows and what to check (GitHub does not display alt text). Keep `[Cursor](…) · [GitHub](…)` under the image. When there is no UI change, omit `## Evidence`. If the repo has no check for this, add it: see [Screenshots check](#screenshots-check).
 4. **Stage, commit, and push.** Do this as soon as the change is committed. Do not wait for typecheck or lint. See [Stage, commit, and push](#stage-commit-and-push).
 5. **Title and description.** See [Title](#title) and [Description](#description). Include both unless the user explicitly asks to skip one.
 6. **Open or update.** Do this immediately after the push so CI starts. See [Open or update](#open-or-update).
-7. **Reply.** After a commit is pushed, include a clickable PR link whose label is `<repo> -> <PR title> #<PR number>`.
-8. **Checks.** After the push and the PR create or update, run typecheck, lint, and watch CI. If a check fails, fix it and push a fixup commit. See [Checks after the push](#checks-after-the-push).
+7. **Read it back.** Read the saved description and confirm every image shows. See [Read the saved description back](#read-the-saved-description-back).
+8. **Reply.** After a commit is pushed, include a clickable PR link whose label is `<repo> -> <PR title> #<PR number>`.
+9. **Checks.** After the push and the PR create or update, run typecheck, lint, and watch CI. If a check fails, fix it and push a fixup commit. See [Checks after the push](#checks-after-the-push).
 
 Never merge a PR unless the user explicitly asks to merge in that turn. See [Merge](#merge).
 
@@ -213,6 +214,26 @@ gh pr create --title "<title>" --body "<body>"
 # existing open PR, when the description changes:
 gh pr edit --title "<title>" --body "<body>"
 ```
+
+## Read the saved description back
+
+Do this after every create and every description edit, before you reply. What you sent is not always what was saved: some tools and proxies rewrite images, for example by putting backticks around the address, and GitHub then shows text.
+
+```bash
+gh api "repos/$OWNER/$REPO/pulls/$N" --jq .body > /tmp/saved-body.md
+node scripts/check-pr-screenshots.mjs --body-file /tmp/saved-body.md   # when the repo has it
+gh api "repos/$OWNER/$REPO/pulls/$N" -H "Accept: application/vnd.github.html+json" --jq .body_html | grep -o '<img [^>]*>'
+```
+
+1. The saved text matches what you sent, and every section is there.
+2. The last command prints one `<img>` for each screenshot. That is GitHub's own rendering, so a missing one means the page shows text.
+3. Each screenshot has its title above and its link under it, and each link opens the right file.
+
+If something was changed, fix it and read it back again. If it still does not survive, say so in the reply, with the links. Never drop a title, a link, or an image to make the description save, and never copy the layout of an older PR instead.
+
+## Screenshots check
+
+When a PR has screenshots, look for `scripts/check-pr-screenshots.mjs`, or another CI job that checks screenshots in the description. If there is none, follow [recipes/pr-screenshots-guard](../../recipes/pr-screenshots-guard/RECIPE.md) in this same PR. It is part of this skill, so do it without being asked, do not design another workflow, and mention it in one line of the description. It also adds the pointer to this skill in `AGENTS.md` and the example in the PR template. Skip it in a repo the user does not own or maintain.
 
 ## Merge
 

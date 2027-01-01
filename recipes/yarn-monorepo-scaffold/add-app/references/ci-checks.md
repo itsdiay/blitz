@@ -154,7 +154,7 @@ Path-filtered guard workflows must not be required branch-protection checks (a s
 
 Avoid creating separate workflows/jobs for every sub-rule (duplicate runner boot, duplicate checkouts, 1-minute billing minimums, and noisy PR check lists). Use **one single-job workflow per domain**:
 
-- **1 UI & design guard** (`.github/workflows/ui-design-guard.yml`, template: [`ui-design-guard.yml`](../../../grok-claude-design-handoff/templates/ui-design-guard.yml)) combining screenshot and design-fidelity PR-body checks.
+- **1 UI & design guard** (`.github/workflows/ui-design-guard.yml`, template: [`ui-design-guard.yml`](../../../grok-claude-design-handoff/templates/ui-design-guard.yml)) combining screenshot and design-fidelity PR-body checks. In a repo without it, the [`pr-screenshots-guard`](../../../pr-screenshots-guard/RECIPE.md) checks screenshots alone.
 - **1 Database guard** (`.github/workflows/database-guard.yml`, template: [`ci.yml`](../../../../skills/data-map/references/templates/ci.yml), guide: [`enforcement.md`](../../../../skills/data-map/references/enforcement.md)) combining schema SQL, immutability checksums, data-map coverage, PR-body checks, and optional conditional throwaway Postgres apply (`docker run ... -p 127.0.0.1:5433:5432`, never `services: postgres:`).
 - **1 Maps guard** (`.github/workflows/pr-maps-guard.yml`, guide: [`pr-maps-guard`](../../../pr-maps-guard/RECIPE.md)) combining the feature map and state map checks.
 
