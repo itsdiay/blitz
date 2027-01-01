@@ -27,7 +27,7 @@ After install, agents run the app alias (`yarn verify` or `npm run verify`) inst
 
    Run from this skill folder.
 
-   Detect fills `checks` from `package.json` (`typecheck`, `lint:errors` or `lint`, `test`, `build`, plus `data-map:check` when present) and `schemaPaths` from Drizzle/Prisma/SQL migrations.
+   Detect fills `checks` from `package.json` (`typecheck`, `lint:errors` or `lint`, `test`, `build`, plus `data-map:check` and `maps:check` when present) and `schemaPaths` from Drizzle/Prisma/SQL migrations.
 4. **Using**
 
    ```bash

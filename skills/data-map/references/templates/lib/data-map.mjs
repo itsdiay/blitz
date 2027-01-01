@@ -962,9 +962,10 @@ const DATA_MAP_ANY = /data-map:\s*/i
 
 /**
  * @param {string} body
+ * @param {{ mapDir: string, changed: string[] }} [diff] also check that the named domain files changed
  * @returns {{ ok: boolean, error?: string }}
  */
-export function checkPrBody(body) {
+export function checkPrBody(body, diff) {
   const text = body || ''
   const heading = /^## Database changes\s*$/m
   if (!heading.test(text)) {
@@ -981,6 +982,15 @@ export function checkPrBody(body) {
       ok: false,
       error:
         'PR body `## Database changes` has a malformed `data-map:` line.\nFix: use `data-map: updated <domain(s)>` when the map changed, or omit the line when it did not.',
+    }
+  }
+  const named = section.match(/data-map:\s*updated\s+([^\n]+)/i)?.[1] ?? ''
+  const domains = named.split(/,|\band\b/).map((name) => name.replace(/[`*.]/g, '').trim()).filter(Boolean)
+  const untouched = diff ? domains.filter((name) => !diff.changed.includes(`${diff.mapDir}/${name}.md`)) : []
+  if (untouched.length) {
+    return {
+      ok: false,
+      error: `PR body says \`data-map: updated ${untouched.join(', ')}\`, but ${untouched.map((name) => `${diff.mapDir}/${name}.md`).join(', ')} did not change.\nFix: update that domain file, or name only the domains this pull request changed.`,
     }
   }
   return { ok: true }

@@ -4,12 +4,14 @@
  *
  * Usage:
  *   node scripts/check-data-map.mjs
- *   node scripts/check-data-map.mjs --pr-body
+ *   node scripts/check-data-map.mjs --pr-body [--base origin/main]
  *
  * --pr-body reads github.event.pull_request.body from GITHUB_EVENT_PATH or stdin.
+ * With --base, the domains it names must have changed since that commit.
  * No DATABASE_URL. Does not run migrations.
  */
 
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -52,15 +54,24 @@ function readPrBody() {
 }
 
 function fail(message) {
-  const prefix = process.env.GITHUB_ACTIONS === 'true' ? '::error::' : ''
-  for (const line of String(message).split('\n')) {
-    process.stderr.write(`${prefix}${line}\n`)
-  }
+  // One annotation, with its line breaks kept.
+  const text =
+    process.env.GITHUB_ACTIONS === 'true'
+      ? `::error::${String(message).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`
+      : message
+  process.stderr.write(`${text}\n`)
   process.exit(1)
 }
 
 if (process.argv.includes('--pr-body')) {
-  const result = checkPrBody(readPrBody())
+  const baseAt = process.argv.indexOf('--base')
+  const base = baseAt === -1 ? '' : process.argv[baseAt + 1]
+  if (baseAt !== -1 && !base) fail('data-map: --base needs a commit, such as origin/main.')
+  const diff = base && {
+    mapDir: detectSource(repoRoot, dataMapConfig).mapDir,
+    changed: execFileSync('git', ['diff', '--name-only', '-z', `${base}...HEAD`], { cwd: repoRoot, encoding: 'utf8' }).split('\0'),
+  }
+  const result = checkPrBody(readPrBody(), diff || undefined)
   if (!result.ok) fail(result.error)
   process.stderr.write('data-map: PR body ok\n')
   process.exit(0)

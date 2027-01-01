@@ -175,6 +175,8 @@ Skip the map for a bug fix, refactor, infra, internal-only change, or work in th
 
 Only when this PR changes feature-map files, include `## Feature map`: one or two sentences on what was added, removed, or changed, plus a markdown link to every changed feature-map file on the PR branch (`https://github.com/<owner>/<repo>/blob/<branch>/<path>`, or the PR's Files-changed anchor). If the feature map was not changed, omit the section. Do not write a placeholder.
 
+When screen code changed but nothing the map says or shows did, and the repo has the [maps guard](../../recipes/pr-maps-guard/RECIPE.md), write one line in the description: `Feature map not needed: <why>`, with the real reason.
+
 ### Data map
 
 When the change adds, changes, or drops a table, column, FK, or JSON meaning, run `/data-map <scope>`. Scope is the domain, table, or path. Do not run a full sweep unless the change is cross-cutting. Keep `.agents/skills/data-map/references/domains/` current (or the map path that repo already uses). Under `## Database changes`, include `data-map: updated <domain(s)>`.
@@ -183,13 +185,15 @@ Index-only SQL, comment-only SQL, a ledger-table-only change, or a migration tha
 
 Write `## Database changes` only when the diff touches schema or migrations. Include the migration filename when a migration file is in the diff, tables added, changed, or dropped when any exist, the `data-map: updated` line when the map changed, and any diagram lines that changed. Omit any bullet that would only say "none". PRs that do not touch schema or migrations omit the heading.
 
-The CI job that reads `github.event.pull_request.body` may re-run on `edited` when the body change is relevant to that gate. Do not trigger full Checks on routine body edits.
+The guards that read the description run again on `edited`. They are cheap. Do not trigger full Checks on description edits.
 
 ### State map
 
 When this PR changes the app's living state map, keep `.agents/skills/state-map/references/states/` current (or the path that repo already uses): the index plus the scope files the change touches. Run `/state-map <scope>` for those machines.
 
 Only when those files change, include `## State map`: one or two sentences on which scopes changed, plus a markdown link to every changed file on the PR branch (the index and each scope file). When the PR fixes a confirmed bug from that map, the test plan names the regression test. If the state map was not changed, omit the section.
+
+When machine code changed but no state, invariant or transition did, and the repo has the maps guard, write `State map not needed: <why>` with the real reason.
 
 ## What is user-visible
 

@@ -145,8 +145,7 @@ Root scripts those commands call:
 Workflows triggered on `pull_request` `edited`:
 
 - Drop `edited` unless a job actually reads the PR body.
-- Jobs that do not read the body: `if: github.event.action != 'edited'`.
-- Jobs that do: keep `edited`, but only run when `github.event.changes.body != null` and the body change is relevant to that gate (match keywords in the new or previous body).
+- Put checks that read the body in a small workflow of their own, and run all of it on `edited`. Do not skip the job or a step there: the newest run for a commit is the one people see, so a skipped run hides a failed one.
 - Always set `concurrency` with `cancel-in-progress: true` keyed on PR number or ref, and `timeout-minutes` on each job.
 
 Path-filtered guard workflows must not be required branch-protection checks (a skipped required check fails the merge).
@@ -156,7 +155,8 @@ Path-filtered guard workflows must not be required branch-protection checks (a s
 Avoid creating separate workflows/jobs for every sub-rule (duplicate runner boot, duplicate checkouts, 1-minute billing minimums, and noisy PR check lists). Use **one single-job workflow per domain**:
 
 - **1 UI & design guard** (`.github/workflows/ui-design-guard.yml`, template: [`ui-design-guard.yml`](../../../grok-claude-design-handoff/templates/ui-design-guard.yml)) combining screenshot and design-fidelity PR-body checks.
-- **1 Database guard** (`.github/workflows/database-guard.yml`, template: [`ci.yml`](../../../../skills/data-map/references/templates/ci.yml), guide: [`enforcement.md`](../../../../skills/data-map/references/enforcement.md)) combining schema SQL, immutability checksums, data-map coverage, PR-body checks, and optional conditional throwaway Postgres apply (`docker run ... -p 127.0.0.1:5433:5432`, never `services: postgres:` on a body-reading job).
+- **1 Database guard** (`.github/workflows/database-guard.yml`, template: [`ci.yml`](../../../../skills/data-map/references/templates/ci.yml), guide: [`enforcement.md`](../../../../skills/data-map/references/enforcement.md)) combining schema SQL, immutability checksums, data-map coverage, PR-body checks, and optional conditional throwaway Postgres apply (`docker run ... -p 127.0.0.1:5433:5432`, never `services: postgres:`).
+- **1 Maps guard** (`.github/workflows/pr-maps-guard.yml`, guide: [`pr-maps-guard`](../../../pr-maps-guard/RECIPE.md)) combining the feature map and state map checks.
 
 Run guard scripts with plain `node` / `bash` (no package install) and keep their unit tests in the main CI workflow so PR-body checks finish in ~10s. Emit `::error::` annotations when `GITHUB_ACTIONS=true` so individual failing steps remain obvious on the PR, and have every failure message point directly to the repo's rule doc, how-to skill, and exact fix command so humans and agents know where to go without guessing.
 
