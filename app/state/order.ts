@@ -1,1 +1,0 @@
-type OrderStatus = "a" | "b"
