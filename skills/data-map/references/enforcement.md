@@ -1,6 +1,6 @@
 # Enforcement
 
-Install these on **Initial** only. Scoped and Full reuse them. Copy the files in [templates/](templates/); fill `dataMapConfig` and the workflow `paths:` from what you detected. Do not invent a second pipeline.
+Install these in any mode when they are missing. Later runs reuse them. Copy the files in [templates/](templates/); fill `dataMapConfig` and the workflow `paths:` from what you detected. Do not invent a second pipeline.
 
 Migrations still run wherever this repo already deploys them. Do not add a migrate step to this workflow.
 
@@ -55,7 +55,7 @@ Why one job:
 
 Triggers:
 
-- `pull_request` types: `opened`, `synchronize`, `reopened`, `edited`. Skip non-body steps on `edited` (`if: github.event.action != 'edited'`). On `edited`, run the job only when `github.event.changes.body` is set and the change is DB/data-map-relevant (see `templates/ci.yml`).
+- `pull_request` types: `opened`, `synchronize`, `reopened`, `edited`. Every run checks everything, including on `edited`. Do not skip steps or the job on `edited`: the newest run for a commit is the one people see, so a skipped run hides a failed one.
 - `push` to the default branch, same paths (catches main-branch drift).
 - `concurrency` with `cancel-in-progress: true` keyed on PR number or ref; `timeout-minutes: 15` (or `5` when data-map-only).
 
@@ -63,10 +63,12 @@ Triggers:
 
 Steps inside the single `database-guard` job:
 
-1. **Optional schema & immutability steps** (skip on `edited`): `check-schema-migration.sh` (new numbered SQL when `schema.ts` changes) and `check-migration-immutability.sh` (SHA-256 `ledger_checksums.json`).
-2. **Inventory & coverage** (skip on `edited`): `node scripts/check-data-map.mjs`. No Postgres, no `DATABASE_URL`, no migrations.
-3. **PR-body checks** (`pull_request` only): `node scripts/check-data-map.mjs --pr-body` (require `## Database change` / `## Database changes` and `data-map: updated <domain(s)>` when schema or migration SQL changed; skip metadata-only files such as `ledger_checksums.json`), plus optional `node scripts/check-migration-pr.mjs` for tiered headings (`small` / `standard` / `big` with `mermaid` `erDiagram` + `flowchart`).
-4. **Optional fresh-Postgres migration verification** (only when SQL or runner files changed and `action != 'edited'`): the data-map check itself never opens a database connection. If a repo also wants CI to prove migrations apply cleanly and idempotently from an empty database, start a throwaway local `docker run -p 127.0.0.1:5433:5432 postgres:16` container conditionally inside this same job (never `services: postgres:` on a body-reading job, never a hosted or secret `DATABASE_URL`), strictly refuse non-localhost URLs in `ci-migrate-fresh.sh`, and clean up the container with `if: always()`.
+1. **Optional schema & immutability steps**: `check-schema-migration.sh` (new numbered SQL when `schema.ts` changes) and `check-migration-immutability.sh` (SHA-256 `ledger_checksums.json`).
+2. **Inventory & coverage**: `node scripts/check-data-map.mjs`. No Postgres, no `DATABASE_URL`, no migrations.
+3. **PR-body checks** (`pull_request` only): `node scripts/check-data-map.mjs --pr-body --base HEAD^1` (each domain named after `data-map: updated` must have changed in this PR; require `## Database change` / `## Database changes` and `data-map: updated <domain(s)>` when schema or migration SQL changed; skip metadata-only files such as `ledger_checksums.json`), plus optional `node scripts/check-migration-pr.mjs` for tiered headings (`small` / `standard` / `big` with `mermaid` `erDiagram` + `flowchart`).
+4. **Optional fresh-Postgres migration verification** (only when SQL or runner files changed): the data-map check itself never opens a database connection. If a repo also wants CI to prove migrations apply cleanly and idempotently from an empty database, start a throwaway local `docker run -p 127.0.0.1:5433:5432 postgres:16` container conditionally inside this same job (never `services: postgres:`, which boots on every run, and never a hosted or secret `DATABASE_URL`), strictly refuse non-localhost URLs in `ci-migrate-fresh.sh`, and clean up the container with `if: always()`.
+
+The checkout takes two commits and no images: a pull request is checked out as its merge commit, so `HEAD^1...HEAD` is exactly its own changes. The reasons behind each choice are in [recipes/pr-maps-guard](../../../recipes/pr-maps-guard/RECIPE.md#why-it-is-built-this-way).
 
 Permissions: `contents: read`, `pull-requests: read`.
 
@@ -101,7 +103,7 @@ Create `AGENTS.md` if the app has none. Otherwise edit the existing file.
 | Data map stays current with the schema | `scripts/check-data-map.mjs` in `.github/workflows/data-map.yml` (path-filtered, not a required branch-protection check). Schema/migration PRs must include `## Database changes`; when the map was updated, include `data-map: updated <domain(s)>`. |
 ```
 
-If a Feature map row is missing and the repo has a feature map, add that too (CI is not required for feature-map; when map files change, the PR body gets a `## Feature map` section with links).
+If the repo has a feature map or a state map and no check for it, follow [recipes/pr-maps-guard](../../../recipes/pr-maps-guard/RECIPE.md), which adds that row too.
 
 ## Stale architecture / table docs
 

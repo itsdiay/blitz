@@ -39,7 +39,7 @@ Use `yarn` instead of `pnpm` if the repo uses Yarn. Do not introduce a second pa
 
 ## CI workflow
 
-Copy `templates/ci.yml` to `.github/workflows/pipeline-map.yml` — or fold the `node scripts/check-pipeline-map.mjs --diff --base "$BASE_SHA" --head "$HEAD_SHA"` step into an existing path-filtered `pr-maps-guard.yml` job so there is only one maps row on PRs.
+Copy `templates/ci.yml` to `.github/workflows/pipeline-map.yml` — or fold the `node scripts/check-pipeline-map.mjs --diff --base "$BASE_SHA" --head "$HEAD_SHA"` step into an existing path-filtered `pr-maps-guard.yml` job so there is only one maps row on PRs. That job ([recipe](../../../recipes/pr-maps-guard/RECIPE.md)) downloads only the maps and scripts, so add the folders in your `globs:` to its `sparse-checkout`, and pass `--base HEAD^1 --head HEAD`.
 
 Key properties:
 

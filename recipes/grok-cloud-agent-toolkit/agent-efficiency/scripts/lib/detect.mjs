@@ -205,7 +205,7 @@ export function detectStack(root) {
   const infisicalDir = findInfisicalAppDir(root, files);
   const schemaPaths = detectSchemaPaths(files);
   const lint = pickScript(pkg, ["lint:errors", "lint"]);
-  const extra = ["data-map:check", "compliance-tracker:check"].filter((name) => hasScript(pkg, name));
+  const extra = ["data-map:check", "maps:check", "compliance-tracker:check"].filter((name) => hasScript(pkg, name));
   const envPrefix = envPrefixFromName(pkg.name || path.basename(root));
   const orm = detectOrm(files, deps);
   const framework = detectFramework(files, deps);

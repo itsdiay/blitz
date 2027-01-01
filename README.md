@@ -35,9 +35,9 @@ In Claude Code the slash name carries the plugin name, such as `/blitz:go-deeper
 | --- | --- |
 | `recipes` | setting something up once (Grok Linear↔Slack, Grok↔Claude design handoff, Yarn or pnpm monorepo, GCP/GKE, Railway, cloud-agent toolkit, …); opens the recipes index |
 | `upgrades` | improving or migrating existing repo, build, compiler, caching, or CI infrastructure (speeding up typechecks, CI builds, adopting `tsgo`, parallel CI jobs); opens the Upgrade Book |
-| `feature-map` | building or updating a Feature Map of the app you are working in |
-| `data-map` | building or updating a Data Map of the app you are working in (sibling of the feature map) |
-| `state-map` | states, invariants, and transitions next to the feature map and data map: one file per domain or feature area, related machines together, plus an index |
+| `feature-map` | building or updating a Feature Map of the app you are working in, with the CI check that keeps it current |
+| `data-map` | building or updating a Data Map of the app you are working in (sibling of the feature map), with the CI check that keeps it current |
+| `state-map` | states, invariants, and transitions next to the feature map and data map: one file per domain or feature area, related machines together, plus an index and the CI check that keeps it current |
 | `pipeline-map` | living map of tiered AI pipelines (YAML `globs:` ownership, Mermaid decision trees, model/tier tables, `artifacts/` corpora) with zero-dep CI diff-guard enforcement |
 | `pull-request` | committing, pushing, and opening or updating a PR right away (branch safety, emoji title, plain opening summary, conditional Feature map / Database changes / State map / Evidence; typecheck, lint, and CI after the push; screenshots in `references/visual-evidence.md`) |
 | `setup-local-dev` | getting an app repo running locally and writing `.agents/rules/local-dev.md` |
@@ -82,6 +82,7 @@ One-time setup runbooks live under [recipes/](recipes/README.md). A recipe is a 
 | [`pnpm-macos-app-scaffold`](recipes/pnpm-macos-app-scaffold/RECIPE.md) | setting up a pnpm workspace with a Swift macOS app and GitHub Actions checks, or migrating an existing one from npm |
 | [`gcp-gke-infra`](recipes/gcp-gke-infra/RECIPE.md) | provisioning GCP Terraform, Cloud SQL, Memorystore, GKE, and the deploy workflow |
 | [`railway-infra`](recipes/railway-infra/RECIPE.md) | Railway from GitHub, Infisical bootstrap (five vars only), private networking, and custom domains |
+| [`pr-maps-guard`](recipes/pr-maps-guard/RECIPE.md) | keeping the feature map and state map current with one fast CI job; `/feature-map` and `/state-map` install it |
 | [`grafana-logging`](recipes/grafana-logging/RECIPE.md) | Grafana Cloud OTLP structured logging (`packages/logger`, `AsyncLocalStorage` context, Infisical `GRAFANA_OTLP_*` secrets, read-only `logs` CLI) |
 | [`grafana-observability`](recipes/grafana-observability/RECIPE.md) | Grafana Cloud performance observability composing on `grafana-logging` (OTel OTLP metrics/traces, Faro RUM, Terraform dashboards/SLOs/alerts, `k6` starter) |
 

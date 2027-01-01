@@ -59,8 +59,9 @@ Split along the next boundary that already exists: a feature-map file, a data-ma
 5. **Prioritize and group.** Rank confirmed bugs by impact: wrong money or data, a stuck job, a user who cannot continue, then cosmetic. Group related bugs into one issue per shared cause (the same machine, the same invariant, or the same retry or concurrency path). Use the tracker the repo already uses. Do not open a second tracker. Do not file one issue per state.
 6. **Fix.** Each cluster is one PR: a regression test that fails on the current code and passes after the fix, plus the affected scope file(s) and the index updated in that same PR. A cross-file edge the fix changes is updated on both sides. Write the test first, run it, see it fail. If it passes, it is not a bug; take it out of `Confirmed bugs`. Then fix the cause and see the test pass. A scoped run fixes bugs only in the machines it touched. Use the app's test runner. If `yarn verify` exists, run it (the app's installed `verify` at `.agents/skills/verify`). If it does not, follow [grok-cloud-agent-toolkit](../../recipes/grok-cloud-agent-toolkit/RECIPE.md) before adding a second harness.
 7. **Start the app only for a repro.** Follow `.agents/rules/local-dev.md` (path: [repo-rules](../../rules/repo-rules.mdc)). If it is missing, follow `/setup-local-dev` first. Inventory itself does not need a running app.
-8. **PR body.** When this PR changes state-map files, `/pull-request` adds `## State map`: one or two sentences, plus a markdown link to every changed file on the PR branch (the index and each scope file). The test plan names the regression test. If the map was not changed, that section is omitted.
-9. **Report.** Scopes written or updated, machines moved, confirmed bugs, issues opened, tests that failed then passed, and every skip with the blocker.
+8. **Install the check.** In every mode, look for `scripts/check-pr-maps.mjs`, or another CI job that already checks this map. If there is none, follow [recipes/pr-maps-guard](../../recipes/pr-maps-guard/RECIPE.md) in this same PR. It is part of this skill, so do it without being asked, and do not design another workflow. If the script exists but `state.globs` is empty, fill it and the workflow `paths:`. Then run `node scripts/check-pr-maps.mjs` and fix what it names.
+9. **PR body.** When this PR changes state-map files, `/pull-request` adds `## State map`: one or two sentences, plus a markdown link to every changed file on the PR branch (the index and each scope file). The test plan names the regression test. If the map was not changed, that section is omitted. If machine code changed but no state, invariant or transition did, write `State map not needed: <why>` instead, with the real reason.
+10. **Report.** Scopes written or updated, the check result, machines moved, confirmed bugs, issues opened, tests that failed then passed, and every skip with the blocker.
 
 Leave a confirmed bug unfixed only when the user asked to document, or the fix needs a product decision. Then the issue stays open and `Confirmed bugs` keeps the evidence and the issue link.
 
@@ -78,7 +79,7 @@ One row per scope file. Scoped runs rewrite the rows they touched and leave the 
 
 Every scope file starts with one short paragraph: the scope, the feature-map area, and the data-map domain. Then one `## <machine-id>` per machine, kebab-case, stable (`orderStatus` → `order-status`). These H3s, in order:
 
-1. `Where` — explicit or implicit, the file paths, the feature-map link, the data-map table.
+1. `Where` — explicit or implicit, the file paths, the feature-map link, the data-map table. Write each source file that holds the machine's status or transitions as a full path from the repo root, in backticks (`` `apps/server/src/orders/status.ts` ``). CI reads these: when one changes, this file must change too. Leave out files that only display the state.
 2. `States` — the states, or the flag combinations, the code can actually be in.
 3. `Invariants` — what must hold. Name the regression test here once it exists.
 4. `Transitions` — one table: `From`, `Event`, `To`, `Where`.
