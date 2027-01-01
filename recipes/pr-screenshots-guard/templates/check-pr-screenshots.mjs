@@ -93,7 +93,8 @@ export function checkScreenshots(body) {
   const text = source.replace(HIDDEN, (match, fence, ticks, code, index) => {
     if (ticks) {
       const alone = source.split('\n')[lineAt(index)].trim() === match
-      const shown = code.trim()
+      // Some tools put the closing bracket of the link inside the code too.
+      const shown = code.trim().replace(/^(https?:\S*)\)$/, '$1')
       if (IMAGE_ADDRESS.test(shown) || (alone && /^(?:!\[[^\]]*\]\([^)]+\)|<img\b[^>]*>)$/i.test(shown))) {
         problems.push(`Line ${lineAt(index) + 1}: this was saved as code, so GitHub shows text and not the image. Remove the backticks: ${shown}`)
       }

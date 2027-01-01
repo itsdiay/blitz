@@ -50,6 +50,8 @@ A short recording may sit in the same folder as a linked file. GitHub will not p
 
 Do not use `raw.githubusercontent.com` URLs. They break on private repos.
 
+Do not embed a file from a folder whose name starts with a dot, such as a feature-map image under `.agents/`. Claude's cloud GitHub access saves those addresses as code, so the page shows text. Upload a copy to `pr-screenshots` and embed that.
+
 Do not use a Cursor/artifact URL or an `/opt/cursor/artifacts/` path as the `![](...)` image src. GitHub's camo proxy cannot fetch those, so the inline image breaks. They are fine as the `[Cursor]` (or other host) fallback href.
 
 ## Captions

@@ -84,6 +84,13 @@ test('catches addresses and images that were saved as code', () => {
   assert.ok(problems(GOOD.replace(FILE + ')', `\`${FILE}\`)`)).some((problem) => /saved as code/.test(problem)))
 })
 
+test('catches the form Claude’s GitHub access saves, with the ! removed and the bracket inside the code', () => {
+  const found = problems(`${TITLE}\n\n[x](\`\` ${FILE}?raw=true) \`\`\n[GitHub](\`\`\` ${FILE}) \`\`\``)
+  assert.equal(found.length, 2)
+  assert.match(found[0], /saved as code.*orders\.png\?raw=true$/)
+  assert.match(found[1], /saved as code.*orders\.png$/)
+})
+
 test('catches addresses GitHub cannot show', () => {
   const at = (address) => `${TITLE}\n\n![x](${address})\n${LINK}`
   only(at('/opt/cursor/artifacts/orders.png'), /not a web address/)
