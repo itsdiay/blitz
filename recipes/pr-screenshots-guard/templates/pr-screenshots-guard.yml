@@ -1,0 +1,37 @@
+# Copy to .github/workflows/pr-screenshots-guard.yml. Nothing to change per repo.
+#
+# No `paths:` here: any pull request can show a screenshot, and the check only
+# reads the description. So this one can be a required check.
+name: Screenshots guard
+
+on:
+  pull_request:
+    # `edited` runs it when the description changes. `synchronize` keeps the
+    # result on the newest commit, or a push would hide a failure.
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: pr-screenshots-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    name: Screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # No `if:` here. A skipped run would replace a failed one on the same commit.
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /scripts/check-pr-screenshots.mjs
+
+      # The runner already has Node, and the check has no dependencies to install.
+      - name: Check the screenshots
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # Read only. Looks up each image file.
+        run: node scripts/check-pr-screenshots.mjs

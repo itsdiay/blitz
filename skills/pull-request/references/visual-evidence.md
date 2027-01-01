@@ -63,6 +63,10 @@ Orders list, admin, dark. Check: Save order uses the primary gradient, not a sol
 [Cursor](<artifact-url>) · [GitHub](https://github.com/<owner>/<repo>/blob/pr-screenshots/<folder>/<name>.png)
 ```
 
+One screenshot per title. Do not put screenshots in a table or two on one line: there is no room for a title and a link each.
+
+The [screenshots guard](../../../recipes/pr-screenshots-guard/RECIPE.md) checks this layout in CI. After saving the description, [read it back](../SKILL.md#read-the-saved-description-back) and confirm the images show.
+
 ## Address bar
 
 Web-app / local-build shots must include the **real browser chrome** with the address bar visible: `http://localhost:<port>/...` and the current route. Reviewers use that to confirm the shot is a running local build, not a static design mock, and to see which URL is on screen. A cropped viewport-only capture fails this.

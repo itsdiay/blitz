@@ -52,6 +52,8 @@ test("pull-request skill owns the workflow and the rule is a stub", () => {
   }
 
   assert.match(skill, /visible plain-text line/);
+  assert.match(skill, /recipes\/pr-screenshots-guard\/RECIPE\.md/);
+  assert.match(skill, /Accept: application\/vnd\.github\.html\+json/);
   assert.match(skill, /\[Cursor\]\(…\) · \[GitHub\]\(…\)/);
 
   const ruleLines = rule.trimEnd().split("\n").length;
